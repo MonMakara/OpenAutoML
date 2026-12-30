@@ -14,8 +14,8 @@
 | --- | --- | --- | --- | --- |
 | 0 | Persistent milestone recovery tracking | Completed | `70a687e` | Governance docs updated (`AGENTS.md`, `team-workflow.md`, `M6_PROGRESS.md`) |
 | 1 | Classification architecture audit & shared training architecture | Completed | `6bca6d7` | ADR-008 + `training/` core & exceptions; Ruff + pytest verified |
-| 2 | Classification algorithm registry (11 core + 3 optional) | Completed | _in this commit_ | `registry.py`, `classification/models.py`, registry tests passed |
-| 3 | Model configuration & validation schemas | Pending | — | — |
+| 2 | Classification algorithm registry (11 core + 3 optional) | Completed | `93f1178` | `registry.py`, `classification/models.py`, registry tests passed |
+| 3 | Model configuration & validation schemas | Completed | _in this commit_ | `configuration.py` + validation tests passed |
 | 4 | Safe estimator factory | Pending | — | — |
 | 5 | Leakage-safe classification training pipelines | Pending | — | — |
 | 6 | Binary & multiclass target label management | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 3:** Implement model configuration and parameter validation schemas (`backend/app/ml_engine/training/configuration.py`) with strict allowlisting and range/combination checks.
+- **Step 4:** Implement safe allowlisted classification estimator factory (`backend/app/ml_engine/training/classification/factory.py`) with reproducible seeds, class weighting, and nested-parallelism caps.
