@@ -21,6 +21,7 @@ import {
 } from "../../services/experimentsApi.js";
 import { listPreprocessingConfigurations } from "../../services/preprocessingApi.js";
 import CrossValidationStepPanel from "./CrossValidationStepPanel.jsx";
+import ExperimentReviewPanel from "./ExperimentReviewPanel.jsx";
 import MetricsImbalanceStepPanel from "./MetricsImbalanceStepPanel.jsx";
 import ResourcesStepPanel from "./ResourcesStepPanel.jsx";
 import SplitConfigPanel from "./SplitConfigPanel.jsx";
@@ -793,16 +794,21 @@ function ExperimentWizardPage({
                   onCreateSnapshot: handleCreateSnapshot,
                 })
               ) : (
-                <div className="stack">
-                  <h2>Step 10: Review &amp; Validate</h2>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={handleValidateReadiness}
-                  >
-                    Validate Training Readiness
-                  </button>
-                </div>
+                <ExperimentReviewPanel
+                  config={config}
+                  datasetId={datasetId}
+                  datasets={datasets}
+                  prepConfigs={prepConfigs}
+                  effectiveSelected={effectiveSelected}
+                  splitManifest={splitManifest}
+                  validationResult={validationResult}
+                  snapshots={snapshots}
+                  busyAction={busyAction}
+                  onJumpToStep={setStepIdx}
+                  onValidate={handleValidateReadiness}
+                  onSaveDraft={handleSaveDraft}
+                  onCreateSnapshot={handleCreateSnapshot}
+                />
               ))}
 
             <div className="exp-wizard-nav">
