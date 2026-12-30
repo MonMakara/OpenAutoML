@@ -20,8 +20,8 @@
 | 5 | Leakage-safe classification training pipelines | Completed | `f0f10e2` | `classification/pipeline.py` + leakage & sparse/dense tests passed |
 | 6 | Binary & multiclass target label management | Completed | `355f1d3` | `classification/labels.py` + label/alignment tests passed |
 | 7 | Training-only class imbalance handling | Completed | `3a88940` | `imbalance.py` (oversampling, undersampling, SMOTE + strict guards) passed |
-| 8 | Classification metric calculation engine | Completed | _in this commit_ | `classification/metrics.py` + hand-verified metric tests passed |
-| 9 | Baseline classification models (`DummyClassifier`) | Pending | — | — |
+| 8 | Classification metric calculation engine | Completed | `7110d26` | `classification/metrics.py` + hand-verified metric tests passed |
+| 9 | Baseline classification models (`DummyClassifier`) | Completed | _in this commit_ | `classification/baseline.py` + imbalanced majority floor tests passed |
 | 10 | Classification trainer | Pending | — | — |
 | 11 | Cross-validation execution | Pending | — | — |
 | 12 | Multi-model training & transparent profiles | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 9:** Implement baseline classification model helper (`backend/app/ml_engine/training/classification/baseline.py`) supporting `most_frequent`, `prior`, and `stratified` `DummyClassifier` baselines with beginner guidance.
+- **Step 10:** Implement single-candidate classification trainer (`backend/app/ml_engine/training/classification/trainer.py`) integrating readiness, split resolution, label manager, leakage-safe pipeline, imbalance handling, metric calculation, timing, and graceful failure capture.
