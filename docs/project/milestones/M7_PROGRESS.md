@@ -22,8 +22,8 @@
 | 8 | Regression metrics engine (10 metrics + conventions) | Completed | `ab5210f` | `metrics_registry.py` (+smape/msle/rmsle) + `regression/metrics.py` verified |
 | 9 | Regression baseline models (`DummyRegressor`) | Completed | `97d4d44` | `regression/baseline.py` (mean/median/quantile/constant) passed |
 | 10 | Regression training service | Completed | `6c61989` | `regression/trainer.py` (log1p original units + graceful domain failure) passed |
-| 11 | Shared cross-validation extended for regression | Completed | _in this commit_ | `cross_validation.py` (KFold, RepeatedKFold, GroupKFold, TimeSeriesSplit, stratified guard) |
-| 12 | Multi-model regression profiles & runner | Pending | — | — |
+| 11 | Shared cross-validation extended for regression | Completed | `2f09ed1` | `cross_validation.py` (KFold, RepeatedKFold, GroupKFold, TimeSeriesSplit, stratified guard) |
+| 12 | Multi-model regression profiles & runner | Completed | _in this commit_ | `runner.py` (`execute_regression_training_run`, `execute_training_run` dispatcher, profiles) |
 | 13 | Direction-aware candidate ranking & development-only refit | Pending | — | — |
 | 14 | Basic validation residual diagnostics & chart payloads | Pending | — | — |
 | 15 | Training persistence & artifact integration for regression | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 12:** Extend `backend/app/ml_engine/training/runner.py` with `execute_regression_training_run()` and unified task-aware `execute_training_run()` dispatcher.
+- **Step 13:** Extend `backend/app/ml_engine/training/comparison.py` with task-aware `rank_candidates()` (direction-aware for RMSE/MAE minimize vs R² maximize) and `refit_selected_regression_candidate()` strictly excluding held-out test indices.
