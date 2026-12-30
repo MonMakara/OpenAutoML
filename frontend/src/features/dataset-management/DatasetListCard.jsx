@@ -46,6 +46,13 @@ function DatasetListCard({
     has_more: false,
   });
   const [offset, setOffset] = useState(0);
+  const [prevRefreshToken, setPrevRefreshToken] = useState(refreshToken);
+  if (refreshToken !== prevRefreshToken) {
+    setPrevRefreshToken(refreshToken);
+    if (offset !== 0) {
+      setOffset(0);
+    }
+  }
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [actionError, setActionError] = useState("");

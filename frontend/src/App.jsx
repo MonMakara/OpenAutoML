@@ -25,7 +25,7 @@ function App() {
   return (
     <div className="app-shell">
       {selectedDatasetId ? (
-        <DatasetDetailPage datasetId={selectedDatasetId} />
+        <DatasetDetailPage key={selectedDatasetId} datasetId={selectedDatasetId} />
       ) : (
         <DashboardPage />
       )}

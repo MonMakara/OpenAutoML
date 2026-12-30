@@ -163,4 +163,41 @@ describe("DatasetListCard", () => {
       fetchSpy.mockRestore();
     }
   });
+
+  it("resets pagination to page 1 when refreshToken increments after a new upload", async () => {
+    const listDatasets = vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: [SAMPLE_DATASET],
+        pagination: { total: 2, limit: 1, offset: 0, has_more: true },
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...SAMPLE_DATASET, id: "22222222-2222-4222-8222-222222222222", display_name: "Older" }],
+        pagination: { total: 2, limit: 1, offset: 1, has_more: false },
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...SAMPLE_DATASET, id: "33333333-3333-4333-8333-333333333333", display_name: "Newest Upload" }],
+        pagination: { total: 3, limit: 1, offset: 0, has_more: true },
+      });
+
+    const api = makeApi({ listDatasets });
+    const { rerender } = render(<DatasetListCard pageSize={1} refreshToken={0} api={api} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Customer Churn")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Next/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Older")).toBeInTheDocument();
+    });
+
+    rerender(<DatasetListCard pageSize={1} refreshToken={1} api={api} />);
+    await waitFor(() => {
+      expect(screen.getByText("Newest Upload")).toBeInTheDocument();
+    });
+    expect(listDatasets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 1, offset: 0 })
+    );
+  });
 });
