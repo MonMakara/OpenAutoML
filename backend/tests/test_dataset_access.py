@@ -138,11 +138,11 @@ def test_service_error_handler_maps_domain_errors_and_no_fake_dataset_endpoints_
     )
     test_app = create_app(settings)
 
-    # Confirm implemented management routes exist while AML-022 inspection routes are not stubbed.
+    # Confirm implemented management & preview routes exist while analysis is not yet mounted.
     paths = set(test_app.openapi()["paths"].keys())
     assert "/api/health" in paths
     assert "/api/datasets/upload" in paths
-    assert "/api/datasets/{dataset_id}/preview" not in paths
+    assert "/api/datasets/{dataset_id}/preview" in paths
 
     @test_app.get("/_test_not_found")
     def trigger_not_found():
