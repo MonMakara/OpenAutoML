@@ -21,8 +21,8 @@
 | 6 | Binary & multiclass target label management | Completed | `355f1d3` | `classification/labels.py` + label/alignment tests passed |
 | 7 | Training-only class imbalance handling | Completed | `3a88940` | `imbalance.py` (oversampling, undersampling, SMOTE + strict guards) passed |
 | 8 | Classification metric calculation engine | Completed | `7110d26` | `classification/metrics.py` + hand-verified metric tests passed |
-| 9 | Baseline classification models (`DummyClassifier`) | Completed | _in this commit_ | `classification/baseline.py` + imbalanced majority floor tests passed |
-| 10 | Classification trainer | Pending | — | — |
+| 9 | Baseline classification models (`DummyClassifier`) | Completed | `c26d748` | `classification/baseline.py` + imbalanced majority floor tests passed |
+| 10 | Classification trainer | Completed | _in this commit_ | `classification/trainer.py` (binary, multiclass, failure capture) passed |
 | 11 | Cross-validation execution | Pending | — | — |
 | 12 | Multi-model training & transparent profiles | Pending | — | — |
 | 13 | Candidate comparison & final refit | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 10:** Implement single-candidate classification trainer (`backend/app/ml_engine/training/classification/trainer.py`) integrating readiness, split resolution, label manager, leakage-safe pipeline, imbalance handling, metric calculation, timing, and graceful failure capture.
+- **Step 11:** Implement cross-validation execution engine (`backend/app/ml_engine/training/cross_validation.py`) running fresh per-fold pipelines, training-only resampling, fold metrics aggregation (mean/std/min/max), and shared deterministic fold indices across candidates.
