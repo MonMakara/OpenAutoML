@@ -36,8 +36,8 @@
 | 22 | Frontend Optimization Results Workspace | Completed | `f342538` | `OptimizationResultsPanel.jsx` wired into `OptimizationMonitorPage.jsx` (governance, leaderboard, inspector, charts, refit, exports) & Vitest passed |
 | 23 | Optimization history, JSON/CSV portability & config import | Completed | `a0b2fe2` | `OptimizationHistoryPage.jsx` on `#/optimization`, cross-link in `TrainingHistoryPage.jsx`, formula-safe CSV/JSON portability tests passed |
 | 24 | Performance & scalability review + real CPU benchmarks | Completed | `0f022cd` | Per-run immutable `prepared_folds` cache in `trial_executor.py` + real `[M8 BENCH]` timings in `test_ml_optimization_performance.py` |
-| 25 | Security audit & hardening regression tests | Completed | _in this commit_ | `test_ml_optimization_security.py` (AST audit, untrusted inputs, cross-task, traversal/SQLi, CSV neutralization, zero path leak, SHA-256 tamper rejection) |
-| 26 | ML reliability & validation boundary audit | Pending | — | — |
+| 25 | Security audit & hardening regression tests | Completed | `acbeafa` | `test_ml_optimization_security.py` (AST audit, untrusted inputs, cross-task, traversal/SQLi, CSV neutralization, zero path leak, SHA-256 tamper rejection) |
+| 26 | ML reliability & validation boundary audit | Completed | _in this commit_ | `test_ml_optimization_reliability_audit.py` (immutability, reproducibility, leakage invariance, dev-only refit, direction, early stopping, pruning, exclusion) |
 | 27 | Complete backend & frontend quality gates | Pending | — | — |
 | 28 | End-to-end verification (classification, regression, restart, resume) | Pending | — | — |
 | 29 | Documentation & Milestone 8 final report | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 26:** Create `backend/tests/test_ml_optimization_reliability_audit.py` explicitly verifying all ML reliability & validation boundary invariants (dataset immutability, shared folds, training-only preprocessing/target transforms/resampling, early stopping no test leakage, genuine pruning, direction awareness, ineligible exclusion, held-out test untouched, dev-only refit, reproducibility, selection-bias disclosure).
+- **Steps 27–28:** Create `backend/tests/test_ml_optimization_e2e.py` verifying full Classification Random Search & Regression Grid Search E2E workflows (upload -> EDA -> prep -> experiment -> split -> optimize -> monitor -> compare -> refit -> export -> restart reload -> resume -> standard training preserved), then run all backend & frontend quality gates.
