@@ -13,8 +13,8 @@
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
 | 1 | Architecture audit & optimization foundation (`ADR-010`, `ml_engine/optimization/`) | Completed | `e4b6b4f` | `optimization/common.py`, `exceptions.py`, `ADR-010`, `test_ml_optimization_architecture.py` |
-| 2 | Validated hyperparameter search space registry | Completed | _in this commit_ | `search_spaces.py` (10 core cls + 13 core reg + 6 optional gated, conditional rules, override validator) |
-| 3 | Optimization configuration & portability schemas | Pending | — | — |
+| 2 | Validated hyperparameter search space registry | Completed | `15646b8` | `search_spaces.py` (10 core cls + 13 core reg + 6 optional gated, conditional rules, override validator) |
+| 3 | Optimization configuration & portability schemas | Completed | _in this commit_ | `config.py` (strict Pydantic v2, cross-task guards, grid cap check, portable JSON round-trip) |
 | 4 | Bounded Grid Search strategy | Pending | — | — |
 | 5 | Reproducible Random Search strategy | Pending | — | — |
 | 6 | Optional Optuna Bayesian (TPE) optimization integration | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 3:** Implement strict Pydantic v2 optimization configuration, pruning, early stopping, budget, and portability schemas in `backend/app/ml_engine/optimization/config.py` and add unit tests.
+- **Step 4:** Implement bounded lazy Grid Search parameter generator (`backend/app/ml_engine/optimization/grid_search.py`) with exact combination counts, conditional filtering, deterministic ordering, and unit tests.
