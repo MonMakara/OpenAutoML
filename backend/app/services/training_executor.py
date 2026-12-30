@@ -89,8 +89,36 @@ class TrainingJobManager:
             return 0
         return recovered
 
+    def _wait_for_exiting_terminal_runs(self, *, timeout_seconds: float = 2.0) -> None:
+        """If a worker already wrote a terminal DB status and is exiting Python, reap it cleanly."""
+        with self._lock:
+            candidates = list(self._procs.items())
+        if not candidates:
+            return
+        terminal_procs: list[subprocess.Popen[bytes]] = []
+        try:
+            with self._db.session_scope() as session:
+                repo = SQLAlchemyTrainingRepository(session)
+                for rid, proc in candidates:
+                    rec = repo.get_run(rid)
+                    if rec is not None and rec.status in TERMINAL_RUN_STATUSES:
+                        terminal_procs.append(proc)
+        except (OperationalError, DatabaseError):
+            return
+        for proc in terminal_procs:
+            try:
+                proc.wait(timeout=timeout_seconds)
+            except subprocess.TimeoutExpired:
+                pass
+
     def submit_run(self, run_id: str) -> int:
         """Launch an isolated worker subprocess for a persisted `TrainingRun`."""
+        with self._lock:
+            self._reap_finished()
+            at_capacity = len(self._procs) >= self._max_concurrent
+        if at_capacity:
+            self._wait_for_exiting_terminal_runs()
+
         with self._lock:
             self._reap_finished()
             if run_id in self._procs:

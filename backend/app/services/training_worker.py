@@ -1,4 +1,4 @@
-"""Isolated local subprocess worker executing a persisted classification training run."""
+"""Isolated local subprocess worker executing persisted supervised training runs."""
 
 import argparse
 import json
@@ -14,13 +14,13 @@ from app.core.database import DatabaseManager
 from app.core.storage import LocalStorageService, StorageService
 from app.ml_engine.experiments.config import ExperimentSnapshotPayload
 from app.ml_engine.training.common import CandidateStatus, TrainingRunStatus, TrainingStage
-from app.ml_engine.training.comparison import rank_classification_candidates
+from app.ml_engine.training.comparison import rank_candidates
 from app.ml_engine.training.configuration import (
     CandidateModelConfig,
     TrainingRunConfig,
     validate_candidate_config,
 )
-from app.ml_engine.training.runner import execute_classification_training_run
+from app.ml_engine.training.runner import execute_training_run
 from app.models.dataset import utc_now
 from app.repositories.dataset_repository import SQLAlchemyDatasetRepository
 from app.repositories.experiment_repository import SQLAlchemyExperimentRepository
@@ -164,6 +164,9 @@ def execute_persisted_training_run(
                                     "aggregated": cres.get("aggregated_metrics") or {},
                                     "validation": cres.get("validation_metrics"),
                                     "label_mapping": cres.get("label_mapping"),
+                                    "target_metadata": cres.get("target_metadata"),
+                                    "target_transform_method": cres.get("target_transform_method"),
+                                    "diagnostics": cres.get("diagnostics"),
                                 },
                                 allow_nan=False,
                             ),
@@ -183,7 +186,7 @@ def execute_persisted_training_run(
                             total_duration_seconds=float(cres.get("total_duration_seconds", 0.0)),
                         )
 
-        run_result = execute_classification_training_run(
+        run_result = execute_training_run(
             df,
             experiment_config=snapshot.experiment_config,
             split_manifest=split_manifest,
@@ -194,7 +197,7 @@ def execute_persisted_training_run(
             progress_callback=_on_progress,
         )
 
-        comparison = rank_classification_candidates(
+        comparison = rank_candidates(
             run_result["candidates"],
             primary_metric=snapshot.experiment_config.metrics.primary_metric,
         )
