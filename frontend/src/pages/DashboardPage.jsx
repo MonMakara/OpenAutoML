@@ -50,7 +50,12 @@ function DashboardPage() {
             Open-source Automated Machine Learning for tabular datasets
           </p>
         </div>
-        <StatusBadge status={badgeStatus} label={badgeLabel} />
+        <div className="eda-header-actions">
+          <a href="#/experiments" className="btn btn-primary btn-sm">
+            ML Experiments
+          </a>
+          <StatusBadge status={badgeStatus} label={badgeLabel} />
+        </div>
       </header>
 
       <section className="card">

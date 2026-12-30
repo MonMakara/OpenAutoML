@@ -403,9 +403,9 @@ function PreprocessingWorkspacePage({
         <span className="format-pill" aria-current="page">
           3. Preprocessing
         </span>
-        <span className="prep-future-pill" aria-disabled="true">
-          4. Model Training (Milestone 5)
-        </span>
+        <a href={`#/experiments/new?datasetId=${encodedId}`} className="btn btn-primary btn-sm">
+          4. ML Experiment Setup →
+        </a>
       </nav>
 
       <header className="detail-header">
