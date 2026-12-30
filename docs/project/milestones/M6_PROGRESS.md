@@ -24,8 +24,8 @@
 | 9 | Baseline classification models (`DummyClassifier`) | Completed | `c26d748` | `classification/baseline.py` + imbalanced majority floor tests passed |
 | 10 | Classification trainer | Completed | `a2851a3` | `classification/trainer.py` (binary, multiclass, failure capture) passed |
 | 11 | Cross-validation execution | Completed | `0857577` | `cross_validation.py` (shared folds, zero test leakage, group CV) passed |
-| 12 | Multi-model training & transparent profiles | Completed | _in this commit_ | `runner.py` (Fast/Balanced/Thorough/Custom, baseline, cancel) passed |
-| 13 | Candidate comparison & final refit | Pending | — | — |
+| 12 | Multi-model training & transparent profiles | Completed | `959ce1f` | `runner.py` (Fast/Balanced/Thorough/Custom, baseline, cancel) passed |
+| 13 | Candidate comparison & final refit | Completed | _in this commit_ | `comparison.py` (direction-aware ranking + dev-only refit) passed |
 | 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Pending | — | — |
 | 15 | Bounded background execution & cancellation/recovery | Pending | — | — |
 | 16 | Trusted internal classification artifact management | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 13:** Implement candidate comparison (direction-aware ranking on validation metrics only, never held-out test) and selected candidate final refit (`backend/app/ml_engine/training/comparison.py`).
+- **Step 14:** Implement SQLAlchemy training run persistence (`TrainingRun`, `TrainingCandidate`, `TrainingArtifact`), Alembic migration `0004_create_training_tables`, and `SQLAlchemyTrainingRepository`.
