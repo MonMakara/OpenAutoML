@@ -4,6 +4,7 @@ import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.j
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
+import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
 import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
 import ModelSelectionPage from "./features/training/ModelSelectionPage.jsx";
@@ -118,12 +119,7 @@ function App() {
         </main>
       )}
       {route.view === "optimization_run" && (
-        <main className="card">
-          <h1>Optimization Run {route.runId}</h1>
-          <p className="muted">
-            <a href="#/optimization/new">Back to Optimization Setup</a>
-          </p>
-        </main>
+        <OptimizationMonitorPage key={`opt-run-${route.runId}`} runId={route.runId} />
       )}
       {route.view === "training_history" && <TrainingHistoryPage />}
       {route.view === "training_new" && (
