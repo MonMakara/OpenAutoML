@@ -15,6 +15,7 @@ import "../dataset-management/datasetManagement.css";
 import "../dataset-inspection/datasetInspection.css";
 import "../eda/eda.css";
 import "./preprocessing.css";
+import PreprocessingComparisonPanel from "./PreprocessingComparisonPanel.jsx";
 import VisualPipelinePanel from "./VisualPipelinePanel.jsx";
 
 const DEFAULT_PREP_API = {
@@ -676,17 +677,10 @@ function PreprocessingWorkspacePage({
             (renderComparisonView ? (
               renderComparisonView({ previewResult, onRunPreview: handlePreview })
             ) : (
-              <section className="card">
-                <h2>Before &amp; After Preview</h2>
-                {!previewResult ? (
-                  <p className="muted">Click &ldquo;Preview Changes&rdquo; to inspect impacts.</p>
-                ) : (
-                  <p>
-                    Rows: {previewResult.original_summary.row_count} →{" "}
-                    {previewResult.processed_summary.row_count}
-                  </p>
-                )}
-              </section>
+              <PreprocessingComparisonPanel
+                previewResult={previewResult}
+                onRunPreview={handlePreview}
+              />
             ))}
 
           {mode === "saved" && (
