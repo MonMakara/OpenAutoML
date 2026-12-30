@@ -2,10 +2,11 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 
 from app.api.dependencies import get_dataset_access_service
 from app.core.database import DatabaseManager
+from app.ml_engine.preprocessing.common import MAX_CONFIG_IMPORT_BYTES
 from app.repositories.preprocessing_repository import (
     DEFAULT_CONFIG_LIST_LIMIT,
     MAX_CONFIG_LIST_LIMIT,
@@ -186,3 +187,39 @@ def delete_preprocessing_configuration_endpoint(
 ) -> PreprocessingConfigDeleteResponse:
     """Delete a persisted preprocessing configuration."""
     return service.delete_configuration(configuration_id)
+
+
+@router.get(
+    "/api/preprocessing/configurations/{configuration_id}/export",
+    responses=_COMMON_ERRORS,
+)
+def export_preprocessing_configuration_endpoint(
+    configuration_id: str,
+    service: PreprocessingService = Depends(_get_preprocessing_service),  # noqa: B008
+) -> Response:
+    """Download a persisted declarative preprocessing configuration as strict JSON."""
+    content, filename = service.export_configuration(configuration_id)
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post(
+    "/api/datasets/{dataset_id}/preprocessing/configurations/import",
+    responses=_COMMON_ERRORS,
+)
+async def import_preprocessing_configuration_endpoint(
+    dataset_id: str,
+    file: UploadFile = File(...),  # noqa: B008
+    service: PreprocessingService = Depends(_get_preprocessing_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Upload and validate a JSON preprocessing configuration for review before saving."""
+    # Read strictly up to MAX_CONFIG_IMPORT_BYTES + 1 to enforce size bound without unbounded memory.
+    raw = await file.read(MAX_CONFIG_IMPORT_BYTES + 1)
+    return service.import_configuration(dataset_id, raw, filename=file.filename)

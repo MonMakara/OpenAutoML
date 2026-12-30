@@ -26,6 +26,10 @@ from app.ml_engine.preprocessing.config import (
     validate_preprocessing_config,
 )
 from app.ml_engine.preprocessing.duplicates import DUPLICATE_LEAKAGE_NOTE
+from app.ml_engine.preprocessing.portability import (
+    export_preprocessing_config_json,
+    import_preprocessing_config_json,
+)
 from app.ml_engine.preprocessing.preview import generate_preprocessing_preview
 from app.ml_engine.preprocessing.recommendations import generate_preprocessing_recommendations
 from app.ml_engine.preprocessing.scaling import SCALING_GUIDANCE
@@ -350,3 +354,26 @@ class PreprocessingService:
             if not deleted:
                 raise PreprocessingConfigNotFoundError()
             return PreprocessingConfigDeleteResponse(id=norm_id, deleted=True)
+
+    def export_configuration(self, configuration_id: str) -> tuple[bytes, str]:
+        record_resp = self.get_configuration(configuration_id)
+        return export_preprocessing_config_json(record_resp.config)
+
+    def import_configuration(
+        self,
+        dataset_id: str,
+        raw_bytes: bytes,
+        *,
+        filename: str | None = None,
+    ) -> dict[str, Any]:
+        record, df = self._access.load_ready_dataframe(dataset_id)
+        try:
+            return import_preprocessing_config_json(
+                raw_bytes,
+                df,
+                dataset_id=record.id,
+                dataset_checksum=record.sha256_checksum,
+                filename=filename,
+            )
+        except PreprocessingError as exc:
+            raise DatasetValidationError(str(exc)) from exc

@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createPreprocessingConfiguration,
   deletePreprocessingConfiguration,
+  downloadPreprocessingConfiguration,
   duplicatePreprocessingConfiguration,
   fetchPreprocessingOptions,
   fetchPreprocessingRecommendations,
+  importPreprocessingConfiguration,
   listPreprocessingConfigurations,
   previewPreprocessingConfigApi,
   updatePreprocessingConfiguration,
@@ -28,6 +30,8 @@ const DEFAULT_PREP_API = {
   updatePreprocessingConfiguration,
   duplicatePreprocessingConfiguration,
   deletePreprocessingConfiguration,
+  downloadPreprocessingConfiguration,
+  importPreprocessingConfiguration,
 };
 
 const REC_BADGE = {
@@ -338,6 +342,44 @@ function PreprocessingWorkspacePage({
       setStatusMessage("Deleted saved configuration.");
     } catch (err) {
       setErrorMessage(err?.message || "Failed to delete configuration.");
+    }
+  }
+
+  async function handleExportSaved(cfgId) {
+    try {
+      const { blob, filename } = await api.downloadPreprocessingConfiguration(cfgId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMessage(err?.message || "Failed to export configuration.");
+    }
+  }
+
+  async function handleImportJsonFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setErrorMessage("");
+    try {
+      const imported = await api.importPreprocessingConfiguration(datasetId, file);
+      setConfig(imported.config);
+      setValidationResult(imported.validation);
+      setActiveConfigId(null);
+      setDirty(true);
+      setMode("pipeline");
+      setStatusMessage(
+        imported.ready_to_save
+          ? "Imported configuration validated cleanly. Review parameters and click Save Configuration."
+          : "Imported configuration has compatibility issues; review validation errors before saving."
+      );
+    } catch (err) {
+      setErrorMessage(err?.message || "Failed to import configuration.");
     }
   }
 
@@ -685,7 +727,18 @@ function PreprocessingWorkspacePage({
 
           {mode === "saved" && (
             <section className="card">
-              <h2>Saved Preprocessing Configurations</h2>
+              <div className="prep-step-head">
+                <h2>Saved Preprocessing Configurations</h2>
+                <label className="btn btn-secondary btn-sm">
+                  Import JSON Config
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleImportJsonFile}
+                    style={{ display: "none" }}
+                  />
+                </label>
+              </div>
               {savedConfigs.length === 0 ? (
                 <p className="muted">No configurations saved for this dataset yet.</p>
               ) : (
@@ -711,6 +764,13 @@ function PreprocessingWorkspacePage({
                           }}
                         >
                           Load
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => handleExportSaved(item.id)}
+                        >
+                          Export JSON
                         </button>
                         <button
                           type="button"

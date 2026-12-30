@@ -97,3 +97,31 @@ export function deletePreprocessingConfiguration(configId) {
     timeoutMs: PREP_TIMEOUT_MS,
   });
 }
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+export async function downloadPreprocessingConfiguration(configId) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/preprocessing/configurations/${encodeURIComponent(configId)}/export`
+  );
+  if (!response.ok) {
+    throw new Error(`Export failed with status ${response.status}`);
+  }
+  const blob = await response.blob();
+  const disp = response.headers.get("Content-Disposition") || "";
+  const match = disp.match(/filename="([^"]+)"/);
+  return { blob, filename: match ? match[1] : "preprocessing-config.json" };
+}
+
+export function importPreprocessingConfiguration(datasetId, file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiRequest(
+    `/api/datasets/${encodeURIComponent(datasetId)}/preprocessing/configurations/import`,
+    {
+      method: "POST",
+      body: formData,
+      timeoutMs: PREP_TIMEOUT_MS,
+    }
+  );
+}
