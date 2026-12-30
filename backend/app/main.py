@@ -7,10 +7,12 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.health import router as health_router
+from app.api.dependencies import create_default_storage_service
+from app.api.router import api_router
 from app.core.config import Settings, ensure_storage_directories, get_settings
 from app.core.database import DatabaseManager
 from app.core.logging import configure_logging
+from app.services.exceptions import ServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or get_settings()
     configure_logging(active_settings.log_level)
     db_manager = DatabaseManager.from_settings(active_settings)
+    storage_service = create_default_storage_service(active_settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -42,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = active_settings
     application.state.db_manager = db_manager
+    application.state.storage_service = storage_service
 
     application.add_middleware(
         CORSMiddleware,
@@ -51,6 +55,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Accept", "Content-Type", "Authorization"],
     )
 
+    @application.exception_handler(ServiceError)
+    async def service_exception_handler(request: Request, exc: ServiceError) -> JSONResponse:
+        if exc.status_code >= 500:
+            logger.error(
+                "Service error (%s) on %s %s: %s",
+                exc.code,
+                request.method,
+                request.url.path,
+                exc.message,
+            )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.message, "code": exc.code},
+        )
+
     @application.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled error on %s %s", request.method, request.url.path)
@@ -59,7 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             content={"detail": "Internal server error."},
         )
 
-    application.include_router(health_router)
+    application.include_router(api_router)
 
     @application.get("/", tags=["root"])
     def root() -> dict[str, str]:
