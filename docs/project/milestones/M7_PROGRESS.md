@@ -27,8 +27,8 @@
 | 13 | Direction-aware candidate ranking & development-only refit | Completed | `edd24ab` | `comparison.py` (`rank_candidates`, `refit_selected_regression_candidate`, zero test leakage) |
 | 14 | Basic validation residual diagnostics & chart payloads | Completed | `aaeb807` | `regression/diagnostics.py` (actual vs pred, residuals, histogram, repeated-CV dedup, sampling) |
 | 15 | Training persistence & artifact integration for regression | Completed | `c33aaad` | `training_repository.py` (filters) + `training_artifact_store.py` (regression bundles + SHA-256) |
-| 16 | Shared background execution integration (mixed cls + reg) | Completed | _in this commit_ | `training_worker.py` (shared dispatch, diagnostics persisted, mixed cls+reg subprocess verified) |
-| 17 | Task-aware training API + `GET /api/ml/regression/models` | Pending | — | — |
+| 16 | Shared background execution integration (mixed cls + reg) | Completed | `c700679` | `training_worker.py` (shared dispatch, diagnostics persisted, mixed cls+reg subprocess verified) |
+| 17 | Task-aware training API + `GET /api/ml/regression/models` | Completed | _in this commit_ | `training.py`, `training_service.py`, `schemas/training.py` (regression catalog, submit, filters, diagnostics, refit) |
 | 18 | Frontend task-aware model selection (classification + regression) | Pending | — | — |
 | 19 | Frontend regression results dashboard | Pending | — | — |
 | 20 | Frontend regression diagnostic visualizations | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 17:** Extend `training_service.py`, `schemas/training.py`, and `api/training.py` with `GET /api/ml/regression/models`, regression submission/refit support, diagnostic detail fields, and `problem_type`/`status` query filters on `GET /api/training/runs`.
+- **Step 18:** Extend `frontend/src/services/trainingApi.js` and `frontend/src/features/training/ModelSelectionPage.jsx` to support both classification and regression experiments, regression catalog/baselines/target transforms, and update tests.

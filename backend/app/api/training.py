@@ -1,4 +1,4 @@
-"""Classification Training REST API routes (10 endpoints, Milestone 6 / AML-060)."""
+"""Supervised Training REST API routes (11 endpoints, Milestones 6–7 / AML-060 & AML-070)."""
 
 from typing import Annotated, Any
 
@@ -58,6 +58,14 @@ def get_classification_models_catalog_endpoint(
     return service.get_classification_models_catalog()
 
 
+@router.get("/api/ml/regression/models")
+def get_regression_models_catalog_endpoint(
+    service: ClassificationTrainingService = Depends(_get_training_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return authoritative regression algorithm registry, profiles, baselines, and transforms."""
+    return service.get_regression_models_catalog()
+
+
 @router.post(
     "/api/training/runs",
     response_model=TrainingRunDetailResponse,
@@ -68,7 +76,7 @@ def submit_training_run_endpoint(
     payload: TrainingRunSubmitRequest,
     service: ClassificationTrainingService = Depends(_get_training_service),  # noqa: B008
 ) -> TrainingRunDetailResponse:
-    """Validate and submit a classification training run for non-blocking background execution."""
+    """Validate and submit a supervised training run for non-blocking background execution."""
     return service.submit_training_run(payload)
 
 
@@ -80,6 +88,8 @@ def submit_training_run_endpoint(
 def list_training_runs_endpoint(
     experiment_id: Annotated[str | None, Query()] = None,
     dataset_id: Annotated[str | None, Query()] = None,
+    problem_type: Annotated[str | None, Query()] = None,
+    run_status: Annotated[str | None, Query(alias="status")] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_RUN_LIST_LIMIT)] = DEFAULT_RUN_LIST_LIMIT,
     offset: Annotated[int, Query(ge=0)] = 0,
     service: ClassificationTrainingService = Depends(_get_training_service),  # noqa: B008
@@ -88,6 +98,8 @@ def list_training_runs_endpoint(
     return service.list_training_runs(
         experiment_id=experiment_id,
         dataset_id=dataset_id,
+        problem_type=problem_type,
+        status=run_status,
         limit=limit,
         offset=offset,
     )

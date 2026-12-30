@@ -1,4 +1,4 @@
-"""Pydantic v2 request and response schemas for Classification Training REST API."""
+"""Pydantic v2 request and response schemas for Supervised Training REST API."""
 
 from typing import Any
 
@@ -56,6 +56,9 @@ class TrainingCandidateDetailResponse(TrainingCandidateSummaryResponse):
     applied_adjustments: list[str]
     validation_metrics: dict[str, Any] | None
     label_mapping: dict[str, Any] | None
+    target_metadata: dict[str, Any] | None = None
+    target_transform_method: str | None = None
+    diagnostics: dict[str, Any] | None = None
     fold_results: list[dict[str, Any]]
 
 

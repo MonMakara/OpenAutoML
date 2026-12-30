@@ -166,7 +166,9 @@ def test_classification_training_api_full_flow_and_validation(
     assert cancel_res.json()["status"] == "completed"
 
 
-def test_training_api_rejects_regression_experiment(train_client: tuple[TestClient, Path]) -> None:
+def test_training_api_rejects_cross_task_classifier_on_regression_experiment(
+    train_client: tuple[TestClient, Path],
+) -> None:
     client, _ = train_client
     rows = ["x1,price"] + [f"{i},{100.0 + i * 2.5}" for i in range(40)]
     ds = client.post(
@@ -195,7 +197,14 @@ def test_training_api_rejects_regression_experiment(train_client: tuple[TestClie
     ).json()
     res = client.post(
         "/api/training/runs",
-        json={"experiment_id": exp["id"], "config": {"name": "Should Reject", "profile": "fast"}},
+        json={
+            "experiment_id": exp["id"],
+            "config": {
+                "name": "Should Reject Classifier",
+                "profile": "custom",
+                "candidates": [{"model_id": "logistic_regression"}],
+            },
+        },
     )
     assert res.status_code == 422
-    assert "classification training only" in res.text.lower()
+    assert "classification" in res.text.lower() or "regression" in res.text.lower()

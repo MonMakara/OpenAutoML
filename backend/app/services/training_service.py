@@ -1,4 +1,4 @@
-"""Application service orchestrating classification training runs, status, results, and refit."""
+"""Application service orchestrating supervised training runs, status, results, and refit."""
 
 import json
 from typing import Any
@@ -18,8 +18,9 @@ from app.ml_engine.training.common import (
     TERMINAL_RUN_STATUSES,
     CandidateStatus,
     TrainingRunStatus,
+    is_regression_problem,
 )
-from app.ml_engine.training.comparison import refit_selected_classification_candidate
+from app.ml_engine.training.comparison import refit_selected_candidate
 from app.ml_engine.training.configuration import (
     CandidateModelConfig,
     TrainingRunConfig,
@@ -27,7 +28,15 @@ from app.ml_engine.training.configuration import (
     validate_candidate_config,
 )
 from app.ml_engine.training.exceptions import TrainingError
-from app.ml_engine.training.runner import TRAINING_PROFILES_CATALOG
+from app.ml_engine.training.regression.baseline import (
+    REGRESSION_BASELINE_EXPLANATION,
+    REGRESSION_BASELINE_STRATEGIES_CATALOG,
+)
+from app.ml_engine.training.regression.target_transforms import TARGET_TRANSFORMS_CATALOG
+from app.ml_engine.training.runner import (
+    REGRESSION_TRAINING_PROFILES_CATALOG,
+    TRAINING_PROFILES_CATALOG,
+)
 from app.models.dataset import utc_now
 from app.models.training import TrainingArtifact, TrainingCandidate, TrainingRun
 from app.repositories.dataset_repository import SQLAlchemyDatasetRepository
@@ -128,6 +137,9 @@ def _to_candidate_detail(rec: TrainingCandidate) -> TrainingCandidateDetailRespo
         applied_adjustments=_parse_json_safe(rec.applied_adjustments_json, []),
         validation_metrics=metrics_blob.get("validation"),
         label_mapping=metrics_blob.get("label_mapping"),
+        target_metadata=metrics_blob.get("target_metadata"),
+        target_transform_method=metrics_blob.get("target_transform_method"),
+        diagnostics=metrics_blob.get("diagnostics"),
         fold_results=_parse_json_safe(rec.fold_results_json, []),
     )
 
@@ -237,6 +249,29 @@ class ClassificationTrainingService:
             "baseline_explanation": BASELINE_EXPLANATION,
         }
 
+    def get_regression_models_catalog(self) -> dict[str, Any]:
+        models = [
+            spec.to_dict() for spec in DEFAULT_MODEL_REGISTRY.list_models(task_family="regression")
+        ]
+        profiles = []
+        for prof in REGRESSION_TRAINING_PROFILES_CATALOG:
+            pid = prof["id"]
+            model_ids = (
+                DEFAULT_MODEL_REGISTRY.list_profile_model_ids(
+                    pid, task_family="regression", available_only=True, include_baseline=False
+                )
+                if pid != "custom"
+                else []
+            )
+            profiles.append({**prof, "model_ids": model_ids})
+        return {
+            "models": models,
+            "profiles": profiles,
+            "baseline_strategies": list(REGRESSION_BASELINE_STRATEGIES_CATALOG),
+            "baseline_explanation": REGRESSION_BASELINE_EXPLANATION,
+            "target_transforms": list(TARGET_TRANSFORMS_CATALOG),
+        }
+
     def submit_training_run(self, request: TrainingRunSubmitRequest) -> TrainingRunDetailResponse:
         exp_id = _validate_uuid(request.experiment_id, "experiment")
         exp_resp = self._exp_service.get_experiment(exp_id)
@@ -244,10 +279,31 @@ class ClassificationTrainingService:
         if exp_resp.problem_type not in (
             ProblemType.BINARY_CLASSIFICATION.value,
             ProblemType.MULTICLASS_CLASSIFICATION.value,
+            ProblemType.REGRESSION.value,
         ):
             raise DatasetValidationError(
-                f"Milestone 6 supports classification training only; experiment problem type is "
-                f"'{exp_resp.problem_type}'."
+                f"Unsupported experiment problem type '{exp_resp.problem_type}' for supervised training."
+            )
+
+        is_reg = is_regression_problem(exp_resp.problem_type)
+        if is_reg:
+            if exp_resp.config.imbalance.strategy != "none":
+                raise DatasetValidationError(
+                    f"Class imbalance strategy '{exp_resp.config.imbalance.strategy}' is not "
+                    "valid for regression experiments; set imbalance strategy to 'none'."
+                )
+            if (
+                exp_resp.config.cross_validation.enabled
+                and exp_resp.config.cross_validation.strategy
+                in ("stratified_kfold", "repeated_stratified_kfold", "stratified_group_kfold")
+            ):
+                raise DatasetValidationError(
+                    f"Stratified CV strategy '{exp_resp.config.cross_validation.strategy}' is not "
+                    "supported for regression experiments."
+                )
+        elif request.config.target_transform.method != "none":
+            raise DatasetValidationError(
+                "Target transformations are only supported for regression experiments."
             )
 
         ds_rec, df = self._access.load_ready_dataframe(exp_resp.dataset_id)
@@ -380,16 +436,43 @@ class ClassificationTrainingService:
         *,
         experiment_id: str | None = None,
         dataset_id: str | None = None,
+        problem_type: str | None = None,
+        status: str | None = None,
         limit: int = DEFAULT_RUN_LIST_LIMIT,
         offset: int = 0,
     ) -> TrainingRunListResponse:
         norm_exp = _validate_uuid(experiment_id, "experiment") if experiment_id else None
         norm_ds = validate_dataset_id(dataset_id) if dataset_id else None
 
+        norm_pt: str | None = None
+        if problem_type:
+            allowed_pts = {p.value for p in ProblemType}
+            if problem_type not in allowed_pts:
+                raise DatasetValidationError(
+                    f"Invalid problem_type filter '{problem_type}'. Must be one of: "
+                    f"{', '.join(sorted(allowed_pts))}."
+                )
+            norm_pt = problem_type
+
+        norm_status: str | None = None
+        if status:
+            allowed_statuses = {s.value for s in TrainingRunStatus}
+            if status not in allowed_statuses:
+                raise DatasetValidationError(
+                    f"Invalid status filter '{status}'. Must be one of: "
+                    f"{', '.join(sorted(allowed_statuses))}."
+                )
+            norm_status = status
+
         with self._db.session_scope() as session:
             repo = SQLAlchemyTrainingRepository(session)
             rows, total = repo.list_runs(
-                experiment_id=norm_exp, dataset_id=norm_ds, limit=limit, offset=offset
+                experiment_id=norm_exp,
+                dataset_id=norm_ds,
+                problem_type=norm_pt,
+                status=norm_status,
+                limit=limit,
+                offset=offset,
             )
             items: list[TrainingRunSummaryResponse] = []
             for r in rows:
@@ -627,12 +710,13 @@ class ClassificationTrainingService:
                 default_random_state=snapshot.experiment_config.random_state,
                 primary_metric=snapshot.experiment_config.metrics.primary_metric,
             )
-            refit_res = refit_selected_classification_candidate(
+            refit_res = refit_selected_candidate(
                 df,
                 experiment_config=snapshot.experiment_config,
                 split_manifest=split_manifest,
                 candidate=resolved_cand,
                 preprocessing_config=snapshot.preprocessing_config_snapshot,
+                target_transform=run_cfg.target_transform,
                 include_validation_in_refit=request.include_validation_in_refit,
             )
             stored = self._artifact_store.save_refit_artifact(
