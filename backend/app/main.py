@@ -13,6 +13,7 @@ from app.core.config import Settings, ensure_storage_directories, get_settings
 from app.core.database import DatabaseManager
 from app.core.logging import configure_logging
 from app.services.exceptions import ServiceError
+from app.services.training_executor import TrainingJobManager
 
 logger = logging.getLogger(__name__)
 
@@ -23,10 +24,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(active_settings.log_level)
     db_manager = DatabaseManager.from_settings(active_settings)
     storage_service = create_default_storage_service(active_settings)
+    training_executor = TrainingJobManager(
+        db_manager=db_manager,
+        settings=active_settings,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         ensure_storage_directories(active_settings)
+        recovered = training_executor.recover_interrupted_runs()
+        if recovered > 0:
+            logger.warning("Recovered %d interrupted training run(s) on startup.", recovered)
         logger.info(
             "Starting %s v%s (env=%s)",
             active_settings.app_name,
@@ -34,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings.environment,
         )
         yield
+        training_executor.shutdown()
         db_manager.dispose()
 
     application = FastAPI(
@@ -46,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = active_settings
     application.state.db_manager = db_manager
     application.state.storage_service = storage_service
+    application.state.training_executor = training_executor
 
     application.add_middleware(
         CORSMiddleware,

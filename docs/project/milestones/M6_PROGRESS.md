@@ -26,8 +26,8 @@
 | 11 | Cross-validation execution | Completed | `0857577` | `cross_validation.py` (shared folds, zero test leakage, group CV) passed |
 | 12 | Multi-model training & transparent profiles | Completed | `959ce1f` | `runner.py` (Fast/Balanced/Thorough/Custom, baseline, cancel) passed |
 | 13 | Candidate comparison & final refit | Completed | `92927d5` | `comparison.py` (direction-aware ranking + dev-only refit) passed |
-| 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Completed | _in this commit_ | `models/training.py`, migration `0004`, `training_repository.py` passed |
-| 15 | Bounded background execution & cancellation/recovery | Pending | — | — |
+| 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Completed | `a307f53` | `models/training.py`, migration `0004`, `training_repository.py` passed |
+| 15 | Bounded background execution & cancellation/recovery | Completed | _in this commit_ | `training_worker.py`, `training_executor.py`, subprocess + recovery tests passed |
 | 16 | Trusted internal classification artifact management | Pending | — | — |
 | 17 | Classification training REST API (10 endpoints) | Pending | — | — |
 | 18 | Frontend classification model selection UI | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 15:** Implement isolated local subprocess background training executor (`backend/app/services/training_worker.py` + `training_executor.py`) with bounded concurrency, live SQLite progress updates, safe cancellation, and startup interrupted-run recovery.
+- **Step 16:** Implement trusted internal classification artifact management (`backend/app/services/training_artifact_store.py`) using `LocalStorageService("models")` with SHA-256 verification, size limits, and version metadata.
