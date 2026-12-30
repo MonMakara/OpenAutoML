@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Milestone 3 (`AML-030`) — Exploratory Data Analysis & Interactive Visualization
+- **Added** pure, framework-agnostic EDA package (`backend/app/ml_engine/eda/`) covering extended descriptive statistics (`descriptive.py`), univariate distributions (`univariate.py`), bivariate relationships (`bivariate.py`), Pearson/Spearman correlation matrices (`correlation.py`), missing value exploration & co-occurrence patterns (`missing_values.py`), IQR/Z-score statistical outlier detection (`outliers.py`), read-only candidate target exploration (`target.py`), deterministic rule-based insights (`insights.py`), and JSON/formula-safe CSV report export (`exporter.py`).
+- **Added** 9 bounded EDA REST endpoints under `backend/app/api/eda.py` (`/api/datasets/{dataset_id}/eda/overview`, `univariate`, `bivariate`, `correlation`, `missing-values`, `outliers`, `target`, `insights`, `export`) backed by strict Pydantic schemas (`backend/app/schemas/eda.py`) and `EDAService` with a content-keyed bounded LRU cache (`EDACache`).
+- **Added** interactive 8-section frontend EDA workspace (`#/datasets/<dataset_id>/eda`) with custom zero-dependency accessible SVG visualizations (`BarHistogramChart`, `BoxPlotChart`, `ScatterLineChart`, `HeatmapChart`), interactive controls, beginner statistical glossary (`GlossaryTip`), and JSON/CSV export actions.
+- **Added** ADR-005 (`docs/decisions/ADR-005-eda-architecture-and-charts.md`), feature guide (`docs/features/exploratory-data-analysis.md`), and comprehensive unit, API, export, caching/performance, security regression, E2E, and frontend tests.
+
 ### Milestone 2 Integration & Quality Audit
 - **Added** `npm test` (Vitest) execution to `.github/workflows/ci.yml` frontend CI job.
 - **Fixed** dataset detail workspace state reset when switching between datasets (`key={selectedDatasetId}` in `frontend/src/App.jsx`) and reset `DatasetListCard` pagination to page 1 after uploading a new dataset.

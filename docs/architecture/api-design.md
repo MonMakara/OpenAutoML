@@ -26,6 +26,15 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `GET` | `/api/datasets/{dataset_id}/download` | `200 OK` — streaming original file with attachment headers | **Implemented (AML-021)** |
 | `GET` | `/api/datasets/{dataset_id}/preview` | `200 OK` — `DatasetPreviewResponse` | **Implemented (AML-022)** |
 | `GET` | `/api/datasets/{dataset_id}/analysis` | `200 OK` — `DatasetAnalysisResponse` | **Implemented (AML-022)** |
+| `GET` | `/api/datasets/{dataset_id}/eda/overview` | `200 OK` — `EdaOverviewResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/univariate` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/bivariate` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/correlation` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/missing-values` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/outliers` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/target` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/insights` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
+| `POST` | `/api/datasets/{dataset_id}/eda/export` | `200 OK` — JSON or CSV attachment (`X-Content-Type-Options: nosniff`) | **Implemented (AML-030)** |
 
 ---
 

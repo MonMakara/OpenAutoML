@@ -28,10 +28,18 @@ This document records **only verified implementation state**—never planned fea
 - Full Milestone 2 quality audit passed locally: **88 backend tests**, **14 frontend tests**, Ruff, ESLint, Vite build, `pip check`, `pip-audit` (0 vulns), `npm audit` (0 vulns), 18-step E2E workflow, and independent statistics cross-check — **Verified locally** (awaiting human authorization to merge `feature/aml-022-dataset-preview-analysis` into `main`).
 - See [docs/features/dataset-preview-analysis.md](../features/dataset-preview-analysis.md).
 
+## Milestone 3 (`AML-030`) — Exploratory Data Analysis & Interactive Visualization (Verified Locally — Pending Merge to `main`)
+
+- Pure read-only EDA package (`backend/app/ml_engine/eda/`): extended descriptive statistics, univariate distributions, bivariate relationships, Pearson/Spearman correlation matrices, missing value exploration & co-occurrence patterns, IQR/Z-score outlier detection, candidate target exploration, deterministic rule-based insights, and JSON/formula-safe CSV report export — **Verified locally**
+- 9 bounded EDA REST endpoints (`backend/app/api/eda.py`) with strict Pydantic schemas (`backend/app/schemas/eda.py`) and content-keyed bounded LRU `EDACache` (`backend/app/services/eda_service.py`) — **Verified locally**
+- Interactive 8-section frontend EDA workspace (`#/datasets/<dataset_id>/eda`) with reusable zero-dependency accessible SVG charts (`BarHistogramChart`, `BoxPlotChart`, `ScatterLineChart`, `HeatmapChart`), beginner glossary (`GlossaryTip`), and JSON/CSV export actions — **Verified locally**
+- Full Milestone 3 validation passed locally: **124 backend tests**, **22 frontend tests**, Ruff, ESLint, Vite production build, `pip check`, zero new Python/npm dependencies, and measured sub-50ms compute timings on 10,000-row datasets — **Verified locally** (awaiting human authorization to merge `feature/aml-030-exploratory-data-analysis` into `main`).
+- See [docs/features/exploratory-data-analysis.md](../features/exploratory-data-analysis.md) and [ADR-005](../decisions/ADR-005-eda-architecture-and-charts.md).
+
 ## Future Milestones (Not Yet Implemented)
 
 - Remote GitHub push & branch protection rules (requires human action)
-- Milestone 3 (v0.2): Target column selection, experiment configuration, leak-free Scikit-learn preprocessing pipelines
-- Milestone 4 (v0.3): Multi-model training, evaluation metrics, model comparison
-- Milestone 5 (v0.4): Best model selection, model export, single/batch predictions
-- Milestone 6 (v1.0): Polish, end-to-end tests, Docker Compose packaging
+- Milestone 4 (v0.2): Experiment configuration, explicit target confirmation, leak-free Scikit-learn preprocessing pipelines
+- Milestone 5 (v0.3): Multi-model training, evaluation metrics, model comparison
+- Milestone 6 (v0.4): Best model selection, model export, single/batch predictions
+- Milestone 7 (v1.0): Polish, full browser E2E tests, Docker Compose packaging

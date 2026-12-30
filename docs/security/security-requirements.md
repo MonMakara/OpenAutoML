@@ -35,13 +35,22 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
   - Renders untrusted cell values strictly as plain escaped text in React (zero `dangerouslySetInnerHTML`, verified by XSS test).
   - Verifies live DB/storage state before every in-process `AnalysisCache` lookup.
 
-## Required in Milestones 3–5 (ML Training, Export & Prediction)
+## Implemented in Milestone 3 (`AML-030` — Exploratory Data Analysis)
+
+- [x] Strict Pydantic request validation (`extra="forbid"`) enforcing bounded histogram bins (`2..100`), scatter points (`10..5000`), correlation matrix size (`2..40`), missingness matrix size (`1..200` × `1..30`), IQR multiplier (`0.5..10.0`), Z-score threshold (`1.0..10.0`), and finite percentiles (`0..100`).
+- [x] Read-only guarantee verified by SHA-256 checksum invariance on stored dataset files before and after all EDA operations.
+- [x] AST security test enforcing zero `eval`/`exec`/`pickle`/`joblib`/`subprocess` usage and zero FastAPI/SQLAlchemy imports inside `backend/app/ml_engine/eda/`.
+- [x] Exported CSV statistical summaries neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`, and leading whitespace before formula chars), exclude raw dataset rows, sanitize attachment filenames, and set `X-Content-Type-Options: nosniff` + `Cache-Control: no-store`.
+- [x] Live dataset existence and `ready` status verified before every in-process `EDACache` read so deleted datasets never return stale data.
+- [x] All uploaded column names and cell labels rendered strictly as plain text in custom SVG and React components (zero `dangerouslySetInnerHTML`, verified by XSS tests).
+
+## Required in Milestones 4–6 (ML Preprocessing, Training, Export & Prediction)
 
 - [ ] Run training asynchronously with timeouts and bounded concurrency so normal API requests stay responsive.
 - [ ] Compute and store SHA-256 checksums for every exported model artifact; verify before loading for inference.
 - [ ] Never accept arbitrary user-uploaded `.pkl`/`.joblib` files.
 - [ ] Validate prediction input columns/types strictly against stored `feature_schema_json`.
-- [ ] Sanitize CSV/Excel report exports against spreadsheet formula injection.
+- [x] Sanitize CSV statistical report exports against spreadsheet formula injection (apply same safeguard to future model/evaluation exports).
 
 ## Required Before Any Public / Multi-User Deployment
 

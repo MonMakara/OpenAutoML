@@ -2,9 +2,9 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 2 Complete — Version 0.1 Dataset Management, Preview & Profiling):**  
-> OpenAutoML now supports end-to-end CSV/XLSX dataset upload, persistent SQLite metadata storage (SQLAlchemy + Alembic), bounded dataset listing, renaming, original file download, safe deletion, paginated dataset preview, and basic exploratory profiling (semantic column type inference, missingness, duplicate rows, numerical summary statistics, and observational data quality views).  
-> Target selection, preprocessing pipelines, model training, evaluation, export, and predictions begin in Milestone 3. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
+> **Current Status (Milestone 3 Verified Locally — Exploratory Data Analysis & Interactive Visualization):**  
+> OpenAutoML supports end-to-end CSV/XLSX dataset upload, persistent SQLite metadata storage (SQLAlchemy + Alembic), bounded dataset listing, renaming, original file download, safe deletion, paginated dataset preview, basic dataset profiling, and a full **read-only Exploratory Data Analysis (EDA) & Interactive Visualization workspace** (extended descriptive statistics, univariate & bivariate charts, correlation heatmaps, missingness exploration, IQR/Z-score outlier detection, candidate target exploration, deterministic rule-based insights, and downloadable JSON/formula-safe CSV reports).  
+> Data preprocessing pipelines, model training, evaluation, export, and predictions begin in Milestone 4. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
 > **Deployment Trust Model:** OpenAutoML currently supports **trusted local, single-user operation only**. Authentication, authorization, rate limiting, and multi-tenant isolation are **not yet implemented**. Do not expose this application directly to the public internet. See [SECURITY.md](SECURITY.md).
 
@@ -18,8 +18,9 @@ OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform fo
   - Containment-enforced `LocalStorageService` (`backend/app/core/storage.py`) using UUID4 storage keys, streaming SHA-256 checksums, symlink refusal (`O_NOFOLLOW`), exclusive no-overwrite writes (`O_EXCL`), per-file and total storage quotas, and temporary file cleanup.
   - Dataset Upload & Lifecycle API (`POST /api/datasets/upload`, `GET /api/datasets`, `GET/PATCH/DELETE /api/datasets/{dataset_id}`, `GET /api/datasets/{dataset_id}/download`).
   - Dataset Preview & Basic Analysis API (`GET /api/datasets/{dataset_id}/preview`, `GET /api/datasets/{dataset_id}/analysis`) with bounded pagination, strict RFC 8259 JSON serialization, semantic column type inference, quartiles/std statistics, and a bounded content-keyed in-process LRU cache.
+  - Exploratory Data Analysis (EDA) API (`/api/datasets/{dataset_id}/eda/overview`, `univariate`, `bivariate`, `correlation`, `missing-values`, `outliers`, `target`, `insights`, and `export`) backed by pure, read-only statistical modules (`backend/app/ml_engine/eda/`), bounded LRU caching, and formula-injection-protected CSV/JSON report exports.
 - **Frontend (`frontend/`):**
-  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), and interactive dataset detail workspace (`#/datasets/<dataset_id>`) with `Overview`, `Data Preview`, `Columns`, `Data Quality`, and `Statistics` tabs.
+  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), and an interactive 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`) with custom accessible SVG visualizations (histograms, bar/grouped/stacked charts, box plots, scatter/line charts, correlation heatmaps, missingness matrix), beginner glossary tooltips, and JSON/CSV report export.
 - **Synthetic Example Datasets (`examples/`):**
   - Bundled `examples/sample_mixed_profile.csv` and `examples/sample_retail_metrics.xlsx` (zero personal data) covering numerical, categorical, boolean, datetime, text, missing values, duplicates, constant columns, and mixed scalar types.
 - **Quality, Security & Governance:**
@@ -123,6 +124,15 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 | `DELETE` | `/api/datasets/{dataset_id}` | Safely delete dataset file and metadata record |
 | `GET` | `/api/datasets/{dataset_id}/preview` | Return paginated preview rows and column dtypes (`page`, `page_size`) |
 | `GET` | `/api/datasets/{dataset_id}/analysis` | Return basic dataset profile, quality observations, and numerical stats |
+| `GET` | `/api/datasets/{dataset_id}/eda/overview` | Extended EDA overview, column catalog, descriptive stats, and limits |
+| `POST` | `/api/datasets/{dataset_id}/eda/univariate` | Single-column distribution chart & statistics |
+| `POST` | `/api/datasets/{dataset_id}/eda/bivariate` | Two-column relationship chart & statistics |
+| `POST` | `/api/datasets/{dataset_id}/eda/correlation` | Pearson / Spearman correlation matrix and high-correlation pairs |
+| `POST` | `/api/datasets/{dataset_id}/eda/missing-values` | Missingness counts, co-occurrence patterns, and sampled matrix |
+| `POST` | `/api/datasets/{dataset_id}/eda/outliers` | IQR and Z-score statistical outlier candidates |
+| `POST` | `/api/datasets/{dataset_id}/eda/target` | Read-only candidate target exploration and warnings |
+| `POST` | `/api/datasets/{dataset_id}/eda/insights` | Deterministic rule-based statistical observations |
+| `POST` | `/api/datasets/{dataset_id}/eda/export` | Downloadable JSON analysis report or formula-safe CSV summary |
 
 Full contract details: [docs/architecture/api-design.md](docs/architecture/api-design.md).
 
@@ -167,11 +177,11 @@ npm audit --audit-level=high
 
 - **AI-Agent Governance:** [AGENTS.md](AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)
 - **Architecture:** [System](docs/architecture/system-architecture.md) · [API](docs/architecture/api-design.md) · [Database](docs/architecture/database-design.md) · [ML Standards](docs/architecture/ml-architecture.md)
-- **Features:** [Dataset Management (AML-021)](docs/features/dataset-management.md) · [Dataset Preview & Analysis (AML-022)](docs/features/dataset-preview-analysis.md)
+- **Features:** [Dataset Management (AML-021)](docs/features/dataset-management.md) · [Dataset Preview & Analysis (AML-022)](docs/features/dataset-preview-analysis.md) · [Exploratory Data Analysis (AML-030)](docs/features/exploratory-data-analysis.md)
 - **Development:** [Team Workflow](docs/development/team-workflow.md) · [Coding Standards](docs/development/coding-standards.md) · [Testing Strategy](docs/development/testing-strategy.md) · [Definition of Done](docs/development/definition-of-done.md)
 - **Security:** [Security Policy](SECURITY.md) · [Threat Model](docs/security/threat-model.md) · [Security Requirements](docs/security/security-requirements.md)
 - **Project:** [Requirements](docs/project/requirements.md) · [Roadmap](docs/project/roadmap.md) · [Verified Status](docs/project/milestone-status.md)
-- **Decisions:** [ADR-001](docs/decisions/ADR-001-modular-monolith.md) · [ADR-002](docs/decisions/ADR-002-runtime-versions.md) · [ADR-003](docs/decisions/ADR-003-storage-and-database-boundaries.md) · [ADR-004](docs/decisions/ADR-004-feature-based-collaboration.md)
+- **Decisions:** [ADR-001](docs/decisions/ADR-001-modular-monolith.md) · [ADR-002](docs/decisions/ADR-002-runtime-versions.md) · [ADR-003](docs/decisions/ADR-003-storage-and-database-boundaries.md) · [ADR-004](docs/decisions/ADR-004-feature-based-collaboration.md) · [ADR-005](docs/decisions/ADR-005-eda-architecture-and-charts.md)
 
 ---
 
