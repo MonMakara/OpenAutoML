@@ -17,6 +17,7 @@ from app.core.config import Settings, ensure_storage_directories, get_settings
 from app.core.database import DatabaseManager
 from app.core.logging import configure_logging
 from app.services.exceptions import ServiceError
+from app.services.optimization_executor import OptimizationJobManager
 from app.services.training_executor import TrainingJobManager
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db_manager=db_manager,
         settings=active_settings,
     )
+    optimization_executor = OptimizationJobManager(
+        db_manager=db_manager,
+        settings=active_settings,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -50,6 +55,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recovered = training_executor.recover_interrupted_runs()
         if recovered > 0:
             logger.warning("Recovered %d interrupted training run(s) on startup.", recovered)
+        recovered_opt = optimization_executor.recover_interrupted_runs()
+        if recovered_opt > 0:
+            logger.warning(
+                "Recovered %d interrupted optimization run(s) on startup.", recovered_opt
+            )
         logger.info(
             "Starting %s v%s (env=%s)",
             active_settings.app_name,
@@ -57,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings.environment,
         )
         yield
+        optimization_executor.shutdown()
         training_executor.shutdown()
         db_manager.dispose()
 
@@ -71,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.db_manager = db_manager
     application.state.storage_service = storage_service
     application.state.training_executor = training_executor
+    application.state.optimization_executor = optimization_executor
 
     application.add_middleware(
         CORSMiddleware,
