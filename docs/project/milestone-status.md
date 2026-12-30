@@ -49,9 +49,16 @@ This document records **only verified implementation state**—never planned fea
 - Full Milestone 5 validation passed locally: **197 backend tests**, **34 frontend tests**, Ruff (`check` & `format`), ESLint, Vite production build, `pip check`, zero new Python/npm dependencies, and measured 16.6–22.9 ms split+manifest generation (~49–51 KB compact JSON) on 10,000 rows — **Verified locally** (awaiting human authorization to merge into `main`).
 - See [docs/features/ml-experiment-configuration.md](../features/ml-experiment-configuration.md) and [ADR-007](../decisions/ADR-007-ml-experiment-and-splitting-architecture.md).
 
+## Milestone 6 (`AML-060`) — Classification Training Engine (Verified Locally — Pending Merge to `main`)
+
+- Pure, framework-agnostic training core & classification specialization (`backend/app/ml_engine/training/`): authoritative registry of 11 core + 3 optional dependency-checked classifiers, strict hyperparameter validation, allowlisted estimator factory, leakage-safe M4-integrated training pipelines, binary/multiclass label management, training-only class imbalance resampling (incl. pure-NumPy/NearestNeighbors SMOTE), hand-verified classification metrics, `DummyClassifier` baselines, shared-fold cross-validation, multi-model runner with transparent profiles, and direction-aware candidate ranking & development-only refit — **Verified locally**
+- SQLAlchemy models (`TrainingRun`, `TrainingCandidate`, `TrainingArtifact`), Alembic migration `0004_create_training_tables`, `SQLAlchemyTrainingRepository`, isolated local subprocess background execution (`TrainingJobManager`, `training_worker.py`) with safe cancellation & startup recovery, SHA-256-verified internal artifact management (`ClassificationArtifactStore`), and 10 Classification Training REST API endpoints — **Verified locally**
+- Frontend Classification Training workspaces: `ModelSelectionPage` (`#/training/new`), `TrainingRunMonitorPage` (`#/training/<run_id>`), `ClassificationResultsPanel`, and `TrainingHistoryPage` (`#/training`) — **Verified locally**
+- Full Milestone 6 validation passed locally: **237 backend tests**, **38 frontend tests**, Ruff (`check` & `format`), ESLint, Vite production build, `pip check`, zero new Python/npm dependencies, and measured 589.0 ms (`fast`, 500 rows, 4 models) / 3,013.2 ms (`balanced`, 2,000 rows, 6 models) — **Verified locally** (awaiting human authorization to merge into `main`).
+- See [docs/features/classification-training.md](../features/classification-training.md), [ADR-008](../decisions/ADR-008-classification-training-architecture.md), and [M6_PROGRESS.md](milestones/M6_PROGRESS.md).
+
 ## Future Milestones (Not Yet Implemented)
 
 - Remote GitHub push & branch protection rules (requires human action)
-- Milestone 6 (v0.3): Bounded asynchronous multi-model training, cross-validation execution, held-out evaluation metrics, and model comparison
-- Milestone 7 (v0.4): Best model selection, integrity-checked model export, single/batch predictions
-- Milestone 8 (v1.0): Polish, full browser E2E tests, Docker Compose packaging
+- Milestone 7: Regression Training Engine (reusing shared `training/` core, persistence, worker, and artifact boundaries)
+- Milestone 8+: Hyperparameter optimization, held-out final test evaluation & explainability, external model export, single/batch predictions, and Docker Compose packaging

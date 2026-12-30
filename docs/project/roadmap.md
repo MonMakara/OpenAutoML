@@ -20,16 +20,13 @@ OpenAutoML is built incrementally in verified milestones:
   - Pure leakage-safe experiment configuration & splitting engine (`problem_detection`, `target_validation`, `feature_validation`, `preparation_boundaries`, 2-way/3-way random/stratified/group/chronological splits, `split_quality`, 7 CV strategies, 5 config-only imbalance strategies, 17 task-aware metrics, local resource profiles, and readiness validation)
   - SQLite persistence (`experiments`, `dataset_splits`, `experiment_snapshots`, Alembic migration `0003`), SHA-256-verified compact JSON split manifests (`SplitManifestStore`), and 18 Experiment & Catalog REST API endpoints
   - Frontend Experiment Management Workspace (`#/experiments`) and 10-step Guided ML Setup Wizard (`#/experiments/new`, `#/experiments/<id>`)
-- **Milestone 6 (Next — Version 0.3):**
-  - Bounded asynchronous multi-model training (5 classifiers, 5 regressors + baselines), progress/status polling, and cancellation
-  - Held-out evaluation metrics (Classification: Accuracy, Precision, Recall, F1, Confusion Matrix; Regression: MAE, MSE, RMSE, R²)
-  - Frontend Training Progress & Model Comparison pages
-- **Milestone 7 (Version 0.4):**
-  - Best model selection, integrity-checked model export (`GET /api/models/{id}/download`), and validated prediction (`POST /api/models/{id}/predict`)
-  - Frontend Model Download & Prediction page
-- **Milestone 8 (Version 1.0):**
-  - UI/UX polish and accessibility audit
-  - End-to-end tests and Docker Compose support
-  - Final documentation and release preparation
+- **Milestone 6 (Completed Locally — Classification Training Engine):**
+  - Shared `training/` core + classification specialization (11 core + 3 optional classifiers, strict hyperparameter validation, allowlisted factory, leakage-safe M4 pipeline integration, label management, training-only imbalance resampling, classification metrics, `DummyClassifier` baselines, shared-fold CV, multi-model runner, direction-aware ranking & dev-only refit)
+  - SQLite persistence (`training_runs`, `training_candidates`, `training_artifacts`, Alembic migration `0004`), isolated local subprocess execution with cancellation & startup recovery, SHA-256-verified internal artifacts, and 10 Classification Training REST API endpoints
+  - Frontend Model Selection (`#/training/new`), Live Monitoring & Classification Results (`#/training/<run_id>`), and Training Run History (`#/training`)
+- **Milestone 7 (Next — Regression Training Engine):**
+  - Regression algorithm registry, configuration, factory, metrics (MAE, MSE, RMSE, R², Adjusted R², MAPE, Median AE), baselines, and regression training integration into the shared execution & UI architecture
+- **Milestone 8+ (Tuning, Final Evaluation, Export, Prediction & v1.0):**
+  - Hyperparameter search, comprehensive held-out final test evaluation, integrity-checked model export (`GET /api/models/{id}/download`), validated predictions (`POST /api/models/{id}/predict`), UI/UX polish, full browser E2E tests, and Docker Compose support
 - **Post-v1.0 (Only When Justified):**
   - PostgreSQL migration, object storage backend, dedicated background job queue, and authenticated multi-user support.

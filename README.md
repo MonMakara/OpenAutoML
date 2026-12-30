@@ -2,9 +2,9 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 5 Verified Locally — ML Experiment Configuration & Reproducible Data Splitting):**  
-> OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a full read-only Exploratory Data Analysis (EDA) workspace, a leakage-safe Data Preprocessing & Feature Engineering workspace, and a **complete ML Experiment Configuration & Reproducible Data Splitting system** (problem type recommendations, target & feature validation, 2-way/3-way random/stratified/group/chronological splits with SHA-256-verified manifests, 7 CV strategies, 17 task-aware evaluation metrics, class imbalance & local resource configuration, training-readiness validation, immutable snapshots, and a 10-step guided frontend setup wizard).  
-> Multi-model training, evaluation comparison, export, and prediction begin in Milestone 6. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
+> **Current Status (Milestone 6 Verified Locally — Classification Training Engine):**  
+> OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a read-only Exploratory Data Analysis (EDA) workspace, a leakage-safe Data Preprocessing & Feature Engineering workspace, ML Experiment Configuration & Reproducible Data Splitting, and a **complete Classification Training Engine** (11 core scikit-learn classifiers + 3 optional dependency-checked boosters, allowlisted hyperparameter validation, leakage-safe per-fold preprocessing & training-only imbalance resampling, cross-validation & baseline comparison, non-blocking isolated subprocess execution with cancellation & restart recovery, SQLite run/candidate/artifact persistence, SHA-256-verified internal refit artifacts, and full model selection, live monitoring, validation comparison, and history UIs).  
+> Regression training, hyperparameter tuning, held-out final evaluation, and model export/prediction follow in Milestones 7+. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
 > **Deployment Trust Model:** OpenAutoML currently supports **trusted local, single-user operation only**. Authentication, authorization, rate limiting, and multi-tenant isolation are **not yet implemented**. Do not expose this application directly to the public internet. See [SECURITY.md](SECURITY.md).
 
@@ -21,8 +21,9 @@ OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform fo
   - Exploratory Data Analysis (EDA) API (`/api/datasets/{dataset_id}/eda/overview`, `univariate`, `bivariate`, `correlation`, `missing-values`, `outliers`, `target`, `insights`, and `export`) backed by pure, read-only statistical modules (`backend/app/ml_engine/eda/`), bounded LRU caching, and formula-injection-protected CSV/JSON report exports.
   - Data Preprocessing & Feature Engineering API (`/api/datasets/{dataset_id}/preprocessing/*` and `/api/preprocessing/configurations/*`) backed by scikit-learn-compatible, leakage-safe pipelines (`backend/app/ml_engine/preprocessing/`), Alembic migration `0002` (`preprocessing_configurations`), isolated exploratory previews, and strict JSON config export/import.
   - ML Experiment Configuration & Splitting API (18 endpoints under `/api/ml/*`, `/api/datasets/{dataset_id}/ml/problem-recommendation`, and `/api/experiments/*`) backed by pure leakage-safe experiment/splitting modules (`backend/app/ml_engine/experiments/`), Alembic migration `0003` (`experiments`, `dataset_splits`, `experiment_snapshots`), and SHA-256-verified compact JSON split manifests (`SplitManifestStore`).
+  - Classification Training Engine API (10 endpoints under `/api/ml/classification/models` and `/api/training/runs/*`) backed by `backend/app/ml_engine/training/`, Alembic migration `0004` (`training_runs`, `training_candidates`, `training_artifacts`), isolated local subprocess execution (`TrainingJobManager`), and SHA-256-verified internal model artifacts (`ClassificationArtifactStore`).
 - **Frontend (`frontend/`):**
-  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`), **Preprocessing Workspace** (`#/datasets/<dataset_id>/preprocessing`), and **ML Experiments Workspace & 10-Step Guided Setup Wizard** (`#/experiments`, `#/experiments/new`, `#/experiments/<id>`).
+  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`), **Preprocessing Workspace** (`#/datasets/<dataset_id>/preprocessing`), **ML Experiments Workspace & 10-Step Guided Setup Wizard** (`#/experiments`, `#/experiments/new`, `#/experiments/<id>`), and **Classification Training Workspace** (`#/training/new`, `#/training/<run_id>`, `#/training`).
 - **Synthetic Example Datasets (`examples/`):**
   - Bundled `examples/sample_mixed_profile.csv` and `examples/sample_retail_metrics.xlsx` (zero personal data) covering numerical, categorical, boolean, datetime, text, missing values, duplicates, constant columns, and mixed scalar types.
 - **Quality, Security & Governance:**
@@ -153,6 +154,12 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 | `POST` | `/api/experiments/{experiment_id}/validate` | Run comprehensive training-readiness validation (`ready_for_training` / `invalid`) |
 | `POST/GET` | `/api/experiments/{experiment_id}/split` | Generate (`201`) or checksum-verified retrieve reproducible split manifest |
 | `POST/GET` | `/api/experiments/{experiment_id}/snapshot`, `snapshots` | Freeze (`201`) or list immutable configuration snapshots |
+| `GET` | `/api/ml/classification/models` | Authoritative registry of 11 core + 3 optional classifiers, profiles, and baselines |
+| `POST/GET` | `/api/training/runs` | Submit non-blocking classification training run (`201`) or list run history |
+| `GET` | `/api/training/runs/{run_id}`, `status`, `results` | Retrieve run details, genuine live polling status, or ranked validation results |
+| `POST` | `/api/training/runs/{run_id}/cancel` | Safely request cancellation of an active background training run |
+| `GET` | `/api/training/runs/{run_id}/candidates`, `candidates/{candidate_id}` | List run candidates or inspect per-fold metrics, hyperparameters, and adjustments |
+| `POST` | `/api/training/runs/{run_id}/refit` | Refit selected candidate on permitted dev data & store SHA-256-verified internal artifact (`201`) |
 
 Full contract details: [docs/architecture/api-design.md](docs/architecture/api-design.md).
 

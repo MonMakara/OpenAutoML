@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`, Milestone 4 / `AML-040`), and `experiments`, `dataset_splits`, `experiment_snapshots` (Migration `0003`, Milestone 5 / `AML-050`) are **Implemented**. `training_runs` and `trained_models` remain **Planned (Milestone 6+)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`, Milestone 4), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`, Milestone 5), and `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`, Milestone 6 / `AML-060`) are **Implemented**. Final held-out evaluation reports and external model exports remain **Planned (Milestones 7+)**.
 
 ---
 
@@ -77,6 +77,19 @@ ORM Models: `backend/app/models/experiment.py` (`Experiment`, `DatasetSplit`, `E
 
 ---
 
+## 2.7 Implemented Tables: `training_runs`, `training_candidates`, `training_artifacts`
+
+Migration: `backend/alembic/versions/0004_create_training_tables.py`  
+ORM Models: `backend/app/models/training.py` (`TrainingRun`, `TrainingCandidate`, `TrainingArtifact`)
+
+- **`training_runs`:** `id` (UUID PK), `experiment_id` (FK -> `experiments.id`, `ON DELETE CASCADE`, indexed), `snapshot_id` (FK -> `experiment_snapshots.id`, `ON DELETE SET NULL`), `dataset_id` (FK -> `datasets.id`, `ON DELETE CASCADE`, indexed), `dataset_checksum`, `split_id`, `name`, `problem_type`, `profile`, `primary_metric`, `evaluation_source`, `status` (`CHECK IN ('pending', 'running', 'cancelling', 'completed', 'partially_completed', 'failed', 'cancelled', 'interrupted')`), `current_stage`, `current_model_id`, `current_model_label`, `current_fold`, `total_folds`, `total_candidates`, `completed_candidates`, `failed_candidates`, `cancel_requested`, `worker_pid`, `run_config_json`, `snapshot_json`, `comparison_json`, `warnings_json`, `error_message`, `selected_candidate_id`, `duration_seconds`, `started_at`, `completed_at`, `created_at`, `updated_at`.
+- **`training_candidates`:** `id` (UUID PK), `training_run_id` (FK -> `training_runs.id`, `ON DELETE CASCADE`, indexed), `execution_order`, `model_id`, `display_name`, `label`, `is_baseline`, `status` (`CHECK IN ('pending', 'running', 'completed', 'failed', 'cancelled', 'skipped')`), `evaluation_source`, `primary_metric_name`, `primary_metric_value`, `primary_metric_std`, `rank`, `eligible_for_ranking`, `ineligibility_reason`, `total_folds`, `successful_folds`, `failed_folds`, `hyperparameters_json`, `effective_hyperparameters_json`, `metrics_json`, `fold_results_json`, `applied_adjustments_json`, `warnings_json`, `error_code`, `error_message`, `fit_duration_seconds`, `validation_duration_seconds`, `total_duration_seconds`, `created_at`, `updated_at`.
+- **`training_artifacts`:** `id` (UUID PK), `training_run_id`, `candidate_id`, `experiment_id`, `dataset_id` (FKs `ON DELETE CASCADE`), `dataset_checksum`, `split_id`, `model_id`, `storage_key` (unique internal key in `LocalStorageService("models")`, never exposed via API), `sha256_checksum`, `size_bytes` (`CHECK size_bytes > 0`), `refit_partitions_json`, `refit_row_count`, `held_out_test_row_count`, `metadata_json`, `created_at`.
+
+**Design Rule:** Serialized model binaries are NEVER stored in SQLite; compressed joblib bundles live strictly under `LocalStorageService("models")` verified by `sha256_checksum` before any deserialization.
+
+---
+
 ## 3. Running Migrations
 
 From `backend/` with `backend/.venv` activated:
@@ -93,8 +106,8 @@ alembic current
 
 ## 4. Planned Core Entities (Not Yet Implemented)
 
-1. **`training_runs`** (Milestone 6): `id`, `experiment_id` (FK -> `experiments.id`), `snapshot_id` (FK -> `experiment_snapshots.id`), `split_id` (FK -> `dataset_splits.id`), `status`, `progress_json`, `error_message`, `started_at`, `completed_at`.
-2. **`trained_models`** (Milestone 6–7): `id`, `training_run_id` (FK -> `training_runs.id`), `algorithm_name`, `is_best_model`, `metrics_json`, `feature_schema_json`, `artifact_storage_key`, `artifact_sha256`, `created_at`.
+1. **`evaluation_reports`** (Milestone 9): Held-out test evaluation results, confusion matrices, ROC/PR curves, and explainability artifacts linked to `training_artifacts.id`.
+2. **`prediction_jobs`** (Milestone 10): Audited batch/single prediction requests linked to verified `training_artifacts.id`.
 
 ---
 

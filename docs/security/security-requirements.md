@@ -61,12 +61,19 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Every split manifest load verifies both `manifest_sha256` and `dataset_checksum`, safely rejecting tampered or corrupted JSON files before reuse; experiment deletion cleans up manifest files on disk without touching datasets or preprocessing configurations.
 - [x] Path-traversal and SQL-injection-shaped experiment/dataset identifiers rejected with clean `404`/`422` responses without stack traces or internal paths; zero fake `/train` endpoints exposed.
 
-## Required in Milestones 6–7 (ML Training, Export & Prediction)
+## Implemented in Milestone 6 (`AML-060` — Classification Training Engine)
 
-- [ ] Run training asynchronously with timeouts and bounded concurrency so normal API requests stay responsive.
-- [ ] Compute and store SHA-256 checksums for every exported model artifact; verify before loading for inference.
-- [ ] Never accept arbitrary user-uploaded `.pkl`/`.joblib` files.
-- [ ] Validate prediction input columns/types strictly against stored `feature_schema_json`.
+- [x] Allowlisted static estimator factory (`classification/factory.py`) and authoritative model registry (`classification/models.py`) rejecting arbitrary Python import paths, unknown hyperparameters, extra Pydantic fields, and runaway complexity/duration budgets.
+- [x] Static AST security test verifying zero `eval`, `exec`, `compile`, `__import__`, `pickle`, `joblib`, `subprocess`, `fastapi`, `starlette`, `sqlalchemy`, or `alembic` usage inside `backend/app/ml_engine/training/`.
+- [x] Isolated local subprocess worker execution (`training_executor.py`, `training_worker.py`) with bounded concurrency (`MAX_CONCURRENT_TRAINING_RUNS = 1`), nested-thread caps (`OMP/OPENBLAS/MKL_NUM_THREADS=1`), safe cancellation, startup interrupted-run recovery, and storage-path redaction in persisted error messages.
+- [x] Trusted internal model artifact store (`training_artifact_store.py`) inside `LocalStorageService("models")` enforcing `MAX_ARTIFACT_SIZE_BYTES` (100 MiB), omitting `storage_key` and OS paths from API payloads, verifying SHA-256 checksum BEFORE any `joblib.load()`, and refusing arbitrary user-uploaded `.pkl`/`.joblib` files.
+
+## Required in Milestones 7+ (Regression, Export & Prediction)
+
+- [x] Run training asynchronously with timeouts and bounded concurrency so normal API requests stay responsive.
+- [x] Compute and store SHA-256 checksums for every stored model artifact; verify before loading.
+- [x] Never accept arbitrary user-uploaded `.pkl`/`.joblib` files.
+- [ ] Validate prediction input columns/types strictly against stored `input_features` schema when prediction endpoints are added.
 - [x] Sanitize CSV statistical report exports against spreadsheet formula injection (apply same safeguard to future model/evaluation exports).
 
 ## Required Before Any Public / Multi-User Deployment

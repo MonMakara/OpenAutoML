@@ -1,6 +1,6 @@
 # Machine Learning Architecture & Engineering Standards
 
-> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, and the leakage-safe ML experiment configuration & reproducible splitting engine (`backend/app/ml_engine/experiments/`) are **Implemented**. Multi-model training, evaluation comparison, model export, and prediction are **Planned (Milestones 6–7)** and must strictly obey the standards below.
+> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, `backend/app/ml_engine/experiments/`, and the **Classification Training Engine** (`backend/app/ml_engine/training/`) are **Implemented**. Regression training (Milestone 7), hyperparameter tuning, final held-out test evaluation, external model export, and prediction endpoints are **Planned (Milestones 7+)** and must strictly obey the standards below.
 
 ---
 

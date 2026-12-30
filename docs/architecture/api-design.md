@@ -65,6 +65,16 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `GET` | `/api/experiments/{experiment_id}/split` | `200 OK` — `DatasetSplitResponse` (checksum-verified) | **Implemented (AML-050)** |
 | `POST` | `/api/experiments/{experiment_id}/snapshot` | `201 Created` — `ExperimentSnapshotResponse` (immutable) | **Implemented (AML-050)** |
 | `GET` | `/api/experiments/{experiment_id}/snapshots` | `200 OK` — `list[ExperimentSnapshotResponse]` | **Implemented (AML-050)** |
+| `GET` | `/api/ml/classification/models` | `200 OK` — authoritative classification algorithm registry & profiles | **Implemented (AML-060)** |
+| `POST` | `/api/training/runs` | `201 Created` — `TrainingRunDetailResponse` (non-blocking) | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs` | `200 OK` — `TrainingRunListResponse` (paginated history) | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs/{run_id}` | `200 OK` — `TrainingRunDetailResponse` | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs/{run_id}/status` | `200 OK` — `TrainingRunStatusResponse` (genuine stage/fold/elapsed) | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs/{run_id}/results` | `200 OK` — `TrainingRunResultsResponse` (ranked validation metrics) | **Implemented (AML-060)** |
+| `POST` | `/api/training/runs/{run_id}/cancel` | `200 OK` — `TrainingCancelResponse` (`cancelling` / `cancelled`) | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs/{run_id}/candidates` | `200 OK` — `list[TrainingCandidateSummaryResponse]` | **Implemented (AML-060)** |
+| `GET` | `/api/training/runs/{run_id}/candidates/{candidate_id}` | `200 OK` — `TrainingCandidateDetailResponse` | **Implemented (AML-060)** |
+| `POST` | `/api/training/runs/{run_id}/refit` | `201 Created` — `TrainingArtifactResponse` (internal SHA-256 bundle) | **Implemented (AML-060)** |
 
 ---
 
@@ -144,7 +154,8 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 6–7, Not Yet Implemented)
+## 5. Planned Future Endpoints (Milestones 7+, Not Yet Implemented)
 
-- `POST /api/experiments/{id}/train`, `GET /api/experiments/{id}/status`, `POST /api/experiments/{id}/cancel`, `GET /api/experiments/{id}/results`
+- Regression training catalog & execution endpoints (Milestone 7)
+- Held-out final test evaluation & explainability endpoints (Milestone 9)
 - `GET /api/models/{id}/download`, `POST /api/models/{id}/predict`
