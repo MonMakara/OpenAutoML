@@ -184,3 +184,6 @@ class DatasetAnalysisResponse(DatasetAnalysis):
     """Response payload for `GET /api/datasets/{dataset_id}/analysis`."""
 
     dataset_id: UUID
+    display_name: str | None = None
+    file_format: DatasetFormat | None = None
+    file_size_bytes: int | None = None

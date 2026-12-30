@@ -147,3 +147,77 @@ def test_preview_endpoint_returns_paginated_json_and_handles_all_errors(
     assert err_resp.status_code == 500
     assert err_resp.json() == {"detail": "Internal server error."}
     assert "private traceback" not in err_resp.text
+
+
+def test_analysis_endpoint_returns_profile_uses_safe_cache_and_invalidates_on_delete(
+    inspect_api_env, monkeypatch
+):
+    app, client, settings = inspect_api_env
+    csv_bytes = (
+        b"amount,city,is_vip,signup_date,const\n"
+        b"10.0,Paris,True,2026-01-01,same\n"
+        b"20.0,Berlin,False,2026-01-02,same\n"
+        b"20.0,Berlin,False,2026-01-02,same\n"
+        b",Rome,True,2026-01-04,same\n"
+    )
+    dataset_id = _seed(app, payload=csv_bytes, display_name="Customer Profile")
+
+    from app.services import dataset_inspection_service as svc_mod
+
+    call_count = 0
+    real_analyze = svc_mod.analyze_dataset
+
+    def counting_analyze(df):
+        nonlocal call_count
+        call_count += 1
+        return real_analyze(df)
+
+    monkeypatch.setattr(svc_mod, "analyze_dataset", counting_analyze)
+
+    first = client.get(f"/api/datasets/{dataset_id}/analysis")
+    assert first.status_code == 200
+    body = first.json()
+    assert body["dataset_id"] == dataset_id
+    assert body["display_name"] == "Customer Profile"
+    assert body["file_format"] == "csv"
+    assert body["file_size_bytes"] == len(csv_bytes)
+    assert body["row_count"] == 4
+    assert body["column_count"] == 5
+    assert body["duplicate_row_count"] == 1
+    assert body["duplicate_row_percentage"] == 25.0
+    assert body["total_missing_values"] == 1
+    assert body["boolean_columns"] == ["is_vip"]
+    assert body["datetime_columns"] == ["signup_date"]
+    assert "const" in body["quality_indicators"]["constant_columns"]
+    assert call_count == 1
+
+    # Second call uses cache (no redundant recomputation)
+    second = client.get(f"/api/datasets/{dataset_id}/analysis")
+    assert second.status_code == 200
+    assert call_count == 1
+
+    # Updating display_name reflects fresh metadata immediately while still hitting content cache
+    rename_resp = client.patch(
+        f"/api/datasets/{dataset_id}",
+        json={"display_name": "Customer Profile v2"},
+    )
+    assert rename_resp.status_code == 200
+    third = client.get(f"/api/datasets/{dataset_id}/analysis")
+    assert third.status_code == 200
+    assert third.json()["display_name"] == "Customer Profile v2"
+    assert call_count == 1
+
+    # Deleting dataset immediately invalidates access -> 404 (never serves stale cache)
+    assert client.delete(f"/api/datasets/{dataset_id}").status_code == 200
+    assert client.get(f"/api/datasets/{dataset_id}/analysis").status_code == 404
+
+    # Error handling checks
+    assert client.get("/api/datasets/bad-uuid/analysis").status_code == 422
+    uploading_id = _seed(app, payload=b"a,b\n1,2\n", status=DatasetStatus.UPLOADING)
+    assert client.get(f"/api/datasets/{uploading_id}/analysis").status_code == 409
+
+    missing_file_id = _seed(app, payload=b"a,b\n1,2\n", write_file=False)
+    missing_resp = client.get(f"/api/datasets/{missing_file_id}/analysis")
+    assert missing_resp.status_code == 500
+    assert missing_resp.json()["code"] == "DATASET_STORAGE_MISSING"
+    assert str(settings.storage_dir) not in missing_resp.text

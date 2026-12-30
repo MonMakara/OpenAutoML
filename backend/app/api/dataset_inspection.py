@@ -2,22 +2,35 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.dependencies import get_dataset_access_service
-from app.schemas import DatasetPreviewResponse, ErrorResponse
+from app.schemas import DatasetAnalysisResponse, DatasetPreviewResponse, ErrorResponse
 from app.schemas.dataset import MAX_PREVIEW_ROWS
 from app.services.dataset_access import DatasetAccessService
-from app.services.dataset_inspection_service import DatasetInspectionService
+from app.services.dataset_inspection_service import AnalysisCache, DatasetInspectionService
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 
 
+def _get_analysis_cache(request: Request) -> AnalysisCache:
+    """Return the app-scoped bounded AnalysisCache (created lazily per app instance)."""
+    cache = getattr(request.app.state, "analysis_cache", None)
+    if cache is None:
+        cache = AnalysisCache()
+        request.app.state.analysis_cache = cache
+    return cache
+
+
 def _get_inspection_service(
     access_service: DatasetAccessService = Depends(get_dataset_access_service),  # noqa: B008
+    analysis_cache: AnalysisCache = Depends(_get_analysis_cache),  # noqa: B008
 ) -> DatasetInspectionService:
     """Build a request-scoped DatasetInspectionService from shared dependencies."""
-    return DatasetInspectionService(access_service=access_service)
+    return DatasetInspectionService(
+        access_service=access_service,
+        analysis_cache=analysis_cache,
+    )
 
 
 @router.get(
@@ -46,3 +59,21 @@ def get_dataset_preview_endpoint(
         rows=rows,
         offset=offset,
     )
+
+
+@router.get(
+    "/{dataset_id}/analysis",
+    response_model=DatasetAnalysisResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def get_dataset_analysis_endpoint(
+    dataset_id: str,
+    service: DatasetInspectionService = Depends(_get_inspection_service),  # noqa: B008
+) -> DatasetAnalysisResponse:
+    """Return basic dataset profiling, column types, missingness, duplicates, and stats."""
+    return service.get_analysis(dataset_id)
