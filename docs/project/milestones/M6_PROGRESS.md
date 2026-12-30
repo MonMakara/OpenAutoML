@@ -18,8 +18,8 @@
 | 3 | Model configuration & validation schemas | Completed | `fd43066` | `configuration.py` + validation tests passed |
 | 4 | Safe estimator factory | Completed | `10d3a5e` | `classification/factory.py` fits all 11 core classifiers |
 | 5 | Leakage-safe classification training pipelines | Completed | `f0f10e2` | `classification/pipeline.py` + leakage & sparse/dense tests passed |
-| 6 | Binary & multiclass target label management | Completed | _in this commit_ | `classification/labels.py` + label/alignment tests passed |
-| 7 | Training-only class imbalance handling | Pending | — | — |
+| 6 | Binary & multiclass target label management | Completed | `355f1d3` | `classification/labels.py` + label/alignment tests passed |
+| 7 | Training-only class imbalance handling | Completed | _in this commit_ | `imbalance.py` (oversampling, undersampling, SMOTE + strict guards) passed |
 | 8 | Classification metric calculation engine | Pending | — | — |
 | 9 | Baseline classification models (`DummyClassifier`) | Pending | — | — |
 | 10 | Classification trainer | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 7:** Implement training-only class imbalance handling (`backend/app/ml_engine/training/imbalance.py`) supporting `none`, `class_weight`, `random_oversampling`, `random_undersampling`, and pure-NumPy/NearestNeighbors `smote` with strict feature/sample-count guards.
+- **Step 8:** Implement classification metric calculation engine (`backend/app/ml_engine/training/classification/metrics.py`) with exact hand-verified metrics, explicit unavailable-metric reasons, and probability vs. decision-score handling.
