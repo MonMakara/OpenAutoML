@@ -7,6 +7,7 @@ from sqlalchemy import pool
 
 from app.core.config import get_settings
 from app.core.database import Base, create_db_engine
+import app.models  # noqa: F401  # Register ORM models with Base.metadata
 
 config = context.config
 
