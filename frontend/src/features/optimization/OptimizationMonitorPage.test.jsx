@@ -71,7 +71,7 @@ describe("OptimizationMonitorPage", () => {
     });
     await waitFor(() => {
       expect(fetchOptimizationResults).toHaveBeenCalledTimes(1);
-      expect(screen.getByText(/Optimization Complete/i)).toBeInTheDocument();
+      expect(screen.getByText(/Optimization Results & Governance/i)).toBeInTheDocument();
     });
     expect(screen.getAllByText("0.3125").length).toBeGreaterThanOrEqual(1);
   });

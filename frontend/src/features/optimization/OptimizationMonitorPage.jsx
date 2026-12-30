@@ -8,6 +8,7 @@ import {
   refitOptimizationTrial,
   resumeOptimizationRun,
 } from "../../services/optimizationApi.js";
+import OptimizationResultsPanel from "./OptimizationResultsPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../training/training.css";
@@ -395,13 +396,12 @@ function OptimizationMonitorPage({
           )}
 
           {isTerminal && resultsData && !renderResultsSection && (
-            <section className="card">
-              <h2>Optimization Complete</h2>
-              <p className="muted">
-                Recorded {(resultsData.trials || []).length} trial(s). Best score:{" "}
-                <strong>{formatScore(resultsData.best_score)}</strong>.
-              </p>
-            </section>
+            <OptimizationResultsPanel
+              runDetail={runDetail}
+              resultsData={resultsData}
+              api={api}
+              onRefresh={handleResultsRefresh}
+            />
           )}
         </div>
       ) : null}
