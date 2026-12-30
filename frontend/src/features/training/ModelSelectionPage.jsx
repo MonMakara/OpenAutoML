@@ -268,6 +268,21 @@ function ModelSelectionPage({
           </p>
         </div>
         <div className="eda-header-actions">
+          <div className="exp-mode-toggle" role="navigation" aria-label="Training workflow mode">
+            <button type="button" className="active" aria-current="page">
+              Standard Training
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = experimentId
+                  ? `#/optimization/new?experimentId=${encodeURIComponent(experimentId)}`
+                  : "#/optimization/new";
+              }}
+            >
+              Automated Optimization
+            </button>
+          </div>
           <div className="exp-mode-toggle" role="group" aria-label="Configuration mode">
             <button
               type="button"

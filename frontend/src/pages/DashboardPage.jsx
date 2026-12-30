@@ -51,6 +51,9 @@ function DashboardPage() {
           </p>
         </div>
         <div className="eda-header-actions">
+          <a href="#/optimization/new" className="btn btn-secondary btn-sm">
+            Optimize Models
+          </a>
           <a href="#/training/new" className="btn btn-secondary btn-sm">
             Train Models
           </a>

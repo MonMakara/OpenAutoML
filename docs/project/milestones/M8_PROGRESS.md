@@ -28,8 +28,8 @@
 | 14 | Best configuration development-only refit integration | Completed | `c9bd823` | `refit.py` + `TrainingArtifactStore` extra metadata (dev-only, SHA-256 integrity verified) |
 | 15 | Optimization persistence & Alembic migration `0005` | Completed | `402f0fb` | `models/optimization.py`, `0005_create_optimization_tables.py`, `optimization_repository.py` |
 | 16 | Background subprocess execution, cancellation & recovery | Completed | `bac735c` | `optimization_worker.py`, `optimization_executor.py`, `main.py` lifespan recovery & resume verified |
-| 17 | Hyperparameter Optimization REST API endpoints | Completed | _in this commit_ | `schemas/optimization.py`, `optimization_service.py`, `api/optimization.py` (14 endpoints + export/import) |
-| 18 | Frontend optimization setup workspace (Standard vs Optimization) | Pending | — | — |
+| 17 | Hyperparameter Optimization REST API endpoints | Completed | `803ef0f` | `schemas/optimization.py`, `optimization_service.py`, `api/optimization.py` (14 endpoints + export/import) |
+| 18 | Frontend optimization setup workspace (Standard vs Optimization) | Completed | _in this commit_ | `optimizationApi.js`, `OptimizationSetupPage.jsx`, routes & Standard/Optimization toggle, Vitest passed |
 | 19 | Frontend accessible Search Space Editor | Pending | — | — |
 | 20 | Frontend real-time Optimization Monitoring Dashboard | Pending | — | — |
 | 21 | Frontend Optimization Visualization charts (SVG) | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 18:** Add `frontend/src/services/optimizationApi.js`, `frontend/src/features/optimization/OptimizationSetupPage.jsx`, integrate Standard vs. Automated Optimization switch into `ModelSelectionPage.jsx` and routes in `App.jsx`, plus frontend tests.
+- **Step 19:** Build accessible `SearchSpaceEditor.jsx` backed by `/api/ml/models/{model_id}/search-space` with live Grid Search combination counting and conditional rule badges, wire it into `OptimizationSetupPage.jsx`, and add Vitest coverage.
