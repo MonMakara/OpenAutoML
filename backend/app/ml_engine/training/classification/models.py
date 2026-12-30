@@ -742,9 +742,13 @@ CLASSIFICATION_MODEL_SPECS: tuple[ModelSpec, ...] = (
 
 
 def build_default_model_registry() -> ModelRegistry:
-    """Create the default authoritative model registry populated with classification models."""
+    """Create the shared authoritative model registry populated with classifiers & regressors."""
+    from app.ml_engine.training.regression.models import REGRESSION_MODEL_SPECS
+
     registry = ModelRegistry()
     for spec in CLASSIFICATION_MODEL_SPECS:
+        registry.register(spec)
+    for spec in REGRESSION_MODEL_SPECS:
         registry.register(spec)
     return registry
 

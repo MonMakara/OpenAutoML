@@ -40,6 +40,7 @@ class ModelSpec:
     supports_predict_proba: bool = False
     supports_decision_function: bool = False
     supports_class_weight: bool = False
+    supports_sample_weight: bool = False
     supports_random_state: bool = True
     supports_n_jobs: bool = False
     supports_sparse_input: bool = False
@@ -47,6 +48,7 @@ class ModelSpec:
     scaling_recommended: bool = False
     computational_cost: str = "medium"  # "low" | "medium" | "high"
     cost_note: str = ""
+    restrictions: str = ""
     is_baseline: bool = False
     is_optional: bool = False
     optional_package: str | None = None
@@ -82,6 +84,7 @@ class ModelSpec:
             "supports_predict_proba": self.supports_predict_proba,
             "supports_decision_function": self.supports_decision_function,
             "supports_class_weight": self.supports_class_weight,
+            "supports_sample_weight": self.supports_sample_weight,
             "supports_random_state": self.supports_random_state,
             "supports_n_jobs": self.supports_n_jobs,
             "supports_sparse_input": self.supports_sparse_input,
@@ -89,6 +92,7 @@ class ModelSpec:
             "scaling_recommended": self.scaling_recommended,
             "computational_cost": self.computational_cost,
             "cost_note": self.cost_note,
+            "restrictions": self.restrictions,
             "is_baseline": self.is_baseline,
             "is_optional": self.is_optional,
             "optional_package": self.optional_package,

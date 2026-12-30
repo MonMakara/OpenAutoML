@@ -12,8 +12,8 @@
 
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 1 | Existing training architecture audit & task-aware supervised architecture | Completed | _in this commit_ | ADR-009, task helpers in `common.py`, `regression/` package, M7 tracker |
-| 2 | Regression algorithm registry (14 core + 3 optional regressors) | Pending | — | — |
+| 1 | Existing training architecture audit & task-aware supervised architecture | Completed | `6122357` | ADR-009, task helpers in `common.py`, `regression/` package, M7 tracker |
+| 2 | Regression algorithm registry (14 core + 3 optional regressors) | Completed | _in this commit_ | `regression/models.py` unified into shared `DEFAULT_MODEL_REGISTRY`; tests passed |
 | 3 | Regression model configuration & parameter validation | Pending | — | — |
 | 4 | Shared task-aware model factory (classification + regression) | Pending | — | — |
 | 5 | Numerical target validation | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 2:** Implement the 14 core + 3 optional regression algorithm registry (`backend/app/ml_engine/training/regression/models.py`) registered into the shared authoritative `ModelRegistry`.
+- **Step 3:** Extend `backend/app/ml_engine/training/configuration.py` for validated regression model configurations, regression baseline strategies (`mean`/`median`/`quantile`/`constant`), and optional `TargetTransformConfig`.
