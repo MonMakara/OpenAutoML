@@ -8,6 +8,12 @@ import {
   MAX_UPLOAD_SIZE_MB,
 } from "../../services/datasetManagementApi.js";
 
+export const DEFAULT_LIST_LIMIT = 10;
+
+export function getDatasetDetailRoute(datasetId) {
+  return `#/datasets/${encodeURIComponent(datasetId)}`;
+}
+
 export function formatFileSize(bytes) {
   if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes < 0) {
     return "—";

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import StatusBadge from "../components/StatusBadge.jsx";
+import DatasetManagementSection from "../features/dataset-management/DatasetManagementSection.jsx";
 import { fetchHealth } from "../services/api.js";
 
 function DashboardPage() {
@@ -68,13 +69,7 @@ function DashboardPage() {
         )}
       </section>
 
-      <section className="card">
-        <h2>Getting Started</h2>
-        <p className="muted">
-          Project foundation is initialized. Dataset upload, preview, and
-          analysis endpoints will be connected in the next milestone.
-        </p>
-      </section>
+      <DatasetManagementSection />
     </main>
   );
 }
