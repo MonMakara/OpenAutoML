@@ -8,6 +8,7 @@ import {
   refitTrainingCandidate,
 } from "../../services/trainingApi.js";
 import ClassificationResultsPanel from "./ClassificationResultsPanel.jsx";
+import RegressionResultsPanel from "./RegressionResultsPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "./training.css";
@@ -174,7 +175,7 @@ function TrainingRunMonitorPage({
               ? `Experiment: ${runDetail.experiment_name || runDetail.experiment_id} · Dataset: ${
                   runDetail.dataset_display_name || runDetail.dataset_id
                 } · ${runDetail.problem_type.replaceAll("_", " ")}`
-              : "Monitoring local classification training run"}
+              : "Monitoring local supervised training run"}
           </p>
         </div>
         <div className="eda-header-actions">
@@ -329,6 +330,12 @@ function TrainingRunMonitorPage({
                   api,
                   onRefreshResults: () => loadFullResults(),
                 })
+              ) : resultsData.problem_type === "regression" ? (
+                <RegressionResultsPanel
+                  resultsData={resultsData}
+                  api={api}
+                  onRefreshResults={() => loadFullResults()}
+                />
               ) : (
                 <ClassificationResultsPanel
                   resultsData={resultsData}

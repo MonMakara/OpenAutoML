@@ -29,8 +29,8 @@
 | 15 | Training persistence & artifact integration for regression | Completed | `c33aaad` | `training_repository.py` (filters) + `training_artifact_store.py` (regression bundles + SHA-256) |
 | 16 | Shared background execution integration (mixed cls + reg) | Completed | `c700679` | `training_worker.py` (shared dispatch, diagnostics persisted, mixed cls+reg subprocess verified) |
 | 17 | Task-aware training API + `GET /api/ml/regression/models` | Completed | `a93de5d` | `training.py`, `training_service.py`, `schemas/training.py` (regression catalog, submit, filters, diagnostics, refit) |
-| 18 | Frontend task-aware model selection (classification + regression) | Completed | _in this commit_ | `trainingApi.js`, `ModelSelectionPage.jsx`, `DashboardPage.jsx` (regression models, baselines, target transforms) |
-| 19 | Frontend regression results dashboard | Pending | — | — |
+| 18 | Frontend task-aware model selection (classification + regression) | Completed | `dc736e0` | `trainingApi.js`, `ModelSelectionPage.jsx`, `DashboardPage.jsx` (regression models, baselines, target transforms) |
+| 19 | Frontend regression results dashboard | Completed | _in this commit_ | `RegressionResultsPanel.jsx` + `TrainingRunMonitorPage.jsx` dispatch (RMSE/MAE/MSE/visible negative R², refit) |
 | 20 | Frontend regression diagnostic visualizations | Pending | — | — |
 | 21 | Unified classification & regression training history | Pending | — | — |
 | 22 | Performance & resource management audit + regression benchmarks | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 19:** Create `frontend/src/features/training/RegressionResultsPanel.jsx` and wire task-aware results rendering in `TrainingRunMonitorPage.jsx` (MAE, MSE, RMSE, visible negative R², Median AE, MAPE, SMAPE, direction labels, sortable table, fold comparison, refit).
+- **Step 20:** Create `frontend/src/features/training/RegressionDiagnosticsCharts.jsx` (accessible SVG Actual vs. Predicted scatter with y=x line, Residual vs. Predicted scatter with y=0 line, Residual Distribution histogram, sampling disclosure) and wire into `RegressionResultsPanel.jsx`.
