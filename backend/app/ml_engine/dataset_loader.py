@@ -1,5 +1,7 @@
 """Dataset loading and preview utilities for CSV and Excel (.xlsx) files."""
 
+from datetime import date, datetime, time
+from decimal import Decimal
 import math
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -246,32 +248,52 @@ def load_dataset(
 
 
 def _to_json_value(value: Any) -> Any:
-    """Convert pandas and NumPy values into strict JSON-serializable Python values."""
-    if pd.isna(value):
+    """Convert pandas, NumPy, temporal, and arbitrary values into strict JSON values."""
+    if value is None:
         return None
+    if isinstance(value, (datetime, date, time, pd.Timestamp)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            return None
+        return float(value)
+    if isinstance(value, (bytes, bytearray)):
+        return value.decode("utf-8", errors="replace")
     if isinstance(value, np.generic):
         value = value.item()
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    if isinstance(value, pd.Timestamp):
-        return value.isoformat()
-    return value
+    if isinstance(value, float):
+        return None if not math.isfinite(value) else value
+    if isinstance(value, (bool, int, str)):
+        return value
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return str(value)
 
 
-def get_dataset_preview(df: pd.DataFrame, num_rows: int = 10) -> dict[str, Any]:
-    """Return the first `num_rows` of a DataFrame as a strict JSON-ready dictionary.
+def get_dataset_preview(
+    df: pd.DataFrame,
+    num_rows: int = 10,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Return up to `num_rows` starting at `offset` as a strict JSON-ready dictionary.
 
     Args:
         df: Loaded pandas DataFrame.
-        num_rows: Number of top rows to include in the preview (must be >= 1).
+        num_rows: Number of rows to include in the preview (must be >= 1).
+        offset: Zero-based starting row index (must be >= 0).
 
     Returns:
         Dictionary containing columns, preview rows, total row count, and preview row count.
     """
     if num_rows < 1:
         raise ValueError("num_rows must be at least 1.")
+    if offset < 0:
+        raise ValueError("offset must be non-negative.")
 
-    sample = df.head(num_rows)
+    sample = df.iloc[offset : offset + num_rows]
     columns = [str(col) for col in df.columns]
     rows = [
         {columns[col_idx]: _to_json_value(cell) for col_idx, cell in enumerate(row)}
