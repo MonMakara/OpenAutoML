@@ -139,4 +139,28 @@ describe("DatasetListCard", () => {
       expect.objectContaining({ limit: 1, offset: 1 })
     );
   });
+
+  it("does not trigger an infinite fetch loop when using the default api prop", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [SAMPLE_DATASET],
+        pagination: { total: 1, limit: 10, offset: 0, has_more: false },
+      }),
+    });
+
+    try {
+      render(<DatasetListCard />);
+
+      await waitFor(() => {
+        expect(screen.getByText("Customer Churn")).toBeInTheDocument();
+      });
+
+      // Give React an extra tick to confirm no follow-up loop fires.
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

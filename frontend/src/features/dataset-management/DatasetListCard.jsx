@@ -16,6 +16,13 @@ import {
 } from "./formatters.js";
 import "./datasetManagement.css";
 
+const DEFAULT_API = {
+  listDatasets,
+  renameDataset,
+  deleteDataset,
+  getDatasetDownloadUrl,
+};
+
 function mapStatusVariant(status) {
   if (status === "ready") {
     return "ok";
@@ -29,12 +36,7 @@ function mapStatusVariant(status) {
 function DatasetListCard({
   refreshToken = 0,
   pageSize = DEFAULT_LIST_LIMIT,
-  api = {
-    listDatasets,
-    renameDataset,
-    deleteDataset,
-    getDatasetDownloadUrl,
-  },
+  api = DEFAULT_API,
 }) {
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({
