@@ -34,8 +34,8 @@
 | 19 | Frontend training monitoring dashboard | Completed | `0e85bf0` | `TrainingRunMonitorPage.jsx` + polling/cancel tests passed |
 | 20 | Frontend classification results workspace | Completed | `bee641e` | `ClassificationResultsPanel.jsx` (table, charts, fold details, refit) passed |
 | 21 | Frontend training run history | Completed | `3b14955` | `TrainingHistoryPage.jsx` + split compatibility warning tests passed |
-| 22 | Performance & resource management audit + benchmarks | Completed | _in this commit_ | Baseline fast-path optimization + 500/2000-row CPU benchmarks verified |
-| 23 | Security audit & regression tests | Pending | — | — |
+| 22 | Performance & resource management audit + benchmarks | Completed | `71ab9d6` | Baseline fast-path optimization + 500/2000-row CPU benchmarks verified |
+| 23 | Security audit & regression tests | Completed | _in this commit_ | Worker path redaction + AST/API/artifact security tests passed |
 | 24 | ML reliability & leakage prevention audit | Pending | — | — |
 | 25 | Complete backend & frontend quality gates | Pending | — | — |
 | 26 | End-to-end verification (binary, multiclass, imbalanced, cancel, restart) | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 23:** Run classification training security audit & regression tests (`backend/tests/test_ml_training_security.py`) covering static AST audit, allowlist enforcement, path/SQLi sanitization, and artifact tamper rejection.
+- **Step 24:** Run ML reliability & data-leakage audit tests (`backend/tests/test_ml_classification_reliability_audit.py`) verifying all 18 reliability invariants including distribution-shifted train/val leakage regression and imbalanced unseen-category tests.

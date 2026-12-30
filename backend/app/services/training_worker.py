@@ -262,7 +262,9 @@ def execute_persisted_training_run(
             )
     except Exception as exc:  # noqa: BLE001 — record structured safe failure in DB
         logger.exception("Training worker failed for run %s", run_id)
-        safe_msg = str(exc)[:500] or "Unexpected worker error during model training."
+        raw_msg = str(exc) or "Unexpected worker error during model training."
+        storage_prefix = str(active_settings.storage_dir.resolve())
+        safe_msg = raw_msg.replace(storage_prefix, "<storage>")[:500]
         with db_manager.session_scope() as session:
             repo = SQLAlchemyTrainingRepository(session)
             r = repo.get_run(run_id)
