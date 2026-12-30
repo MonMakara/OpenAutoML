@@ -15,8 +15,8 @@
 | 1 | Existing training architecture audit & task-aware supervised architecture | Completed | `6122357` | ADR-009, task helpers in `common.py`, `regression/` package, M7 tracker |
 | 2 | Regression algorithm registry (14 core + 3 optional regressors) | Completed | `f70d810` | `regression/models.py` unified into shared `DEFAULT_MODEL_REGISTRY`; tests passed |
 | 3 | Regression model configuration & parameter validation | Completed | `ccdcae3` | `configuration.py` (regressors, baselines, `TargetTransformConfig`) passed |
-| 4 | Shared task-aware model factory (classification + regression) | Completed | _in this commit_ | `factory.py` fits all 14 core regressors + 11 core classifiers + cross-task guard |
-| 5 | Numerical target validation | Pending | — | — |
+| 4 | Shared task-aware model factory (classification + regression) | Completed | `227bf68` | `factory.py` fits all 14 core regressors + 11 core classifiers + cross-task guard |
+| 5 | Numerical target validation | Completed | _in this commit_ | `regression/target.py` (units, range, zero/neg/const/non-finite guards) passed |
 | 6 | Leakage-safe regression pipeline integration | Pending | — | — |
 | 7 | Optional numerical target transformations | Pending | — | — |
 | 8 | Regression metrics engine (10 metrics + conventions) | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 5:** Implement numerical target validator (`backend/app/ml_engine/training/regression/target.py`) handling finite numeric targets, negative/zero/constant/extreme range checks, and preserving original units without label encoding.
+- **Step 6:** Implement leakage-safe regression pipeline integration (`backend/app/ml_engine/training/regression/pipeline.py`) integrating Milestone 4 `TabularPreprocessor`, model-safe adapters, and rejecting classification-only imbalance settings.
