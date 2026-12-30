@@ -92,6 +92,12 @@ function DatasetDetailPage({
           >
             Open EDA Workspace
           </a>
+          <a
+            href={`#/datasets/${encodeURIComponent(datasetId)}/preprocessing`}
+            className="btn btn-secondary btn-sm"
+          >
+            Open Preprocessing
+          </a>
           <button
             type="button"
             className="btn btn-secondary btn-sm"

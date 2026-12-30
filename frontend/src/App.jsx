@@ -2,11 +2,16 @@ import { useEffect, useState } from "react";
 
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
+import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import "./App.css";
 
 function parseRouteFromHash(hash) {
   const value = hash || "";
+  const prepMatch = value.match(/^#\/datasets\/([^/?#]+)\/preprocessing(?:[/?#]|$)/);
+  if (prepMatch) {
+    return { view: "preprocessing", datasetId: decodeURIComponent(prepMatch[1]) };
+  }
   const edaMatch = value.match(/^#\/datasets\/([^/?#]+)\/eda(?:[/?#]|$)/);
   if (edaMatch) {
     return { view: "eda", datasetId: decodeURIComponent(edaMatch[1]) };
@@ -31,6 +36,12 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "preprocessing" && (
+        <PreprocessingWorkspacePage
+          key={`prep-${route.datasetId}`}
+          datasetId={route.datasetId}
+        />
+      )}
       {route.view === "eda" && (
         <EdaWorkspacePage key={`eda-${route.datasetId}`} datasetId={route.datasetId} />
       )}

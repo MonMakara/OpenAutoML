@@ -285,6 +285,9 @@ function EdaWorkspacePage({
         <a href={`#/datasets/${encodedId}`} className="btn btn-secondary btn-sm">
           ← Dataset Details
         </a>
+        <a href={`#/datasets/${encodedId}/preprocessing`} className="btn btn-primary btn-sm">
+          Preprocessing →
+        </a>
       </nav>
 
       <header className="detail-header">
