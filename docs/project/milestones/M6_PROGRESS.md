@@ -1,0 +1,53 @@
+# Milestone 6 Progress Tracker (`AML-060`)
+
+- **Milestone ID:** M6
+- **Task ID:** AML-060 — Classification Training Engine
+- **Current Branch:** `feature/aml-060-classification-training`
+- **Base Commit:** `3308e86` (`feature/aml-050-ml-problem-configuration`, 197 backend tests + 34 frontend tests verified)
+- **Status Legend:** `Pending` | `In Progress` | `Completed` | `Blocked`
+
+---
+
+## Implementation Steps
+
+| Step | Title | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 0 | Persistent milestone recovery tracking | Completed | _in this commit_ | Governance docs updated (`AGENTS.md`, `team-workflow.md`, `M6_PROGRESS.md`) |
+| 1 | Classification architecture audit & shared training architecture | Pending | — | — |
+| 2 | Classification algorithm registry (11 core + 3 optional) | Pending | — | — |
+| 3 | Model configuration & validation schemas | Pending | — | — |
+| 4 | Safe estimator factory | Pending | — | — |
+| 5 | Leakage-safe classification training pipelines | Pending | — | — |
+| 6 | Binary & multiclass target label management | Pending | — | — |
+| 7 | Training-only class imbalance handling | Pending | — | — |
+| 8 | Classification metric calculation engine | Pending | — | — |
+| 9 | Baseline classification models (`DummyClassifier`) | Pending | — | — |
+| 10 | Classification trainer | Pending | — | — |
+| 11 | Cross-validation execution | Pending | — | — |
+| 12 | Multi-model training & transparent profiles | Pending | — | — |
+| 13 | Candidate comparison & final refit | Pending | — | — |
+| 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Pending | — | — |
+| 15 | Bounded background execution & cancellation/recovery | Pending | — | — |
+| 16 | Trusted internal classification artifact management | Pending | — | — |
+| 17 | Classification training REST API (10 endpoints) | Pending | — | — |
+| 18 | Frontend classification model selection UI | Pending | — | — |
+| 19 | Frontend training monitoring dashboard | Pending | — | — |
+| 20 | Frontend classification results workspace | Pending | — | — |
+| 21 | Frontend training run history | Pending | — | — |
+| 22 | Performance & resource management audit + benchmarks | Pending | — | — |
+| 23 | Security audit & regression tests | Pending | — | — |
+| 24 | ML reliability & leakage prevention audit | Pending | — | — |
+| 25 | Complete backend & frontend quality gates | Pending | — | — |
+| 26 | End-to-end verification (binary, multiclass, imbalanced, cancel, restart) | Pending | — | — |
+| 27 | Documentation & Milestone 6 final report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. Note: Optional third-party libraries (`xgboost`, `lightgbm`, `catboost`, `imbalanced-learn`) are not installed in Python 3.14.4 `backend/.venv`; core scikit-learn 1.10.0 stack and pure-NumPy/scikit-learn training-only resampling are fully available, and optional models/SMOTENC degrade gracefully with clear availability metadata.
+
+## Important Architecture Decisions
+- `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
+
+## Next Implementation Action
+- **Step 1:** Audit existing M4/M5 interfaces, write `ADR-008-classification-training-architecture.md`, and establish `backend/app/ml_engine/training/` shared package skeleton and exceptions.

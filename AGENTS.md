@@ -65,10 +65,20 @@ For each implementation step:
 3. **Validate** by running relevant tests, linters, builds, and security checks. Distinguish pre-existing failures from newly introduced ones; never fabricate results.
 4. **Fix** any issues introduced by the step. Never commit knowingly broken code simply to satisfy the commit rule; if blocked, stop and report the blocker.
 5. **Review the Git diff** (`git diff`) for correctness, security, maintainability, backward compatibility, unused dependencies, and sensitive data.
-6. **Stage only files belonging to the completed step** explicitly by path (avoid blind `git add .`) and inspect `git diff --cached`.
+6. **Stage only files belonging to the completed step** explicitly by path (avoid blind `git add .`) and inspect `git diff --cached`. Include the active milestone progress record update (`docs/project/milestones/M<N>_PROGRESS.md`) in the same commit rather than creating separate progress-only commits.
 7. **Create one meaningful Git commit** following Conventional Commits.
 8. **Verify** the commit was created cleanly (`git log -1` and `git status`).
 9. **Proceed** to the next implementation step only after the current step is validated and committed.
+
+### Session Recovery Procedure (Interrupted Tasks)
+
+If a development session is interrupted (e.g., quota or restart), the resuming AI agent must:
+
+1. Read root `AGENTS.md` and applicable scoped `AGENTS.md` files.
+2. Read the active milestone progress record under `docs/project/milestones/` (e.g., `M6_PROGRESS.md`).
+3. Inspect `git status`, `git branch`, and recent `git log`.
+4. Inspect any unfinished staged or unstaged changes without discarding or resetting developer/agent work.
+5. Verify the last completed step and resume from the first incomplete step (never restart completed work).
 
 ### After All Steps Complete
 

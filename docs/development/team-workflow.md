@@ -50,10 +50,13 @@ For each implementation step:
 3. Run relevant tests, linters, and quality checks.
 4. Fix any issues introduced by the step (never commit knowingly broken code; report blockers if validation fails).
 5. Review `git diff`.
-6. Stage **only** the files belonging to the completed step (avoid blind `git add .`; preserve any unrelated changes).
+6. Stage **only** the files belonging to the completed step (avoid blind `git add .`; preserve any unrelated changes). When a milestone progress tracker exists under `docs/project/milestones/`, update it in the **same** step commit rather than making progress-only commits.
 7. Create one Conventional Commit (`<type>(<scope>): <description>`, including task ID in the commit body when available).
 8. Verify the commit succeeded (`git log -1`, `git status`).
 9. Move on to the next step only after the current step is validated and committed.
+
+### Session Recovery Across Interrupted AI Runs
+For long multi-step milestones, keep a branch-local milestone progress tracker at `docs/project/milestones/M<N>_PROGRESS.md` (statuses: `Pending`, `In Progress`, `Completed`, `Blocked`). When resuming after an interruption, read `AGENTS.md` and the milestone progress record, inspect `git status` and `git log`, verify the last completed step, preserve any unfinished changes, and continue strictly from the first incomplete step without restarting finished work.
 
 ### Commit Granularity & Safety Rules
 - Each commit should leave the repository in a consistent, passing, reviewable state.
