@@ -27,8 +27,8 @@
 | 12 | Multi-model training & transparent profiles | Completed | `959ce1f` | `runner.py` (Fast/Balanced/Thorough/Custom, baseline, cancel) passed |
 | 13 | Candidate comparison & final refit | Completed | `92927d5` | `comparison.py` (direction-aware ranking + dev-only refit) passed |
 | 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Completed | `a307f53` | `models/training.py`, migration `0004`, `training_repository.py` passed |
-| 15 | Bounded background execution & cancellation/recovery | Completed | _in this commit_ | `training_worker.py`, `training_executor.py`, subprocess + recovery tests passed |
-| 16 | Trusted internal classification artifact management | Pending | — | — |
+| 15 | Bounded background execution & cancellation/recovery | Completed | `6f2c632` | `training_worker.py`, `training_executor.py`, subprocess + recovery tests passed |
+| 16 | Trusted internal classification artifact management | Completed | _in this commit_ | `training_artifact_store.py` (SHA-256 verify, tamper block, reload) passed |
 | 17 | Classification training REST API (10 endpoints) | Pending | — | — |
 | 18 | Frontend classification model selection UI | Pending | — | — |
 | 19 | Frontend training monitoring dashboard | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 16:** Implement trusted internal classification artifact management (`backend/app/services/training_artifact_store.py`) using `LocalStorageService("models")` with SHA-256 verification, size limits, and version metadata.
+- **Step 17:** Implement Classification Training REST API (`backend/app/schemas/training.py`, `backend/app/services/training_service.py`, `backend/app/api/training.py`, wired into `router.py`) exposing all 10 endpoints with strict validation and integration tests.
