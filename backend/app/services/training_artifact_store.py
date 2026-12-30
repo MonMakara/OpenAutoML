@@ -77,6 +77,7 @@ class ClassificationArtifactStore:
         dataset_id: str,
         dataset_checksum: str,
         split_id: str,
+        extra_metadata: dict[str, Any] | None = None,
     ) -> StoredClassificationArtifact:
         """Serialize and atomically store a refitted supervised pipeline bundle."""
         created_at = datetime.now(UTC).isoformat()
@@ -105,6 +106,10 @@ class ClassificationArtifactStore:
             "trust_boundary_note": ARTIFACT_TRUST_BOUNDARY_NOTE,
             "created_at": created_at,
         }
+        if extra_metadata:
+            for k, v in extra_metadata.items():
+                if k not in metadata:
+                    metadata[k] = v
 
         if is_reg:
             metadata["target_metadata"] = dict(refit_result.target_metadata)
