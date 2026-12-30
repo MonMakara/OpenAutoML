@@ -4,9 +4,11 @@ from fastapi import APIRouter
 
 from app.api.dataset_inspection import router as dataset_inspection_router
 from app.api.dataset_management import router as dataset_management_router
+from app.api.eda import router as eda_router
 from app.api.health import router as health_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(dataset_management_router)
 api_router.include_router(dataset_inspection_router)
+api_router.include_router(eda_router)
