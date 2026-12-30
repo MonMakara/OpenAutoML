@@ -4,9 +4,11 @@ import { fetchEdaOverview } from "../../services/edaApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
 import CorrelationPanel from "./CorrelationPanel.jsx";
 import DistributionsPanel from "./DistributionsPanel.jsx";
+import InsightsPanel from "./InsightsPanel.jsx";
 import MissingValuesPanel from "./MissingValuesPanel.jsx";
 import OutliersPanel from "./OutliersPanel.jsx";
 import RelationshipsPanel from "./RelationshipsPanel.jsx";
+import TargetExplorationPanel from "./TargetExplorationPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../dataset-inspection/datasetInspection.css";
 import "./eda.css";
@@ -379,15 +381,18 @@ function EdaWorkspacePage({
                 <OutliersPanel datasetId={datasetId} />
               ))}
 
-            {(activeSection === "target" || activeSection === "insights") &&
-              (sectionRenderers[activeSection] ? (
-                sectionRenderers[activeSection](overview)
+            {activeSection === "target" &&
+              (sectionRenderers.target ? (
+                sectionRenderers.target(overview)
               ) : (
-                <div className="card">
-                  <p className="muted">
-                    Select analysis options in this section to inspect your dataset interactively.
-                  </p>
-                </div>
+                <TargetExplorationPanel datasetId={datasetId} columns={overview.columns || []} />
+              ))}
+
+            {activeSection === "insights" &&
+              (sectionRenderers.insights ? (
+                sectionRenderers.insights(overview)
+              ) : (
+                <InsightsPanel datasetId={datasetId} columns={overview.columns || []} />
               ))}
           </section>
         </>
