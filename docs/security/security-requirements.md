@@ -53,7 +53,15 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Original uploaded dataset files remain bit-for-bit unchanged (verified via SHA-256 invariance tests).
 - [x] Preview-fitted parameters are strictly ephemeral and never stored or reused for model training; protected `target_column` cannot be mutated by feature transformations.
 
-## Required in Milestones 5–7 (ML Training, Export & Prediction)
+## Implemented in Milestone 5 (`AML-050` — ML Problem Configuration & Reproducible Data Splitting)
+
+- [x] Strict Pydantic v2 configuration schemas (`extra="forbid"`) bounding CV folds (`2..20`), repeats (`2..10`), additional metrics (`<= 10`), split proportions (`test_size < 0.5`), temporal gaps, and local resource limits (`duration <= 7200s`, `workers <= 16`, `memory <= 32768 MB`, `candidates <= 25`).
+- [x] Static AST security test verifying zero `eval`, `exec`, `compile`, `__import__`, `pickle`, `joblib`, `subprocess`, `fastapi`, `starlette`, `sqlalchemy`, or `alembic` usage inside `backend/app/ml_engine/experiments/`.
+- [x] Compact split manifests persisted via `LocalStorageService("reports")` (UUID storage keys, symlink refusal, containment checks), never exposing `manifest_storage_key` or OS paths in API payloads or errors.
+- [x] Every split manifest load verifies both `manifest_sha256` and `dataset_checksum`, safely rejecting tampered or corrupted JSON files before reuse; experiment deletion cleans up manifest files on disk without touching datasets or preprocessing configurations.
+- [x] Path-traversal and SQL-injection-shaped experiment/dataset identifiers rejected with clean `404`/`422` responses without stack traces or internal paths; zero fake `/train` endpoints exposed.
+
+## Required in Milestones 6–7 (ML Training, Export & Prediction)
 
 - [ ] Run training asynchronously with timeouts and bounded concurrency so normal API requests stay responsive.
 - [ ] Compute and store SHA-256 checksums for every exported model artifact; verify before loading for inference.

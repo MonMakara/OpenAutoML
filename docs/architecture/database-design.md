@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), and `preprocessing_configurations` (Migration `0002`, Milestone 4 / `AML-040`) are **Implemented**. `experiments` and `trained_models` remain **Planned (Milestone 5+)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`, Milestone 4 / `AML-040`), and `experiments`, `dataset_splits`, `experiment_snapshots` (Migration `0003`, Milestone 5 / `AML-050`) are **Implemented**. `training_runs` and `trained_models` remain **Planned (Milestone 6+)**.
 
 ---
 
@@ -64,6 +64,19 @@ ORM Model: `backend/app/models/preprocessing.py` (`PreprocessingConfiguration`)
 
 ---
 
+## 2.6 Implemented Tables: `experiments`, `dataset_splits`, `experiment_snapshots`
+
+Migration: `backend/alembic/versions/0003_create_experiments_and_splits_tables.py`  
+ORM Models: `backend/app/models/experiment.py` (`Experiment`, `DatasetSplit`, `ExperimentSnapshot`)
+
+- **`experiments`:** `id` (UUID PK), `dataset_id` (FK -> `datasets.id`, `ON DELETE CASCADE`, indexed), `dataset_checksum` (`String(64)`), `preprocessing_config_id` (FK -> `preprocessing_configurations.id`, `ON DELETE SET NULL`), `preprocessing_config_version`, `name` (`String(120)`), `description`, `target_column`, `problem_type` (`CHECK IN ('binary_classification', 'multiclass_classification', 'regression')`), `status` (`CHECK IN ('draft', 'invalid', 'ready_for_training')`), `schema_version`, `version` (`CHECK version >= 1`), `latest_split_id`, `config_json`, `created_at`, `updated_at`.
+- **`dataset_splits`:** `id` (UUID PK), `experiment_id` (FK -> `experiments.id`, `ON DELETE CASCADE`, indexed), `dataset_id` (FK -> `datasets.id`, `ON DELETE CASCADE`), `dataset_checksum`, `experiment_version`, `mode`, `strategy`, `random_state`, `manifest_storage_key` (unique, internal storage key under `LocalStorageService("reports")`, never exposed in API responses), `manifest_sha256`, `train_count`, `validation_count`, `test_count`, `excluded_count`, `quality_summary_json`, `created_at`.
+- **`experiment_snapshots`:** `id` (UUID PK), `experiment_id` (FK -> `experiments.id`, `ON DELETE CASCADE`, indexed), `dataset_id` (FK -> `datasets.id`, `ON DELETE CASCADE`), `dataset_checksum`, `experiment_version`, `split_id`, `snapshot_sha256`, `snapshot_json` (frozen experiment + embedded preprocessing snapshot), `created_at`.
+
+**Design Rule:** Split row-index manifests are stored as compact JSON files via `LocalStorageService("reports")` (never duplicating CSV/XLSX data or storing giant index blobs in SQLite) and verified via `manifest_sha256` and `dataset_checksum` on every load. Deleting an `Experiment` cascades child records and removes manifest files while preserving the parent `Dataset` and `PreprocessingConfiguration`.
+
+---
+
 ## 3. Running Migrations
 
 From `backend/` with `backend/.venv` activated:
@@ -80,8 +93,8 @@ alembic current
 
 ## 4. Planned Core Entities (Not Yet Implemented)
 
-1. **`experiments`** (Milestone 3): `id`, `dataset_id` (FK -> `datasets.id`), `target_column`, `problem_type`, `primary_metric`, `config_json`, `status`, `error_message`, `created_at`, `started_at`, `completed_at`.
-2. **`trained_models`** (Milestone 4): `id`, `experiment_id` (FK -> `experiments.id`), `algorithm_name`, `is_best_model`, `metrics_json`, `feature_schema_json`, `artifact_storage_key`, `artifact_sha256`, `created_at`.
+1. **`training_runs`** (Milestone 6): `id`, `experiment_id` (FK -> `experiments.id`), `snapshot_id` (FK -> `experiment_snapshots.id`), `split_id` (FK -> `dataset_splits.id`), `status`, `progress_json`, `error_message`, `started_at`, `completed_at`.
+2. **`trained_models`** (Milestone 6–7): `id`, `training_run_id` (FK -> `training_runs.id`), `algorithm_name`, `is_best_model`, `metrics_json`, `feature_schema_json`, `artifact_storage_key`, `artifact_sha256`, `created_at`.
 
 ---
 

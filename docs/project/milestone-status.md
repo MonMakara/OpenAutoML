@@ -41,9 +41,17 @@ This document records **only verified implementation state**—never planned fea
 - Full Milestone 4 validation passed locally: **158 backend tests**, **25 frontend tests**, Ruff, ESLint, Vite production build, `pip check`, zero new Python/npm dependencies, and measured 30.6 ms full `fit_transform` on 10,000 rows — **Verified locally** (awaiting human authorization to merge `feature/aml-040-data-preprocessing` into `main`).
 - See [docs/features/data-preprocessing.md](../features/data-preprocessing.md) and [ADR-006](../decisions/ADR-006-preprocessing-pipeline-architecture.md).
 
+## Milestone 5 (`AML-050`) — ML Problem Configuration & Reproducible Data Splitting (Verified Locally — Pending Merge to `main`)
+
+- Pure, leakage-safe ML experiment configuration & splitting package (`backend/app/ml_engine/experiments/`): problem type recommendations (`problem_detection.py`), target & feature validation (`target_validation.py`, `feature_validation.py`), strict versioned config & immutable snapshot schemas (`config.py`), pre-/post-split preparation boundaries (`preparation_boundaries.py`), 2-way & 3-way random/stratified/group/chronological splitting (`data_splitter.py`), partition quality diagnostics (`split_quality.py`), 7 cross-validation strategies (`cross_validation.py`), 5 config-only class imbalance strategies (`imbalance.py`), 17 task-aware evaluation metrics (`metrics_registry.py`), local resource profiles (`resources.py`), and comprehensive readiness validation (`experiment_validation.py`) — **Verified locally**
+- SQLAlchemy models (`Experiment`, `DatasetSplit`, `ExperimentSnapshot`), Alembic migration `0003_create_experiments_and_splits_tables`, `SQLAlchemyExperimentRepository`, SHA-256-verified `SplitManifestStore` behind `LocalStorageService("reports")`, and 18 ML Experiment & Catalog REST API endpoints (zero fake `/train` endpoint) — **Verified locally**
+- Frontend Experiment Management Workspace (`#/experiments`) and 10-step Guided ML Setup Wizard (`#/experiments/new`, `#/experiments/<id>`) with Beginner/Advanced toggle, interactive partition visualizations, task-filtered CV/metrics/imbalance/resource controls, direct section-edit review tiles, readiness validation, and immutable snapshots — **Verified locally**
+- Full Milestone 5 validation passed locally: **197 backend tests**, **34 frontend tests**, Ruff (`check` & `format`), ESLint, Vite production build, `pip check`, zero new Python/npm dependencies, and measured 16.6–22.9 ms split+manifest generation (~49–51 KB compact JSON) on 10,000 rows — **Verified locally** (awaiting human authorization to merge into `main`).
+- See [docs/features/ml-experiment-configuration.md](../features/ml-experiment-configuration.md) and [ADR-007](../decisions/ADR-007-ml-experiment-and-splitting-architecture.md).
+
 ## Future Milestones (Not Yet Implemented)
 
 - Remote GitHub push & branch protection rules (requires human action)
-- Milestone 5 (v0.3): Experiment configuration, train/test & CV splitting, bounded multi-model training, evaluation metrics, model comparison
-- Milestone 6 (v0.4): Best model selection, integrity-checked model export, single/batch predictions
-- Milestone 7 (v1.0): Polish, full browser E2E tests, Docker Compose packaging
+- Milestone 6 (v0.3): Bounded asynchronous multi-model training, cross-validation execution, held-out evaluation metrics, and model comparison
+- Milestone 7 (v0.4): Best model selection, integrity-checked model export, single/batch predictions
+- Milestone 8 (v1.0): Polish, full browser E2E tests, Docker Compose packaging

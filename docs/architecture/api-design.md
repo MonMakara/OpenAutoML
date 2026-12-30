@@ -47,6 +47,24 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `DELETE` | `/api/preprocessing/configurations/{configuration_id}` | `200 OK` — `PreprocessingConfigDeleteResponse` | **Implemented (AML-040)** |
 | `GET` | `/api/preprocessing/configurations/{configuration_id}/export` | `200 OK` — strict JSON attachment | **Implemented (AML-040)** |
 | `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations/import` | `200 OK` — validated imported config for review | **Implemented (AML-040)** |
+| `GET` | `/api/ml/problem-types` | `200 OK` — supported & unsupported ML problem types | **Implemented (AML-050)** |
+| `GET` | `/api/ml/metrics` | `200 OK` — task-aware evaluation metrics registry | **Implemented (AML-050)** |
+| `GET` | `/api/ml/splitting-strategies` | `200 OK` — dataset splitting strategies & defaults | **Implemented (AML-050)** |
+| `GET` | `/api/ml/cross-validation-strategies` | `200 OK` — 7 CV strategies & governance rules | **Implemented (AML-050)** |
+| `GET` | `/api/ml/imbalance-strategies` | `200 OK` — 5 imbalance strategies & fold rules | **Implemented (AML-050)** |
+| `GET` | `/api/ml/resource-profiles` | `200 OK` — local training resource profiles & disclaimer | **Implemented (AML-050)** |
+| `POST` | `/api/datasets/{dataset_id}/ml/problem-recommendation` | `200 OK` — target analysis & confirmable recommendation | **Implemented (AML-050)** |
+| `POST` | `/api/experiments` | `201 Created` — `ExperimentRecordResponse` | **Implemented (AML-050)** |
+| `GET` | `/api/experiments` | `200 OK` — `ExperimentListResponse` (paginated) | **Implemented (AML-050)** |
+| `GET` | `/api/experiments/{experiment_id}` | `200 OK` — `ExperimentRecordResponse` | **Implemented (AML-050)** |
+| `PATCH` | `/api/experiments/{experiment_id}` | `200 OK` — `ExperimentRecordResponse` (version++) | **Implemented (AML-050)** |
+| `POST` | `/api/experiments/{experiment_id}/duplicate` | `201 Created` — `ExperimentRecordResponse` (fresh v1 draft) | **Implemented (AML-050)** |
+| `DELETE` | `/api/experiments/{experiment_id}` | `200 OK` — `ExperimentDeleteResponse` (cleans manifests) | **Implemented (AML-050)** |
+| `POST` | `/api/experiments/{experiment_id}/validate` | `200 OK` — comprehensive training-readiness validation report | **Implemented (AML-050)** |
+| `POST` | `/api/experiments/{experiment_id}/split` | `201 Created` — `DatasetSplitResponse` (manifest persisted) | **Implemented (AML-050)** |
+| `GET` | `/api/experiments/{experiment_id}/split` | `200 OK` — `DatasetSplitResponse` (checksum-verified) | **Implemented (AML-050)** |
+| `POST` | `/api/experiments/{experiment_id}/snapshot` | `201 Created` — `ExperimentSnapshotResponse` (immutable) | **Implemented (AML-050)** |
+| `GET` | `/api/experiments/{experiment_id}/snapshots` | `200 OK` — `list[ExperimentSnapshotResponse]` | **Implemented (AML-050)** |
 
 ---
 
@@ -126,8 +144,7 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 3–5, Not Yet Implemented)
+## 5. Planned Future Endpoints (Milestones 6–7, Not Yet Implemented)
 
-- `POST /api/experiments`
 - `POST /api/experiments/{id}/train`, `GET /api/experiments/{id}/status`, `POST /api/experiments/{id}/cancel`, `GET /api/experiments/{id}/results`
 - `GET /api/models/{id}/download`, `POST /api/models/{id}/predict`

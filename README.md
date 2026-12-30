@@ -2,9 +2,9 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 4 Verified Locally — Data Preprocessing & Feature Engineering):**  
-> OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a full read-only Exploratory Data Analysis (EDA) workspace, and a **leakage-safe Data Preprocessing & Feature Engineering workspace** (automatic rule-based recommendations, manual visual pipeline builder, missing/duplicate/outlier handling, encoding, scaling, domain-validated transformations, feature engineering, isolated before-and-after previews, SQLite configuration persistence with versioning, and JSON export/import).  
-> Model training, evaluation, export, and prediction begin in Milestone 5. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
+> **Current Status (Milestone 5 Verified Locally — ML Experiment Configuration & Reproducible Data Splitting):**  
+> OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a full read-only Exploratory Data Analysis (EDA) workspace, a leakage-safe Data Preprocessing & Feature Engineering workspace, and a **complete ML Experiment Configuration & Reproducible Data Splitting system** (problem type recommendations, target & feature validation, 2-way/3-way random/stratified/group/chronological splits with SHA-256-verified manifests, 7 CV strategies, 17 task-aware evaluation metrics, class imbalance & local resource configuration, training-readiness validation, immutable snapshots, and a 10-step guided frontend setup wizard).  
+> Multi-model training, evaluation comparison, export, and prediction begin in Milestone 6. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
 > **Deployment Trust Model:** OpenAutoML currently supports **trusted local, single-user operation only**. Authentication, authorization, rate limiting, and multi-tenant isolation are **not yet implemented**. Do not expose this application directly to the public internet. See [SECURITY.md](SECURITY.md).
 
@@ -20,8 +20,9 @@ OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform fo
   - Dataset Preview & Basic Analysis API (`GET /api/datasets/{dataset_id}/preview`, `GET /api/datasets/{dataset_id}/analysis`) with bounded pagination, strict RFC 8259 JSON serialization, semantic column type inference, quartiles/std statistics, and a bounded content-keyed in-process LRU cache.
   - Exploratory Data Analysis (EDA) API (`/api/datasets/{dataset_id}/eda/overview`, `univariate`, `bivariate`, `correlation`, `missing-values`, `outliers`, `target`, `insights`, and `export`) backed by pure, read-only statistical modules (`backend/app/ml_engine/eda/`), bounded LRU caching, and formula-injection-protected CSV/JSON report exports.
   - Data Preprocessing & Feature Engineering API (`/api/datasets/{dataset_id}/preprocessing/*` and `/api/preprocessing/configurations/*`) backed by scikit-learn-compatible, leakage-safe pipelines (`backend/app/ml_engine/preprocessing/`), Alembic migration `0002` (`preprocessing_configurations`), isolated exploratory previews, and strict JSON config export/import.
+  - ML Experiment Configuration & Splitting API (18 endpoints under `/api/ml/*`, `/api/datasets/{dataset_id}/ml/problem-recommendation`, and `/api/experiments/*`) backed by pure leakage-safe experiment/splitting modules (`backend/app/ml_engine/experiments/`), Alembic migration `0003` (`experiments`, `dataset_splits`, `experiment_snapshots`), and SHA-256-verified compact JSON split manifests (`SplitManifestStore`).
 - **Frontend (`frontend/`):**
-  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`), and **Preprocessing Workspace** (`#/datasets/<dataset_id>/preprocessing`) with Automatic Recommendations, Manual Step Builder, Visual Pipeline, Before & After Comparison Preview, and Saved Configs (versioned CRUD + JSON export/import).
+  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`), **Preprocessing Workspace** (`#/datasets/<dataset_id>/preprocessing`), and **ML Experiments Workspace & 10-Step Guided Setup Wizard** (`#/experiments`, `#/experiments/new`, `#/experiments/<id>`).
 - **Synthetic Example Datasets (`examples/`):**
   - Bundled `examples/sample_mixed_profile.csv` and `examples/sample_retail_metrics.xlsx` (zero personal data) covering numerical, categorical, boolean, datetime, text, missing values, duplicates, constant columns, and mixed scalar types.
 - **Quality, Security & Governance:**
@@ -144,6 +145,14 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 | `POST` | `/api/preprocessing/configurations/{id}/duplicate` | Duplicate saved configuration (`201`) |
 | `GET` | `/api/preprocessing/configurations/{id}/export` | Export declarative preprocessing configuration as strict JSON |
 | `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations/import` | Validate and import a declarative JSON configuration for review |
+| `GET` | `/api/ml/problem-types`, `metrics`, `splitting-strategies`, `cross-validation-strategies`, `imbalance-strategies`, `resource-profiles` | Reference catalogs for task-aware ML experiment configuration |
+| `POST` | `/api/datasets/{dataset_id}/ml/problem-recommendation` | Analyze target column and return confirmable problem recommendation |
+| `POST/GET` | `/api/experiments` | Create draft experiment (`201`) or list experiments with pagination |
+| `GET/PATCH/DELETE` | `/api/experiments/{experiment_id}` | Retrieve, version-update, or delete experiment & its split manifests |
+| `POST` | `/api/experiments/{experiment_id}/duplicate` | Duplicate experiment into a fresh v1 draft (`201`) |
+| `POST` | `/api/experiments/{experiment_id}/validate` | Run comprehensive training-readiness validation (`ready_for_training` / `invalid`) |
+| `POST/GET` | `/api/experiments/{experiment_id}/split` | Generate (`201`) or checksum-verified retrieve reproducible split manifest |
+| `POST/GET` | `/api/experiments/{experiment_id}/snapshot`, `snapshots` | Freeze (`201`) or list immutable configuration snapshots |
 
 Full contract details: [docs/architecture/api-design.md](docs/architecture/api-design.md).
 
