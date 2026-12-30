@@ -1,5 +1,7 @@
 """Application service coordinating preprocessing options, preview, validation, and persistence."""
 
+from collections import OrderedDict
+from threading import Lock
 from typing import Any
 from uuid import UUID
 
@@ -101,6 +103,33 @@ def _to_record_response(
     )
 
 
+class PreprocessingCache:
+    """Bounded LRU cache for read-only preprocessing options & recommendations."""
+
+    def __init__(self, max_entries: int = 64) -> None:
+        self._max_entries = max(1, max_entries)
+        self._entries: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
+        self._lock = Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: tuple[Any, ...]) -> Any | None:
+        with self._lock:
+            if key not in self._entries:
+                self.misses += 1
+                return None
+            self._entries.move_to_end(key)
+            self.hits += 1
+            return self._entries[key]
+
+    def set(self, key: tuple[Any, ...], value: Any) -> None:
+        with self._lock:
+            self._entries[key] = value
+            self._entries.move_to_end(key)
+            while len(self._entries) > self._max_entries:
+                self._entries.popitem(last=False)
+
+
 class PreprocessingService:
     """Orchestrates preprocessing analysis, validation, previews, and SQLite persistence."""
 
@@ -108,11 +137,20 @@ class PreprocessingService:
         self,
         access_service: DatasetAccessService,
         db_manager: DatabaseManager,
+        cache: PreprocessingCache | None = None,
     ) -> None:
         self._access = access_service
         self._db = db_manager
+        self._cache = cache
 
     def get_options(self, dataset_id: str) -> PreprocessingOptionsResponse:
+        record, _ = self._access.get_ready_dataset_path(dataset_id)
+        cache_key = (record.id, record.sha256_checksum, record.file_size_bytes, "options")
+        if self._cache is not None:
+            cached = self._cache.get(cache_key)
+            if cached is not None:
+                return cached
+
         record, df = self._access.load_ready_dataframe(dataset_id)
         profile = analyze_dataset(df)
 
@@ -134,7 +172,7 @@ class PreprocessingService:
         ]
         operations.sort(key=lambda o: (o["stage"], o["operation"]))
 
-        return PreprocessingOptionsResponse(
+        response = PreprocessingOptionsResponse(
             dataset_id=record.id,
             display_name=record.display_name,
             dataset_checksum=record.sha256_checksum,
@@ -160,21 +198,40 @@ class PreprocessingService:
                 "duplicates": DUPLICATE_LEAKAGE_NOTE,
             },
         )
+        if self._cache is not None:
+            self._cache.set(cache_key, response)
+        return response
 
     def get_recommendations(
         self, dataset_id: str, target_column: str | None = None
     ) -> dict[str, Any]:
+        record, _ = self._access.get_ready_dataset_path(dataset_id)
+        cache_key = (
+            record.id,
+            record.sha256_checksum,
+            record.file_size_bytes,
+            "recommendations",
+            target_column,
+        )
+        if self._cache is not None:
+            cached = self._cache.get(cache_key)
+            if cached is not None:
+                return cached
+
         record, df = self._access.load_ready_dataframe(dataset_id)
         if target_column is not None and target_column not in df.columns:
             raise DatasetValidationError(
                 f"Target column '{target_column}' does not exist in dataset."
             )
-        return generate_preprocessing_recommendations(
+        result = generate_preprocessing_recommendations(
             df,
             dataset_id=record.id,
             dataset_checksum=record.sha256_checksum,
             target_column=target_column,
         )
+        if self._cache is not None:
+            self._cache.set(cache_key, result)
+        return result
 
     def validate_config(self, dataset_id: str, config: PreprocessingConfig) -> dict[str, Any]:
         record, df = self._access.load_ready_dataframe(dataset_id)

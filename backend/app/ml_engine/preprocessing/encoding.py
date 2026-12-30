@@ -17,6 +17,7 @@ from app.ml_engine.preprocessing.common import (
 
 _MISSING_SENTINEL = "__MISSING__"
 _SAFE_NAME_RE = re.compile(r"[^a-zA-Z0-9_]+")
+MAX_DENSE_ONEHOT_CELLS = 5_000_000
 
 
 def _sanitize_token(value: Any) -> str:
@@ -182,6 +183,13 @@ class CategoricalEncoderTransformer(BaseEstimator, TransformerMixin):
         encoded = self.encoder_.transform(prep)
 
         if self.operation == "one_hot_encode":
+            estimated_cells = len(out) * len(self.generated_columns_)
+            if estimated_cells > MAX_DENSE_ONEHOT_CELLS:
+                raise PreprocessingConfigError(
+                    f"Dense one-hot expansion ({len(out):,} rows × {len(self.generated_columns_)} "
+                    f"cols = {estimated_cells:,} cells) exceeds memory safeguard "
+                    f"({MAX_DENSE_ONEHOT_CELLS:,} cells). Reduce max_categories or exclude high-cardinality columns."
+                )
             enc_df = pd.DataFrame(encoded, columns=self.generated_columns_, index=out.index)
             # Replace original encoded columns cleanly in deterministic order.
             remaining = out.drop(columns=self.input_columns_)

@@ -25,7 +25,7 @@ from app.schemas.preprocessing import (
     PreprocessingValidateRequest,
 )
 from app.services.dataset_access import DatasetAccessService
-from app.services.preprocessing_service import PreprocessingService
+from app.services.preprocessing_service import PreprocessingCache, PreprocessingService
 
 router = APIRouter(tags=["preprocessing"])
 
@@ -37,12 +37,21 @@ _COMMON_ERRORS = {
 }
 
 
+def _get_preprocessing_cache(request: Request) -> PreprocessingCache:
+    cache = getattr(request.app.state, "preprocessing_cache", None)
+    if cache is None:
+        cache = PreprocessingCache()
+        request.app.state.preprocessing_cache = cache
+    return cache
+
+
 def _get_preprocessing_service(
     request: Request,
     access_service: DatasetAccessService = Depends(get_dataset_access_service),  # noqa: B008
+    cache: PreprocessingCache = Depends(_get_preprocessing_cache),  # noqa: B008
 ) -> PreprocessingService:
     db_manager: DatabaseManager = request.app.state.db_manager
-    return PreprocessingService(access_service=access_service, db_manager=db_manager)
+    return PreprocessingService(access_service=access_service, db_manager=db_manager, cache=cache)
 
 
 @router.get(
