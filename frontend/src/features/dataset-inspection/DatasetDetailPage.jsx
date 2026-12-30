@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchDatasetAnalysis } from "../../services/datasetInspectionApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
+import DatasetPreviewTable from "./DatasetPreviewTable.jsx";
 import "../dataset-management/datasetManagement.css";
 import "./datasetInspection.css";
 
@@ -223,7 +224,7 @@ function DatasetDetailPage({
               {renderPreviewTab ? (
                 renderPreviewTab(datasetId)
               ) : (
-                <p className="muted">Select a page to preview dataset rows.</p>
+                <DatasetPreviewTable datasetId={datasetId} />
               )}
             </section>
           )}
