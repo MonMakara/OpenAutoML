@@ -1,6 +1,6 @@
 """Exploratory Data Analysis (EDA) REST API routes (Milestone 3 / AML-030)."""
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.api.dependencies import get_dataset_access_service
 from app.schemas import ErrorResponse
@@ -17,7 +17,7 @@ from app.schemas.eda import (
     UnivariateRequest,
 )
 from app.services.dataset_access import DatasetAccessService
-from app.services.eda_service import EDAService
+from app.services.eda_service import EDACache, EDAService
 
 router = APIRouter(prefix="/api/datasets", tags=["eda"])
 
@@ -29,10 +29,19 @@ _COMMON_ERRORS = {
 }
 
 
+def _get_eda_cache(request: Request) -> EDACache:
+    cache = getattr(request.app.state, "eda_cache", None)
+    if cache is None:
+        cache = EDACache()
+        request.app.state.eda_cache = cache
+    return cache
+
+
 def _get_eda_service(
     access_service: DatasetAccessService = Depends(get_dataset_access_service),  # noqa: B008
+    eda_cache: EDACache = Depends(_get_eda_cache),  # noqa: B008
 ) -> EDAService:
-    return EDAService(access_service=access_service)
+    return EDAService(access_service=access_service, eda_cache=eda_cache)
 
 
 @router.get(
