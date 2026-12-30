@@ -15,8 +15,8 @@
 | 1 | Architecture audit & optimization foundation (`ADR-010`, `ml_engine/optimization/`) | Completed | `e4b6b4f` | `optimization/common.py`, `exceptions.py`, `ADR-010`, `test_ml_optimization_architecture.py` |
 | 2 | Validated hyperparameter search space registry | Completed | `15646b8` | `search_spaces.py` (10 core cls + 13 core reg + 6 optional gated, conditional rules, override validator) |
 | 3 | Optimization configuration & portability schemas | Completed | `ff5397d` | `config.py` (strict Pydantic v2, cross-task guards, grid cap check, portable JSON round-trip) |
-| 4 | Bounded Grid Search strategy | Completed | _in this commit_ | `grid_search.py` (lazy conditional generator, exact combo count, budget cap enforcement) |
-| 5 | Reproducible Random Search strategy | Pending | — | — |
+| 4 | Bounded Grid Search strategy | Completed | `489e66c` | `grid_search.py` (lazy conditional generator, exact combo count, budget cap enforcement) |
+| 5 | Reproducible Random Search strategy | Completed | _in this commit_ | `random_search.py` (seeded PCG64, log/linear/choice/conditional sampling, finite dedup) |
 | 6 | Optional Optuna Bayesian (TPE) optimization integration | Pending | — | — |
 | 7 | Shared trial execution engine | Pending | — | — |
 | 8 | Leakage-safe optimization & regression tests | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 5:** Implement reproducible Random Search sampler (`backend/app/ml_engine/optimization/random_search.py`) supporting integer, continuous, logarithmic, categorical, discrete, and conditional spaces with duplicate avoidance and unit tests.
+- **Step 6:** Implement optional Optuna Bayesian (TPE) optimization adapter (`backend/app/ml_engine/optimization/optuna_strategy.py`) with clean availability detection, lazy import, conditional suggestion, pruning hook, and unit tests.
