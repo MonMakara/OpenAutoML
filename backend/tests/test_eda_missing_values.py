@@ -35,6 +35,7 @@ def test_missing_value_analysis_exact_counts_patterns_and_distinctions() -> None
     assert summary["total_non_finite_cells"] == 1  # +inf in a
 
     cols_by_name = {c["name"]: c for c in result["columns"]}
+    assert cols_by_name["a"]["inferred_type"] == "numerical"
     assert cols_by_name["a"]["missing_count"] == 2
     assert cols_by_name["a"]["non_finite_count"] == 1
     assert cols_by_name["b"]["missing_count"] == 1

@@ -74,7 +74,7 @@ def compute_missing_value_analysis(
     for idx, raw_name in enumerate(df.columns):
         col_name = str(raw_name)
         series = df.iloc[:, idx]
-        inferred_type = detect_detailed_column_type(series)
+        inferred_type, _ = detect_detailed_column_type(series)
         null_count = int(null_mask.iloc[:, idx].sum())
         valid_count = row_count - null_count
         empty_str_count = _count_empty_strings(series)
