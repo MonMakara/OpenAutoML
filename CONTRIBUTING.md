@@ -8,9 +8,9 @@ Thank you for contributing to OpenAutoML! Both human developers and AI-assisted 
 2. Confirm there is a **GitHub Issue** for your task with a single assigned owner.
 3. Check if your task modifies any shared component listed in [AGENTS.md](AGENTS.md) and coordinate with your teammate first.
 
-## Branching & Commit Conventions
+## Branching & Step-Based Commit Policy
 
-- Never commit directly to `main`.
+- Never develop or commit directly to `main`.
 - Create a dedicated branch per issue:
   - `feature/<id>-<slug>`
   - `fix/<id>-<slug>`
@@ -18,13 +18,19 @@ Thank you for contributing to OpenAutoML! Both human developers and AI-assisted 
   - `refactor/<id>-<slug>`
   - `docs/<id>-<slug>`
   - `chore/<id>-<slug>`
-- Use [Conventional Commits](https://www.conventionalcommits.org/):
-  - `feat(dataset): implement validated dataset upload`
-  - `fix(ml): handle all-null numerical columns`
-  - `security(upload): block xlsx zip-bomb expansion`
-  - `test(api): add upload validation regression tests`
-  - `docs(project): update milestone status`
-  - `chore(ci): configure backend and frontend checks`
+- **Mandatory step-based commits:** Every completed, validated implementation step that produces repository changes must result in **one logical Git commit** before moving to the next step. Do not wait until an entire milestone finishes, do not create commits for read-only steps, and never commit knowingly broken code.
+- **Stage intentionally:** Stage only files belonging to the completed step (avoid blind `git add .`), preserve unrelated local changes untouched, and inspect `git diff --cached` before committing.
+- **Use [Conventional Commits](https://www.conventionalcommits.org/):** `<type>(<scope>): <description>`
+  - Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `security`, `build`, `ci`, `chore`.
+  - Include the task ID (e.g., `Task: AML-010`) in the commit body when available.
+  - Examples:
+    - `feat(dataset): implement dataset upload endpoint`
+    - `feat(database): configure SQLite connection`
+    - `security(upload): prevent directory traversal`
+    - `test(dataset): add invalid file validation tests`
+    - `fix(analysis): handle empty numerical columns`
+    - `docs(api): document dataset endpoints`
+- **AI-agent commit boundary:** AI agents are authorized to create routine local commits for validated steps on their assigned development branch, but **pushing, merging, force-pushing, rewriting history, amending commits, creating releases, and changing remote settings always require explicit human authorization**.
 
 ## Local Verification Before Opening a Pull Request
 

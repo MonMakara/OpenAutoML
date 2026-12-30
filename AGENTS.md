@@ -45,26 +45,61 @@ OpenAutoML uses **feature-based full-stack ownership**. Both human developers ma
   - `AGENTS.md` files and architecture documents
 - If your task touches a shared component that may overlap another active task, **stop and flag the conflict risk** to the developer before editing.
 
-## 4. Mandatory Task Lifecycle
+## 4. Mandatory Step-Based Task Lifecycle
 
-Follow these 9 steps on every task:
+### Before Starting a Task
 
 1. **Read Context:** Read root `AGENTS.md`, relevant scoped `AGENTS.md`, `README.md`, applicable `docs/`, the task issue, and existing code/tests.
-2. **Check Workspace:** Run `git status`, inspect current branch, local modifications, and recent history. Never assume knowledge of another developer's unpublished local work.
-3. **Analyze:** Identify affected files, compatibility requirements, security risks, conflict risks, and required tests.
-4. **Plan:** Present a concise implementation plan. Pause for human approval before breaking architecture changes, destructive actions, security-sensitive design changes, data-loss migrations, unclear ownership, or shared-component conflicts.
-5. **Implement:** Make the smallest complete change satisfying the acceptance criteria. Avoid unrelated refactoring.
-6. **Validate:** Run all relevant tests, linters, builds, and security checks. Distinguish pre-existing failures from newly introduced ones. Never fabricate results.
-7. **Review:** Inspect the full diff for correctness, security, maintainability, backward compatibility, unused dependencies, and sensitive data.
-8. **Document:** Update directly affected docs only. Record task-specific notes in the issue/PR rather than editing shared status files concurrently.
-9. **Report:** Deliver the required final task report (Section 10).
+2. **Check Workspace:** Run `git status` and `git branch`, inspect the active branch, local modifications, and recent history. Never assume knowledge of another developer's unpublished local work.
+3. **Analyze & Decompose:** Understand the acceptance criteria, divide the task into small, meaningful implementation steps, and identify dependencies, security risks, compatibility requirements, and shared interfaces.
+4. **Plan:** Present a concise step-by-step plan. Pause for human approval before breaking architecture changes, destructive actions, security-sensitive design changes, data-loss migrations, unclear ownership, or shared-component conflicts.
 
-## 5. Git & Branching Rules
+### For Every Implementation Step (Mandatory Per-Step Commit Loop)
 
+Every completed implementation step that produces repository changes **must result in exactly one logical Git commit** on the assigned development branch. Do **not** wait until the entire task or milestone finishes before committing, and do **not** create commits for read-only investigation, planning, or steps with no repository changes.
+
+For each implementation step:
+
+1. **Implement** the smallest complete change for the step (avoid unrelated refactoring).
+2. **Inspect** the modified files and review the diff.
+3. **Validate** by running relevant tests, linters, builds, and security checks. Distinguish pre-existing failures from newly introduced ones; never fabricate results.
+4. **Fix** any issues introduced by the step. Never commit knowingly broken code simply to satisfy the commit rule; if blocked, stop and report the blocker.
+5. **Review the Git diff** (`git diff`) for correctness, security, maintainability, backward compatibility, unused dependencies, and sensitive data.
+6. **Stage only files belonging to the completed step** explicitly by path (avoid blind `git add .`) and inspect `git diff --cached`.
+7. **Create one meaningful Git commit** following Conventional Commits.
+8. **Verify** the commit was created cleanly (`git log -1` and `git status`).
+9. **Proceed** to the next implementation step only after the current step is validated and committed.
+
+### After All Steps Complete
+
+- Update directly affected documentation only (do not concurrently edit shared task-status files).
+- Deliver the required Final Task Report (Section 10) including the per-step commit summary.
+
+## 5. Git, Branching & Step-Based Commit Policy
+
+### Branching
 - Branch naming: `feature/<id>-<slug>`, `fix/<id>-<slug>`, `refactor/<id>-<slug>`, `docs/<id>-<slug>`, `chore/<id>-<slug>`, `security/<id>-<slug>`.
-- Conventional commit format: `type(scope): concise summary` (e.g., `feat(dataset): add upload endpoint`).
-- **Never** develop directly on `main`, force-push shared branches, overwrite/reset unrecognized developer work, merge PRs without review, or push/change remote settings without explicit human authorization.
-- **Never** commit `.venv/`, `node_modules/`, `.env`, secrets, user datasets, generated models, runtime SQLite DBs, or build artifacts.
+- Commit **only** to the assigned development branch. **Never** develop or commit directly on `main`.
+
+### Commit Message Standard (Conventional Commits)
+- Format: `<type>(<scope>): <description>`
+- Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `perf`, `security`, `build`, `ci`, `chore`.
+- Include the relevant task ID (e.g., `Task: AML-010`) in the commit body when available.
+
+### Commit Granularity
+- Each commit must represent one meaningful, coherent change that leaves the repository in a consistent, reviewable state.
+- Where practical, include implementation and its corresponding tests in the same commit.
+- Do **not** bundle an entire milestone into one giant commit, create noisy commits for every single file, create empty commits, or split mutually dependent changes in a way that breaks the build or tests.
+
+### Automatic Local Commit Authorization
+- AI agents are **authorized to automatically create local Git commits** for successfully validated implementation steps on their assigned development branches without repeatedly asking permission.
+- This authorization **never** includes: pushing to remote repositories, merging branches, force-pushing, rewriting Git history, amending existing commits, creating releases, or modifying remote repository settings. Those require explicit human authorization.
+
+### Git Safety Rules
+- Never commit unrelated changes, another developer's unfinished changes, secrets, private data, `.venv/`, `node_modules/`, `.env`, runtime SQLite DBs, generated user datasets, trained models, or build artifacts.
+- Avoid blindly using `git add .`; always inspect staged changes before committing.
+- If unrelated staged or unstaged changes already exist, preserve them untouched and exclude them from your commits.
+- Never amend existing commits, rewrite Git history, run destructive Git commands, or bypass required Git hooks/security checks without authorization.
 - Never silently resolve semantic merge conflicts by guessing; escalate to the human owner.
 
 ## 6. Security Requirements
@@ -93,8 +128,9 @@ Follow these 9 steps on every task:
 A task is **ready for human review** (never self-marked as "reviewed" or "merged") only when:
 
 - All acceptance criteria are met and existing functionality remains intact.
+- Each completed implementation step was validated and committed as one logical Conventional Commit on the assigned development branch.
 - Relevant tests, linting, and build checks have been **executed and passed** (or blockers honestly reported).
-- Security impact and API compatibility have been reviewed; no secrets or runtime artifacts are staged.
+- Security impact and API compatibility have been reviewed; no secrets or runtime artifacts are staged or committed.
 - Documentation is updated where required and the full diff has been reviewed.
 - See `docs/development/definition-of-done.md`.
 
@@ -111,10 +147,16 @@ A task is **ready for human review** (never self-marked as "reviewed" or "merged
 Every completed task report must include:
 
 1. Task completed & summary
-2. Files changed (created, modified, moved, deleted)
-3. Commands executed and actual validation results
-4. Security considerations
-5. Architecture decisions (if any)
-6. Known limitations / remaining work
-7. Potential integration conflicts
-8. Suggested conventional commit message
+2. Per-step commit summary (using actual commit hashes and validation results—never fabricated):
+   - Step number
+   - Completed work
+   - Commit hash
+   - Commit message
+   - Validation results
+   - Remaining issues
+3. Files changed (created, modified, moved, deleted)
+4. Commands executed and actual validation results
+5. Security considerations
+6. Architecture decisions (if any)
+7. Known limitations / remaining work
+8. Potential integration conflicts

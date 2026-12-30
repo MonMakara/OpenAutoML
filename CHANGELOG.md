@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Workflow & Governance
+- **Changed** AI-agent and team workflow policies (`AGENTS.md`, `CONTRIBUTING.md`, `docs/development/team-workflow.md`, `docs/development/definition-of-done.md`) to enforce mandatory step-based Conventional Commits on development branches with automatic local commit authorization and per-step commit reporting.
+
 ### Milestone 1.1 — Foundation Hardening & Collaborative Setup
 - **Added** root `AGENTS.md`, `backend/AGENTS.md`, and `frontend/AGENTS.md` AI-agent governance manuals.
 - **Added** GitHub issue templates (development task, feature request, bug report), pull request template, and GitHub Actions CI workflow (`.github/workflows/ci.yml`).

@@ -13,12 +13,14 @@ A task is **not** done simply because code was generated. OpenAutoML distinguish
 ## Checklist Before Marking "Ready for Review"
 
 - [ ] Every acceptance criterion in the linked GitHub Issue is satisfied.
+- [ ] All changes live on a dedicated development branch (never committed directly to `main`).
+- [ ] Every completed implementation step was validated and committed as one coherent Conventional Commit (no broken intermediate commits, no mega-commit).
 - [ ] Existing functionality remains intact (no regressions).
 - [ ] Relevant unit, integration, and security regression tests pass.
 - [ ] Backend linting/formatting (`ruff check .`, `ruff format --check .`) passes.
 - [ ] Frontend linting and build (`npm run lint`, `npm run build`) pass.
 - [ ] Security impact and untrusted-input handling were reviewed.
-- [ ] No secrets, `.env`, `.venv`, `node_modules`, datasets, models, or SQLite DBs are staged.
+- [ ] No secrets, `.env`, `.venv`, `node_modules`, datasets, models, or SQLite DBs are staged or committed.
 - [ ] Shared interface changes were coordinated and documented.
 - [ ] Relevant docs were updated to match actual behavior.
-- [ ] Known limitations and follow-up work are explicitly disclosed.
+- [ ] Task report includes actual per-step commit hashes, validation results, and known limitations.
