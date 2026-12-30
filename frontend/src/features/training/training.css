@@ -97,3 +97,9 @@
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+
+.train-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0.85rem;
+}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import BarHistogramChart from "../eda/charts/BarHistogramChart.jsx";
+import RegressionDiagnosticsCharts from "./RegressionDiagnosticsCharts.jsx";
 
 const REGRESSION_METRICS = [
   { id: "rmse", label: "RMSE (lower is better)", direction: "minimize" },
@@ -367,7 +368,15 @@ function RegressionResultsPanel({
             />
           )}
 
-          {renderDiagnostics && inspected.diagnostics && renderDiagnostics(inspected)}
+          {inspected.diagnostics &&
+            (renderDiagnostics ? (
+              renderDiagnostics(inspected)
+            ) : (
+              <RegressionDiagnosticsCharts
+                diagnostics={inspected.diagnostics}
+                modelLabel={inspected.label}
+              />
+            ))}
 
           {(inspected.applied_adjustments || []).length > 0 && (
             <div className="eda-note-box">
