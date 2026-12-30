@@ -22,8 +22,8 @@
 | 8 | Leakage-safe optimization & regression tests | Completed | `754a9ae` | `test_ml_optimization_leakage.py` (held-out invariance, overlap guard, group & time isolation) |
 | 9 | Safe estimator early stopping | Completed | `829f86c` | `early_stopping.py` + `factory.py`/`trial_executor.py` hook (inner split only, group/time guard) |
 | 10 | Optional genuine intermediate-metric trial pruning | Completed | `680b474` | `pruning.py` (`FoldStepPruner`, median/percentile, warmup, direction-aware, TS/holdout guard) |
-| 11 | Optimization resource budget manager | Completed | _in this commit_ | `budget.py` (hard/soft caps, work estimation `trials×folds+refs`, failed/pruned accounting) |
-| 12 | Configurable optimization profiles (`fast`/`balanced`/`thorough`/`custom`) | Pending | — | — |
+| 11 | Optimization resource budget manager | Completed | `5176e1e` | `budget.py` (hard/soft caps, work estimation `trials×folds+refs`, failed/pruned accounting) |
+| 12 | Configurable optimization profiles (`fast`/`balanced`/`thorough`/`custom`) | Completed | _in this commit_ | `profiles.py` (task-aware fast/balanced/thorough/custom presets, preserves user CV & overrides) |
 | 13 | Direction-aware trial ranking, best config & parameter importance | Pending | — | — |
 | 14 | Best configuration development-only refit integration | Pending | — | — |
 | 15 | Optimization persistence & Alembic migration `0005` | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 12:** Implement transparent optimization profiles (`backend/app/ml_engine/optimization/profiles.py`: `fast`, `balanced`, `thorough`, `custom`) with explicit non-overriding defaults and unit tests.
+- **Step 13:** Implement direction-aware trial ranking, best-per-model & best-overall selection, default vs. optimized vs. baseline deltas, optimization history/effect/importance chart payloads (`backend/app/ml_engine/optimization/ranking.py`), and the end-to-end optimization runner (`backend/app/ml_engine/optimization/runner.py`).
