@@ -20,6 +20,9 @@ import {
   validateExperiment,
 } from "../../services/experimentsApi.js";
 import { listPreprocessingConfigurations } from "../../services/preprocessingApi.js";
+import CrossValidationStepPanel from "./CrossValidationStepPanel.jsx";
+import MetricsImbalanceStepPanel from "./MetricsImbalanceStepPanel.jsx";
+import ResourcesStepPanel from "./ResourcesStepPanel.jsx";
 import SplitConfigPanel from "./SplitConfigPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
@@ -740,21 +743,36 @@ function ExperimentWizardPage({
               (renderCvStep ? (
                 renderCvStep({ config, updateConfig, catalogs, uiMode })
               ) : (
-                <p className="muted">Configure cross-validation.</p>
+                <CrossValidationStepPanel
+                  config={config}
+                  updateConfig={updateConfig}
+                  catalogs={catalogs}
+                  uiMode={uiMode}
+                />
               ))}
 
             {stepIdx === 7 &&
               (renderMetricsStep ? (
                 renderMetricsStep({ config, updateConfig, catalogs, uiMode, recommendation })
               ) : (
-                <p className="muted">Configure evaluation metrics and class imbalance.</p>
+                <MetricsImbalanceStepPanel
+                  config={config}
+                  updateConfig={updateConfig}
+                  catalogs={catalogs}
+                  uiMode={uiMode}
+                />
               ))}
 
             {stepIdx === 8 &&
               (renderResourcesStep ? (
                 renderResourcesStep({ config, updateConfig, catalogs, uiMode })
               ) : (
-                <p className="muted">Configure local training resource profile.</p>
+                <ResourcesStepPanel
+                  config={config}
+                  updateConfig={updateConfig}
+                  catalogs={catalogs}
+                  uiMode={uiMode}
+                />
               ))}
 
             {stepIdx === 9 &&
