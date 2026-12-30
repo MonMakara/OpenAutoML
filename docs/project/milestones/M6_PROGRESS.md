@@ -33,8 +33,8 @@
 | 18 | Frontend classification model selection UI | Completed | `ce1a827` | `trainingApi.js`, `ModelSelectionPage.jsx`, Vitest/ESLint/build passed |
 | 19 | Frontend training monitoring dashboard | Completed | `0e85bf0` | `TrainingRunMonitorPage.jsx` + polling/cancel tests passed |
 | 20 | Frontend classification results workspace | Completed | `bee641e` | `ClassificationResultsPanel.jsx` (table, charts, fold details, refit) passed |
-| 21 | Frontend training run history | Completed | _in this commit_ | `TrainingHistoryPage.jsx` + split compatibility warning tests passed |
-| 22 | Performance & resource management audit + benchmarks | Pending | — | — |
+| 21 | Frontend training run history | Completed | `3b14955` | `TrainingHistoryPage.jsx` + split compatibility warning tests passed |
+| 22 | Performance & resource management audit + benchmarks | Completed | _in this commit_ | Baseline fast-path optimization + 500/2000-row CPU benchmarks verified |
 | 23 | Security audit & regression tests | Pending | — | — |
 | 24 | ML reliability & leakage prevention audit | Pending | — | — |
 | 25 | Complete backend & frontend quality gates | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 22:** Run performance & resource management audit and real benchmarks on small and moderate synthetic classification datasets (`perf(training): optimize classification resource usage`).
+- **Step 23:** Run classification training security audit & regression tests (`backend/tests/test_ml_training_security.py`) covering static AST audit, allowlist enforcement, path/SQLi sanitization, and artifact tamper rejection.

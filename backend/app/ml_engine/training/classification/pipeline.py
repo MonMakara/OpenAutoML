@@ -273,6 +273,16 @@ class ClassificationTrainingPipeline:
         X_mid = _coerce_bool_to_float(X_mid)
         self.post_user_features_ = [str(c) for c in X_mid.columns]
 
+        # Baseline DummyClassifier ignores feature values; avoid unnecessary OHE/scaling work.
+        if self.model_spec.is_baseline:
+            self.model_adapter_ = None
+            X_mat = np.zeros((len(X_mid), 1), dtype=float)
+            self.output_features_ = ["_baseline_dummy_feature"]
+            self.output_is_sparse_ = False
+            self.training_rows_after_resampling_ = int(X_mat.shape[0])
+            self.estimator.fit(X_mat, y_arr)
+            return self
+
         # 2. Explicit, recorded model-compatibility adapter (strictly fitted on training data).
         adapter, _ = self._build_model_adapter(X_mid, user_already_scaled=user_already_scaled)
         self.model_adapter_ = adapter
@@ -309,6 +319,8 @@ class ClassificationTrainingPipeline:
     def transform_features(self, X: pd.DataFrame) -> Any:
         """Transform validation/test/inference features using training-fitted objects only."""
         X_in = self._select_input_frame(X)
+        if self.model_spec.is_baseline:
+            return np.zeros((len(X_in), 1), dtype=float)
         if self.user_preprocessor_ is not None:
             X_mid = self.user_preprocessor_.transform(X_in)
         else:
