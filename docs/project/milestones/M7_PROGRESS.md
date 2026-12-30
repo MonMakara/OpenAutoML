@@ -32,8 +32,8 @@
 | 18 | Frontend task-aware model selection (classification + regression) | Completed | `dc736e0` | `trainingApi.js`, `ModelSelectionPage.jsx`, `DashboardPage.jsx` (regression models, baselines, target transforms) |
 | 19 | Frontend regression results dashboard | Completed | `4740e90` | `RegressionResultsPanel.jsx` + `TrainingRunMonitorPage.jsx` dispatch (RMSE/MAE/MSE/visible negative R², refit) |
 | 20 | Frontend regression diagnostic visualizations | Completed | `d7800d3` | `RegressionDiagnosticsCharts.jsx` (Actual vs Pred, Residual vs Pred, Histogram, sampling & repeat-CV disclosure) |
-| 21 | Unified classification & regression training history | Completed | _in this commit_ | `TrainingHistoryPage.jsx` (problem type & status filters, mixed-task non-comparability warning) |
-| 22 | Performance & resource management audit + regression benchmarks | Pending | — | — |
+| 21 | Unified classification & regression training history | Completed | `a79719e` | `TrainingHistoryPage.jsx` (problem type & status filters, mixed-task non-comparability warning) |
+| 22 | Performance & resource management audit + regression benchmarks | Completed | _in this commit_ | `test_ml_regression_performance.py` (500-row fast + 2,000-row balanced + bounded 500-pt diagnostics + RF artifact) |
 | 23 | Security audit & regression security tests | Pending | — | — |
 | 24 | ML reliability, leakage & numerical correctness audit | Pending | — | — |
 | 25 | Complete backend & frontend quality gates | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 22:** Add real CPU benchmark & resource-bound verification test `backend/tests/test_ml_regression_performance.py` measuring 500-row linear and 2,000-row nonlinear regression across `fast` and `balanced` profiles plus refit artifact size.
+- **Step 23:** Create `backend/tests/test_ml_regression_security.py` auditing `ml_engine/training/regression/**` AST, invalid parameters/NaN/Inf/overflow rejection, unsafe target transform rejection, cross-task attack rejection, zero path/`storage_key` leakage, and tampered artifact SHA-256 rejection.
