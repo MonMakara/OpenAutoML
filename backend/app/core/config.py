@@ -84,12 +84,23 @@ class Settings:
     log_level: str = "INFO"
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     storage_dir: Path = PROJECT_ROOT / "storage"
+    database_url: str = ""
+    database_echo: bool = False
+    sqlite_busy_timeout_ms: int = 5000
     max_upload_size_mb: int = 50
     max_dataset_rows: int = 200_000
     max_dataset_columns: int = 500
     max_xlsx_uncompressed_mb: int = 250
     max_xlsx_zip_members: int = 500
     max_xlsx_compression_ratio: float = 100.0
+
+    @property
+    def resolved_database_url(self) -> str:
+        """Return configured database URL or default local SQLite path inside storage_dir."""
+        if self.database_url:
+            return self.database_url
+        db_path = (self.storage_dir / "openautoml.db").resolve()
+        return f"sqlite:///{db_path}"
 
     @property
     def datasets_dir(self) -> Path:
@@ -139,12 +150,19 @@ def load_settings() -> Settings:
         else PROJECT_ROOT / "storage"
     )
 
+    database_url = os.getenv("OPENAUTOML_DATABASE_URL", "").strip()
+    database_echo = _parse_bool(os.getenv("OPENAUTOML_DATABASE_ECHO"), default=False)
+    sqlite_busy_timeout_ms = _parse_positive_int("OPENAUTOML_SQLITE_BUSY_TIMEOUT_MS", 5000)
+
     return Settings(
         environment=environment,
         debug=debug,
         log_level=log_level,
         cors_origins=_parse_cors_origins(os.getenv("OPENAUTOML_CORS_ORIGINS")),
         storage_dir=storage_dir,
+        database_url=database_url,
+        database_echo=database_echo,
+        sqlite_busy_timeout_ms=sqlite_busy_timeout_ms,
         max_upload_size_mb=_parse_positive_int("OPENAUTOML_MAX_UPLOAD_SIZE_MB", 50),
         max_dataset_rows=_parse_positive_int("OPENAUTOML_MAX_DATASET_ROWS", 200_000),
         max_dataset_columns=_parse_positive_int("OPENAUTOML_MAX_DATASET_COLUMNS", 500),

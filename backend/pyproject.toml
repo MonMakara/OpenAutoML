@@ -12,3 +12,4 @@ ignore = ["E501"]
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = ["app"]
+known-third-party = ["alembic"]

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.health import router as health_router
 from app.core.config import Settings, ensure_storage_directories, get_settings
+from app.core.database import DatabaseManager
 from app.core.logging import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     active_settings = settings or get_settings()
     configure_logging(active_settings.log_level)
+    db_manager = DatabaseManager.from_settings(active_settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -29,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings.environment,
         )
         yield
+        db_manager.dispose()
 
     application = FastAPI(
         title=active_settings.app_name,
@@ -37,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debug=active_settings.debug,
         lifespan=lifespan,
     )
+    application.state.settings = active_settings
+    application.state.db_manager = db_manager
 
     application.add_middleware(
         CORSMiddleware,
