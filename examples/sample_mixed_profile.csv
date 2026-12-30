@@ -1,0 +1,9 @@
+order_date,category,unit_price,quantity,is_promoted,source_system,notes
+2026-01-05,Electronics,199.99,2,True,demo_v1,Standard order with verified warehouse packaging and prompt carrier handoff.
+2026-01-06,Home,45.50,1,False,demo_v1,Customer requested eco-friendly recyclable shipping material for this delivery.
+2026-01-06,Home,45.50,1,False,demo_v1,Customer requested eco-friendly recyclable shipping material for this delivery.
+2026-01-08,Books,,3,False,demo_v1,Missing unit price on this synthetic record for missing-value profiling demo.
+2026-01-10,Electronics,320.00,1,True,demo_v1,
+2026-01-12,,15.00,5,False,demo_v1,Missing category label included to illustrate categorical missingness tracking.
+2026-01-14,Office,89.25,4,True,demo_v1,Bulk synthetic desk accessory shipment scheduled for weekday afternoon dropoff.
+2026-01-15,Books,22.00,2,False,demo_v1,Short note on a small synthetic paperback bundle order for testing previews.

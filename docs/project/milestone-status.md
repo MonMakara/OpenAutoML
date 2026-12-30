@@ -4,38 +4,33 @@ This document records **only verified implementation state**—never planned fea
 
 ---
 
-## Milestone 1 — Project Foundation (Verified)
+## Milestone 1 & 1.1 — Foundation, Hardening & Governance (Verified on `main`)
 
-- FastAPI application (`GET /`, `GET /api/health`) — **Verified**
-- CSV & XLSX dataset loader + preview helper — **Verified**
-- Basic dataset analyzer (types, missing values, duplicates, descriptive stats) — **Verified**
-- Initial React + Vite frontend scaffold displaying backend health — **Verified** (`vite build` succeeds)
+- FastAPI app factory, health endpoints (`GET /`, `GET /api/health`), environment-driven `Settings`, `.env.example`, structured logging, restrictive CORS, generic HTTP 500 redaction — **Verified**
+- Hardened CSV/XLSX loader & basic analyzer — **Verified**
+- AI governance (`AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`), step-based commit policy, GitHub templates & CI workflow — **Verified**
 
-## Milestone 1.1 — Foundation Hardening & Collaborative Setup (Verified Locally)
+## Milestone 2A (`AML-020`) — Shared Database & Dataset Foundation (Verified on `main`)
 
-- Environment-driven `Settings`, `.env.example`, production debug guard, structured logging, generic 500 handler — **Verified**
-- Hardened CSV/XLSX validation (NUL-byte check, XLSX zip-slip/zip-bomb checks, row/column limits, duplicate/blank column normalization, strict JSON float handling) — **Verified**
-- AI-agent governance (`AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`), step-based commit policy, GitHub templates & CI workflow — **Verified locally**
-- Quality gates: Ruff, ESLint, pytest, Vite build, `pip-audit`, `npm audit` — **Verified locally**
+- SQLAlchemy 2.x `DatabaseManager` (SQLite WAL/FK/busy_timeout), Alembic migration `0001_create_datasets_table`, `Dataset` ORM model, `DatasetRepository`, hardened `LocalStorageService`, shared Pydantic contracts, `DatasetAccessService`, and independent router boundaries — **Verified**
 
-## Milestone 2A (`AML-020`) — Shared Database & Dataset Foundation (Verified Locally)
+## Milestone 2B (`AML-021`) — Dataset Upload & Lifecycle Management (Verified on `main`)
 
-- SQLAlchemy 2.x `DatabaseManager` with SQLite WAL/FK/busy_timeout PRAGMAs, session/transaction scoping, and Alembic migration setup (`backend/alembic/`, `core/database.py`, `core/migrations.py`) — **Verified**
-- `Dataset` metadata ORM model (`models/dataset.py`) with UUID primary keys, UTC timestamps (`UTCDateTime`), constraints, indexes, and Alembic migration `0001_create_datasets_table` — **Verified**
-- `DatasetRepository` protocol & `SQLAlchemyDatasetRepository` (`repositories/dataset_repository.py`) with bounded pagination and service-owned transactions — **Verified**
-- Hardened `StorageService` protocol & `LocalStorageService` (`core/storage.py`) with streaming SHA-256 writes, symlink refusal (`O_NOFOLLOW`), no-overwrite exclusive creation (`O_EXCL`), per-file and total quota enforcement, permission/`ENOSPC` handling, and temporary file cleanup — **Verified**
-- Shared dataset API Pydantic contracts (`schemas/common.py`, `schemas/dataset.py`) and strict JSON preview serialization for dates, decimals, bytes, and custom objects — **Verified**
-- Shared integration boundaries (`services/exceptions.py`, `services/dataset_access.py`, `api/dependencies.py`, `api/router.py`, independent router entry points `api/dataset_management.py` and `api/dataset_inspection.py`) — **Verified**
-- Backend test suite: **65 passing tests** (`pytest -v`), Ruff lint/format clean, `pip check` clean, frontend lint/build clean.
+- Backend endpoints: `POST /api/datasets/upload`, `GET /api/datasets`, `GET /api/datasets/{dataset_id}`, `PATCH /api/datasets/{dataset_id}`, `GET /api/datasets/{dataset_id}/download`, `DELETE /api/datasets/{dataset_id}` — **Verified**
+- Frontend `DatasetUploadCard`, `DatasetListCard`, `DatasetManagementSection`, Vitest + Testing Library setup — **Verified**
+- See [docs/features/dataset-management.md](../features/dataset-management.md).
 
-## Next Tasks (Ready for Parallel Development — Not Yet Implemented)
+## Milestone 2C (`AML-022`) — Dataset Preview & Basic Analysis (Verified Locally on Feature Branch)
 
-- **AML-021:** Dataset Upload & Lifecycle Management (backend routes/service + frontend upload/list UI)
-- **AML-022:** Dataset Preview & Analysis (backend preview/analysis routes/service + frontend inspection UI)
-- See [docs/project/milestone-2-parallel-tasks.md](milestone-2-parallel-tasks.md).
+- Backend endpoints: `GET /api/datasets/{dataset_id}/preview` (bounded pagination, strict JSON) and `GET /api/datasets/{dataset_id}/analysis` (extended semantic type inference, quartiles/std, observational quality indicators, content-keyed in-process LRU cache) — **Verified locally**
+- Frontend workspace (`#/datasets/<dataset_id>`): `DatasetDetailPage`, interactive paginated `DatasetPreviewTable`, `DatasetQualityView`, and `DatasetStatisticsView` — **Verified locally**
+- Bundled synthetic CSV and XLSX example datasets under `examples/` verified by automated tests — **Verified locally**
+- See [docs/features/dataset-preview-analysis.md](../features/dataset-preview-analysis.md).
 
 ## Future Milestones (Not Yet Implemented)
 
 - Remote GitHub push & branch protection rules (requires human action)
-- Preprocessing pipelines, ML training, evaluation, comparison, model download, and predictions (Milestones 3–5)
-- Docker packaging (Milestone 6)
+- Milestone 3 (v0.2): Target column selection, experiment configuration, leak-free Scikit-learn preprocessing pipelines
+- Milestone 4 (v0.3): Multi-model training, evaluation metrics, model comparison
+- Milestone 5 (v0.4): Best model selection, model export, single/batch predictions
+- Milestone 6 (v1.0): Polish, end-to-end tests, Docker Compose packaging
