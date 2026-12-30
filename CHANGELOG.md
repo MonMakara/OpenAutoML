@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Milestone 2A (`AML-020`) — Shared Database & Dataset Foundation
+- **Added** SQLAlchemy 2.x `DatabaseManager` with SQLite WAL/foreign-key/busy-timeout PRAGMAs, session/transaction scoping, and Alembic migration setup (`backend/app/core/database.py`, `backend/app/core/migrations.py`, `backend/alembic/`).
+- **Added** `Dataset` metadata ORM model (`backend/app/models/dataset.py`) with UUID primary keys, `UTCDateTime`, constraints, indexes, and initial migration `0001_create_datasets_table`.
+- **Added** `DatasetRepository` protocol and `SQLAlchemyDatasetRepository` (`backend/app/repositories/dataset_repository.py`) with bounded pagination and service-owned transactions.
+- **Hardened** `LocalStorageService` (`backend/app/core/storage.py`) with `StorageService` protocol, streaming SHA-256 uploads, symlink refusal (`O_NOFOLLOW`), exclusive no-overwrite creation (`O_EXCL`), per-file and total storage quotas, permission/`ENOSPC` handling, and temporary file cleanup.
+- **Added** shared dataset Pydantic v2 contracts (`backend/app/schemas/common.py`, `backend/app/schemas/dataset.py`) and strict JSON preview serialization for dates, decimals, bytes, and custom objects.
+- **Added** shared integration boundaries (`backend/app/services/exceptions.py`, `backend/app/services/dataset_access.py`, `backend/app/api/dependencies.py`, `backend/app/api/router.py`, independent routers `dataset_management.py` and `dataset_inspection.py`) and parallel task specs (`AML-021`, `AML-022`).
+
 ### Workflow & Governance
 - **Changed** AI-agent and team workflow policies (`AGENTS.md`, `CONTRIBUTING.md`, `docs/development/team-workflow.md`, `docs/development/definition-of-done.md`) to enforce mandatory step-based Conventional Commits on development branches with automatic local commit authorization and per-step commit reporting.
 

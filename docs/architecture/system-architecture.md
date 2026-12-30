@@ -1,6 +1,6 @@
 # System Architecture
 
-OpenAutoML uses a **modular monolith** architecture: one backend service and one single-page React frontend with explicit internal module boundaries. This keeps local setup simple for beginners and small teams while preserving clean seams for future scaling.
+OpenAutoML uses a **modular monolith** architecture: one backend service and one single-page React frontend with explicit internal module boundaries. This keeps local setup simple for beginners and small teams while preserving clean seams for future scaling and parallel two-developer workflows.
 
 ---
 
@@ -8,15 +8,22 @@ OpenAutoML uses a **modular monolith** architecture: one backend service and one
 
 ```text
 Browser (React + Vite)
-   │  HTTP/JSON via frontend/src/services/api.js
+   │  Shared HTTP client: frontend/src/services/api.js
+   │  Feature clients:    datasetManagementApi.js (AML-021) | datasetInspectionApi.js (AML-022)
    ▼
 FastAPI API Layer (backend/app/api/)
-   │  Validation via backend/app/schemas/
+   │  router.py mounts independent routers:
+   │    - health.py
+   │    - dataset_management.py (AML-021)
+   │    - dataset_inspection.py (AML-022)
+   │  Shared DI: backend/app/api/dependencies.py
+   │  Contracts: backend/app/schemas/ (common.py, dataset.py)
    ▼
-Application Services (backend/app/services/)  [Planned: Milestone 2+]
-   ├──► Database Layer (SQLAlchemy / SQLite)  [Planned: Milestone 2+]
-   ├──► Storage Gateway (backend/app/core/storage.py)  [Implemented]
-   └──► ML Engine (backend/app/ml_engine/)    [Partially Implemented]
+Application Services (backend/app/services/)
+   │  Shared read/validation boundary: dataset_access.py, exceptions.py
+   ├──► Repositories (backend/app/repositories/) -> SQLAlchemy + Alembic (core/database.py, models/)
+   ├──► Storage Gateway (backend/app/core/storage.py) -> Local filesystem (storage/)
+   └──► ML Engine (backend/app/ml_engine/) -> Web- & DB-agnostic pandas/scikit-learn modules
 ```
 
 ---
@@ -25,38 +32,37 @@ Application Services (backend/app/services/)  [Planned: Milestone 2+]
 
 | Layer / Module | Path | Status | Responsibility |
 | --- | --- | --- | --- |
-| Frontend UI | `frontend/src/` | **Implemented (basic)** | Dashboard + backend health status check. |
-| Frontend API Client | `frontend/src/services/api.js` | **Implemented** | Centralized `fetch`, timeout, abort handling, error parsing. |
-| FastAPI Entry & Middleware | `backend/app/main.py` | **Implemented** | App factory, CORS, lifespan storage init, global 500 handler. |
+| Frontend UI & Client | `frontend/src/` | **Implemented (base)** | Dashboard health view + `apiRequest()` with timeout/abort handling. |
+| FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented** | App factory, CORS, lifespan, `ServiceError` + 500 handlers, request DI, router mounting. |
 | Health API | `backend/app/api/health.py` | **Implemented** | `GET /api/health`. |
-| Configuration | `backend/app/core/config.py` | **Implemented** | Environment-driven immutable `Settings`. |
-| Structured Logging | `backend/app/core/logging.py` | **Implemented** | Consistent log format without user data leakage. |
-| Storage Gateway | `backend/app/core/storage.py` | **Implemented** | Containment-enforced local file storage using UUID keys. |
-| Dataset Loader & Analyzer | `backend/app/ml_engine/` | **Implemented** | Validated CSV/XLSX loading, preview, and EDA stats. |
-| Dataset Schemas | `backend/app/schemas/dataset.py` | **Implemented** | Pydantic v2 contracts for preview & analysis. |
-| SQLite / SQLAlchemy DB | `backend/app/core/database.py`, `models/` | **Planned (M2)** | Persist dataset, experiment, training job, and model metadata. |
-| Dataset Upload & Services | `backend/app/api/datasets.py`, `services/` | **Planned (M2)** | Upload, list, preview, analyze, and delete datasets. |
-| ML Preprocessing & Training | `backend/app/ml_engine/` | **Planned (M3–M4)** | Pipelines, training, evaluation, comparison, export, prediction. |
-| Background Training Jobs | `backend/app/services/` | **Planned (M3–M4)** | Non-blocking training execution with status/cancellation. |
+| Dataset Router Entry Points | `api/dataset_management.py`, `api/dataset_inspection.py` | **Boundary Ready (AML-020)** | Independent routers for AML-021 and AML-022 (no stub endpoints mounted). |
+| Configuration & Logging | `core/config.py`, `core/logging.py` | **Implemented** | Environment-driven immutable `Settings` + structured logging. |
+| Database & Migrations | `core/database.py`, `core/migrations.py`, `alembic/` | **Implemented (AML-020)** | SQLAlchemy 2.x engine/sessions, SQLite WAL/FK PRAGMAs, Alembic migrations. |
+| Dataset ORM & Repository | `models/dataset.py`, `repositories/dataset_repository.py` | **Implemented (AML-020)** | `datasets` metadata table + `DatasetRepository` with bounded pagination. |
+| Storage Gateway | `core/storage.py` | **Implemented (AML-020)** | `StorageService` protocol & `LocalStorageService` (UUID keys, streaming SHA-256, symlink/quota/overwrite guards). |
+| Shared Dataset Contracts & Access | `schemas/common.py`, `schemas/dataset.py`, `services/dataset_access.py`, `services/exceptions.py` | **Implemented (AML-020)** | Shared Pydantic schemas, domain exceptions, and DB+storage+loader access boundary. |
+| Dataset Loader & Analyzer | `backend/app/ml_engine/` | **Implemented** | Hardened CSV/XLSX loading, strict JSON preview, and EDA stats. |
+| Dataset Upload & Lifecycle API/UI | AML-021 | **Planned (Next)** | Upload, list, get, rename, delete, download routes & frontend upload/list UI. |
+| Dataset Preview & Analysis API/UI | AML-022 | **Planned (Next)** | Preview & analysis routes & frontend inspection UI. |
+| ML Preprocessing, Training & Inference | `ml_engine/`, `services/` | **Planned (M3–M5)** | Pipelines, bounded background training, evaluation, comparison, export, prediction. |
+
+---
+
+## Frontend Feature Boundaries (Parallel Milestone 2)
+
+To prevent frontend merge conflicts during Milestone 2:
+- **Shared transport (keep stable):** `frontend/src/services/api.js` (`apiRequest`, `fetchHealth`).
+- **AML-021 feature files:** `frontend/src/services/datasetManagementApi.js` and `frontend/src/features/dataset-management/` (upload form, dataset list, rename/delete/download actions).
+- **AML-022 feature files:** `frontend/src/services/datasetInspectionApi.js` and `frontend/src/features/dataset-inspection/` (preview table, column type badges, missing/duplicate/stats summary views).
+- **Navigation integration:** Keep `frontend/src/App.jsx` minimal; coordinate any shared top-level navigation tabs when integrating AML-021 and AML-022.
 
 ---
 
 ## Non-Negotiable Architectural Rules
 
 1. **API routes stay thin:** `app/api/` validates HTTP input/output and delegates business logic to `app/services/`.
-2. **ML engine is web-agnostic:** `app/ml_engine/` must never import `fastapi` or `starlette`.
-3. **Storage goes through the gateway:** Never construct file paths directly from user-provided filenames; use `LocalStorageService`.
-4. **Database stays isolated:** ORM models and queries will live behind repository/service boundaries, not inside route handlers or `ml_engine`.
-5. **Frontend centralizes network calls:** Components never call raw `fetch()` directly.
-
----
-
-## Incremental Scalability Path (Deferred Until Needed)
-
-| Concern | Current / Near-Term | Future Evolution | Boundary Enabling Migration |
-| --- | --- | --- | --- |
-| Database | SQLite (Milestone 2) | PostgreSQL | SQLAlchemy ORM + Alembic migrations |
-| File Storage | Local disk (`storage/`) | S3 / MinIO object storage | `LocalStorageService` interface (`storage.py`) |
-| Training Execution | In-process worker / threadpool | External worker queue (e.g., Dramatiq/Celery) | Job repository + status/progress API contract |
-| Deployment | Local `uvicorn` + `vite` | Docker Compose (v1.0) | Environment-driven `Settings` (`config.py`) |
-| Access Control | Local single-user | Authenticated multi-user | User ownership columns + auth middleware |
+2. **Database queries stay in repositories:** Never put SQLAlchemy queries inside `app/api/` or `app/ml_engine/`.
+3. **Services own transactions:** Repositories flush; application services commit/rollback.
+4. **ML engine stays independent:** `app/ml_engine/` must never import `fastapi`, `starlette`, or `sqlalchemy`.
+5. **Storage goes through `StorageService`:** Never build paths from user filenames or return absolute OS paths in API responses.
+6. **Frontend centralizes network calls:** Components call backend APIs exclusively through `frontend/src/services/`.

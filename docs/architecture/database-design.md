@@ -1,49 +1,72 @@
 # Database Design
 
-> **Status:** **Planned (Milestone 2+)** — No database tables or migrations are implemented in Milestone 1.1. This document defines the planned boundary so Milestone 2 starts cleanly.
+> **Status:** SQLAlchemy 2.x + Alembic foundation and the `datasets` metadata table are **Implemented (Milestone 2A / AML-020)**. The `experiments` and `trained_models` tables remain **Planned (Milestones 3–4)**.
 
 ---
 
-## Strategy
+## 1. Architecture & Configuration
 
-- **Initial database:** SQLite via SQLAlchemy 2.x (zero external service required for local developers).
-- **Future migration path:** PostgreSQL when multi-user concurrency or cloud deployment requires it. Keep SQLAlchemy models standard SQL-compatible (avoid SQLite-only raw SQL) and introduce Alembic once the initial schema lands.
-- **Separation rule:** Database session management (`backend/app/core/database.py`) and ORM models (`backend/app/models/`) must remain separated from `ml_engine/` and HTTP route handlers.
-
----
-
-## Planned Core Entities
-
-1. **`datasets`** (Milestone 2)
-   - `id` (UUID primary key)
-   - `display_name` (sanitized original filename)
-   - `storage_key` (UUID filename on disk; never user-controlled)
-   - `file_format` (`csv` or `xlsx`)
-   - `file_size_bytes`
-   - `row_count`, `column_count`
-   - `created_at`
-2. **`experiments`** (Milestone 3)
-   - `id` (UUID primary key)
-   - `dataset_id` (FK -> `datasets.id`)
-   - `target_column`, `problem_type` (`classification` | `regression`), `primary_metric`
-   - `config_json` (split ratio, random seed, scaling, selected algorithms)
-   - `status` (`created` | `queued` | `running` | `completed` | `failed` | `cancelled`)
-   - `error_message` (sanitized failure summary)
-   - `created_at`, `started_at`, `completed_at`
-3. **`trained_models`** (Milestone 4)
-   - `id` (UUID primary key)
-   - `experiment_id` (FK -> `experiments.id`)
-   - `algorithm_name`, `is_best_model`
-   - `metrics_json` (held-out evaluation metrics and confusion matrix)
-   - `feature_schema_json` (expected input column names and types)
-   - `artifact_storage_key` (UUID key inside `storage/models/`)
-   - `artifact_sha256` (integrity hash verified before loading)
-   - `created_at`
+- **ORM & Migrations:** SQLAlchemy 2.x (`backend/app/core/database.py`) + Alembic (`backend/alembic/`, `backend/app/core/migrations.py`).
+- **Connection URL:** Configured via `OPENAUTOML_DATABASE_URL` (defaults to local SQLite at `<OPENAUTOML_STORAGE_DIR>/openautoml.db`). Never hardcode credentials.
+- **SQLite Safety & Local Concurrency:** On SQLite connections, `create_db_engine()` automatically enables:
+  - `PRAGMA foreign_keys=ON`
+  - `PRAGMA busy_timeout=<OPENAUTOML_SQLITE_BUSY_TIMEOUT_MS>` (default `5000`)
+  - `PRAGMA journal_mode=WAL` (file-backed SQLite databases)
+- **PostgreSQL Portability:** Standardized constraint naming (`NAMING_CONVENTION`), standard SQL column types (`String`, `BigInteger`, `Integer`, `DateTime(timezone=True)` via `UTCDateTime`), and Alembic `render_as_batch=True` only on SQLite.
+- **Test Isolation:** Tests always run against isolated `sqlite:///:memory:` or `tmp_path` SQLite files—never against the local development database.
+- **Transaction Ownership:**
+  - Repositories (`backend/app/repositories/`) call `session.flush()` to validate constraints and populate defaults, but **never commit**.
+  - Application services own transaction boundaries (`session.commit()` / `session.rollback()` via `DatabaseManager.session_scope()`).
 
 ---
 
-## Data Hygiene Rules
+## 2. Implemented Table: `datasets`
+
+Migration: `backend/alembic/versions/0001_create_datasets_table.py`  
+ORM Model: `backend/app/models/dataset.py` (`Dataset`)
+
+| Column | Type | Nullable | Lifecycle | Constraints / Indexes |
+| --- | --- | --- | --- | --- |
+| `id` | `String(36)` | No | Auto-generated UUID4 (never derived from filename) | Primary key (`pk_datasets`) |
+| `display_name` | `String(120)` | No | Required at creation; user-editable via `PATCH` | — |
+| `original_filename` | `String(255)` | No | Required at creation (sanitized display name only) | — |
+| `storage_key` | `String(64)` | No | Required at creation (random UUID storage key) | Unique (`uq_datasets_storage_key`), indexed (`ix_datasets_storage_key`) |
+| `file_format` | `String(10)` | No | Required at creation | `CHECK (file_format IN ('csv', 'xlsx'))` |
+| `file_size_bytes` | `BigInteger` | No | Required at creation | `CHECK (file_size_bytes > 0)` |
+| `sha256_checksum` | `String(64)` | No | Required at creation (lowercase hex SHA-256) | Indexed (`ix_datasets_sha256_checksum`) |
+| `row_count` | `Integer` | Yes | Populated after dataset validation/parsing | `CHECK (row_count IS NULL OR row_count >= 0)` |
+| `column_count` | `Integer` | Yes | Populated after dataset validation/parsing | `CHECK (column_count IS NULL OR column_count >= 0)` |
+| `status` | `String(20)` | No | Required (default `uploading`) | `CHECK (status IN ('uploading', 'ready', 'failed', 'deleting'))`, indexed (`ix_datasets_status`) |
+| `created_at` | `UTCDateTime` | No | Auto-generated UTC timestamp | Composite index `ix_datasets_created_at_id (created_at, id)` |
+| `updated_at` | `UTCDateTime` | No | Auto-generated / updated UTC timestamp | — |
+
+**Design Rule:** Raw CSV/XLSX dataset contents are **never** stored in the database; binary files live exclusively under `LocalStorageService` referenced by `storage_key`.
+
+---
+
+## 3. Running Migrations
+
+From `backend/` with `backend/.venv` activated:
+
+```bash
+# Apply all pending migrations to the configured database
+alembic upgrade head
+
+# Check current migration revision
+alembic current
+```
+
+---
+
+## 4. Planned Core Entities (Not Yet Implemented)
+
+1. **`experiments`** (Milestone 3): `id`, `dataset_id` (FK -> `datasets.id`), `target_column`, `problem_type`, `primary_metric`, `config_json`, `status`, `error_message`, `created_at`, `started_at`, `completed_at`.
+2. **`trained_models`** (Milestone 4): `id`, `experiment_id` (FK -> `experiments.id`), `algorithm_name`, `is_best_model`, `metrics_json`, `feature_schema_json`, `artifact_storage_key`, `artifact_sha256`, `created_at`.
+
+---
+
+## 5. Data Hygiene & Consistency
 
 - Never commit `.db` or `.sqlite3` files to Git (enforced by `.gitignore`).
-- Deleting a dataset or model record must also remove its corresponding stored file via `LocalStorageService` and handle orphaned files safely.
-- Future multi-user deployments will add an `owner_id` column and enforce row-level ownership checks on every query.
+- **Upload consistency:** Stream upload to `LocalStorageService` -> validate -> insert DB record -> if DB commit fails, delete stored file in cleanup.
+- **Delete consistency:** Transition/delete inside transaction and remove stored file via `LocalStorageService.delete_file()`; never leave active `ready` records pointing at deleted files.

@@ -1,10 +1,18 @@
-# API Design
+# API Design & Shared Contracts
 
-All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation schemas, and standard HTTP status codes.
+All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation schemas (`backend/app/schemas/`), and standard HTTP status codes.
 
 ---
 
-## Currently Implemented Endpoints
+## 1. API Versioning Convention
+
+- Pre-v1.0 endpoints use the `/api/` prefix (consistent with existing `/api/health`).
+- Changes to published response contracts must remain **additive and backward-compatible**.
+- If breaking changes become necessary at or after v1.0, a versioned prefix (`/api/v1/`) will be introduced cleanly alongside documented deprecation timelines.
+
+---
+
+## 2. Currently Implemented Endpoints
 
 | Method | Path | Response | Status |
 | --- | --- | --- | --- |
@@ -13,35 +21,86 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 
 ---
 
-## Planned Endpoints (Not Yet Implemented)
+## 3. Milestone 2 Dataset API Contracts (Schemas Defined in AML-020)
 
-| Milestone | Method | Path | Purpose |
-| --- | --- | --- | --- |
-| M2 (v0.1) | `POST` | `/api/datasets/upload` | Validate and store an uploaded CSV/XLSX dataset |
-| M2 (v0.1) | `GET` | `/api/datasets` | List uploaded datasets |
-| M2 (v0.1) | `GET` | `/api/datasets/{id}` | Retrieve dataset metadata |
-| M2 (v0.1) | `GET` | `/api/datasets/{id}/preview` | Return top N rows (`DatasetPreview`) |
-| M2 (v0.1) | `GET` | `/api/datasets/{id}/analysis` | Return summary statistics (`DatasetAnalysis`) |
-| M2 (v0.1) | `DELETE` | `/api/datasets/{id}` | Delete dataset metadata and stored file |
-| M3–M4 | `POST` | `/api/experiments` | Create experiment config (target, problem type, metric, preprocessing) |
-| M4 | `POST` | `/api/experiments/{id}/train` | Start bounded training job |
-| M4 | `GET` | `/api/experiments/{id}/status` | Poll training job status, progress, and failure info |
-| M4 | `POST` | `/api/experiments/{id}/cancel` | Request cancellation of an active training job |
-| M4 | `GET` | `/api/experiments/{id}/results` | Compare evaluated candidate models |
-| M5 | `GET` | `/api/models/{id}/download` | Download serialized pipeline artifact |
-| M5 | `POST` | `/api/models/{id}/predict` | Run single or batch inference with schema validation |
+> **Status:** Shared Pydantic schemas, error codes, and router files are **defined and tested in AML-020**. Endpoint implementations are intentionally deferred to **AML-021** and **AML-022** (no fake/stub endpoints are mounted).
+
+### 3.1 Dataset Management Endpoints (Owner: AML-021 — `backend/app/api/dataset_management.py`)
+
+| Method | Path | Request | Success Response | Error Statuses |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/datasets/upload` | `multipart/form-data`: `file` (`.csv` or `.xlsx`), optional `display_name` | `201 Created` — `DatasetUploadResponse` | `400`, `413`, `415`, `422`, `500` |
+| `GET` | `/api/datasets` | Query: `limit` (`1..100`, default `20`), `offset` (`>= 0`, default `0`), optional `status` | `200 OK` — `DatasetListResponse` (`items`, `pagination`) | `422`, `500` |
+| `GET` | `/api/datasets/{dataset_id}` | Path: UUID `dataset_id` | `200 OK` — `DatasetMetadataResponse` | `404`, `422`, `500` |
+| `PATCH` | `/api/datasets/{dataset_id}` | Path: UUID `dataset_id`; Body: `DatasetUpdateRequest` (`display_name`) | `200 OK` — `DatasetMetadataResponse` | `404`, `422`, `500` |
+| `DELETE` | `/api/datasets/{dataset_id}` | Path: UUID `dataset_id` | `200 OK` — `DatasetDeleteResponse` | `404`, `409`, `422`, `500` |
+| `GET` | `/api/datasets/{dataset_id}/download` | Path: UUID `dataset_id` | `200 OK` — streaming file (`text/csv` or `.xlsx` MIME) with `Content-Disposition: attachment; filename="<sanitized_original_filename>"` and `X-Content-Type-Options: nosniff` | `404`, `409`, `422`, `500` |
+
+### 3.2 Dataset Inspection Endpoints (Owner: AML-022 — `backend/app/api/dataset_inspection.py`)
+
+| Method | Path | Request | Success Response | Error Statuses |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/datasets/{dataset_id}/preview` | Path: UUID `dataset_id`; Query: `rows` (`1..100`, default `10`), `offset` (`>= 0`, default `0`) | `200 OK` — `DatasetPreviewResponse` | `404`, `409`, `422`, `500` |
+| `GET` | `/api/datasets/{dataset_id}/analysis` | Path: UUID `dataset_id` | `200 OK` — `DatasetAnalysisResponse` | `404`, `409`, `422`, `500` |
 
 ---
 
-## Conventions & Compatibility Rules
+## 4. Contract Details & Invariants
 
-- **Error format:** Errors return JSON `{"detail": "<human-readable message>"}`. Unhandled exceptions return HTTP `500` with `{"detail": "Internal server error."}` (no stack trace leakage).
-- **Status codes:**
-  - `200 OK` / `201 Created` / `202 Accepted` (async jobs)
-  - `400 Bad Request` (malformed input or domain validation error)
-  - `404 Not Found` (missing resource ID)
-  - `413 Payload Too Large` (exceeding upload size limit)
-  - `415 Unsupported Media Type` (disallowed file extension)
-  - `422 Unprocessable Entity` (Pydantic schema or dataset structure error)
-- **Strict JSON:** Numeric responses must never emit `NaN`, `Infinity`, or `-Infinity`.
-- **Backward compatibility:** Shared schemas in `backend/app/schemas/` are contracts. Any breaking field rename or removal requires coordination between developers and a documented update here.
+### 4.1 Dataset Status Values (`DatasetStatus`)
+- `uploading`: Record created while upload/validation is in progress.
+- `ready`: File validated, stored safely, row/column counts recorded; eligible for preview, analysis, and download.
+- `failed`: Validation or processing failed; not eligible for preview/analysis/download (`409 Conflict`).
+- `deleting`: Deletion in progress; not eligible for preview/analysis/download (`409 Conflict`).
+
+### 4.2 Public Metadata Safety
+`DatasetMetadataResponse` exposes: `id`, `display_name`, `original_filename`, `file_format`, `file_size_bytes`, `sha256_checksum`, `row_count`, `column_count`, `status`, `created_at`, `updated_at`.  
+It **never** exposes `storage_key` or absolute OS paths.
+
+### 4.3 Pagination Structure (`PaginationMeta`)
+```json
+{
+  "items": [],
+  "pagination": {
+    "total": 42,
+    "limit": 20,
+    "offset": 0,
+    "has_more": true
+  }
+}
+```
+Ordering is deterministic: `created_at DESC, id DESC`.
+
+### 4.4 Consistent Error Envelope (`ErrorResponse`)
+```json
+{
+  "detail": "Dataset not found.",
+  "code": "DATASET_NOT_FOUND"
+}
+```
+Standard machine-readable error codes (`backend/app/services/exceptions.py`):
+- `422` `INVALID_DATASET_ID` — `dataset_id` is not a valid UUID.
+- `404` `DATASET_NOT_FOUND` — Valid UUID, but no matching dataset record exists.
+- `409` `DATASET_NOT_READY` — Dataset exists but `status != "ready"`.
+- `415` `UNSUPPORTED_DATASET_FORMAT` — File extension/format is not `.csv` or `.xlsx`.
+- `413` `DATASET_TOO_LARGE` — File exceeds `max_upload_size_bytes` or storage quota.
+- `422` `DATASET_VALIDATION_ERROR` — Empty, malformed, unsafe XLSX archive, or exceeds row/column limits.
+- `500` `DATASET_STORAGE_MISSING` — Ready DB record is missing its backing file (OS path redacted).
+- `500` (unhandled) — `{"detail": "Internal server error."}` (stack trace logged server-side only).
+
+### 4.5 Preview & Analysis Strict JSON Serialization Rules
+All responses must be strict RFC 8259 JSON (`allow_nan=False`):
+- Missing values (`NaN`, `NaT`, `pd.NA`, `None`) -> `null`
+- Non-finite numerical values (`+Infinity`, `-Infinity`) -> `null` (and excluded from numerical `min`/`max`/`mean`/`median`)
+- Temporal values (`datetime`, `date`, `time`, `pd.Timestamp`) -> ISO-8601 strings
+- `Decimal` -> `float` if finite, else `null`
+- `bytes` -> UTF-8 string with replacement characters (`errors="replace"`)
+- Any other unsupported object -> `str(value)` fallback
+
+---
+
+## 5. Planned Future Endpoints (Milestones 3–5, Not Yet Implemented)
+
+- `POST /api/experiments`
+- `POST /api/experiments/{id}/train`, `GET /api/experiments/{id}/status`, `POST /api/experiments/{id}/cancel`, `GET /api/experiments/{id}/results`
+- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict`
