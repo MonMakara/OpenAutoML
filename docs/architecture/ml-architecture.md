@@ -1,6 +1,6 @@
 # Machine Learning Architecture & Engineering Standards
 
-> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, `backend/app/ml_engine/experiments/`, and the **Classification Training Engine** (`backend/app/ml_engine/training/`) are **Implemented**. Regression training (Milestone 7), hyperparameter tuning, final held-out test evaluation, external model export, and prediction endpoints are **Planned (Milestones 7+)** and must strictly obey the standards below.
+> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, `backend/app/ml_engine/experiments/`, the **Task-Aware Supervised Training Engine (Classification & Regression)** (`backend/app/ml_engine/training/`), and the **Automated Hyperparameter Optimization Engine** (`backend/app/ml_engine/optimization/`) are **Implemented**. Comprehensive held-out final test evaluation, explainability, external model export, and prediction endpoints are **Planned (Milestones 9+)** and must strictly obey the standards below.
 
 ---
 
@@ -43,3 +43,12 @@
   - Fits preprocessing (`RegressionTrainingPipeline`) and optional numerical target transformations (`none`, `log`, `log1p`, `standard_scale`, `yeo_johnson`, `box_cox` via `TransformedTargetRegressor`) strictly on training folds only; automatically inverse-transforms predictions back to original units before computing metrics or residuals.
   - Computes 10 regression metrics (`mae`, `mse`, `rmse`, `r2`, `explained_variance`, `median_ae`, `mape`, `smape`, `msle`, `rmsle`), preserves negative $R^2$ visibly, returns explicit `None` + reasons for undefined domain metrics (`mape` at 0, `msle`/`rmsle` on negative values), and generates bounded validation residual diagnostics (`<= 500` scatter points, repeated-CV de-duplicated per unique observation).
   - Never accesses held-out `test_indices` during CV, candidate ranking, residual diagnostics, or final development refit.
+
+---
+
+## Automated Hyperparameter Optimization Standards (Milestone 8 / `AML-080`)
+
+- **Pure Layer Above Shared Training (`backend/app/ml_engine/optimization/`):** Reuses `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `classification/trainer.py`, `regression/trainer.py`, and `comparison.py` without duplicating estimators or preprocessing. Statically AST-audited for zero `eval`/`exec`/`pickle`/`joblib`/`subprocess`/web/DB imports.
+- **Leakage-Safe Search:** Every trial shares the exact locked CV folds (cached once per run in `prepared_folds`); preprocessing, imbalance resampling, and target transforms fit strictly inside each training fold; held-out test rows are never accessed during search, early stopping, pruning, ranking, or refit.
+- **Safe Early Stopping & Genuine Pruning:** Estimator early stopping uses an inner split strictly inside the training fold (auto-disabled for `group`/`chronological` splits and folds `< 40` rows). Intermediate fold pruning (`median`/`percentile`) compares identical fold depths after warmup, respects metric direction, marks pruned trials ineligible for ranking, and auto-disables on non-CV or `time_series_split`.
+- **Selection-Bias Governance & Non-Causal Importance:** All optimization results emit explicit `selection_bias_note` and `significance_note` disclosures; associative parameter importance (Spearman/eta-squared) requires `>= 6` completed trials per model and explicitly warns it is non-causal.

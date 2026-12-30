@@ -1,6 +1,6 @@
 # Threat Model
 
-This threat model identifies the primary security risks for OpenAutoML across its verified local implementation (Milestones 1–7) and future planned milestones.
+This threat model identifies the primary security risks for OpenAutoML across its verified local implementation (Milestones 1–8) and future planned milestones.
 
 ---
 
@@ -25,8 +25,8 @@ This threat model identifies the primary security risks for OpenAutoML across it
 | T-04 | **Unsafe Model Deserialization** (arbitrary code execution via malicious `.joblib`/`.pkl`) | Critical | **Implemented (M6–M7):** No user model upload/import endpoint exists; `TrainingArtifactStore` only loads application-managed artifacts from `storage/models/` after verifying DB ownership and SHA-256 digest before `joblib.load()`. |
 | T-05 | **Sensitive Information Leakage in Errors/Logs** | Medium | **Implemented (M1.1–M7):** Global HTTP 500 handler returns generic message; `RequestValidationError` sanitizes non-finite floats (`NaN`/`Inf`); `OPENAUTOML_DEBUG=true` forbidden in `production`; `storage_key` and OS paths redacted from API responses. |
 | T-06 | **Overly Permissive CORS** | Medium | **Implemented (M1.1):** Explicit allowed origins, methods, and headers; `allow_credentials=False` by default. |
-| T-07 | **Spreadsheet Formula Injection (`=CMD|...`)** on CSV/Excel exports | Medium | **Implemented (M3 EDA exports); Ongoing for future exports:** EDA CSV exports neutralize cells starting with `=`, `+`, `-`, `@`, tab, or CR; original uploaded files are preserved verbatim on raw download with documented spreadsheet risk. |
-| T-08 | **XSS via Untrusted Dataset Values in UI** | Medium | **Implemented (M1.1–M7):** React escapes text by default; `frontend/AGENTS.md` forbids `dangerouslySetInnerHTML`; custom SVG charts render plain text labels. |
-| T-09 | **DoS via Expensive ML Training Jobs or Arbitrary Code Injection** | High | **Implemented (M6–M7):** Allowlist-only estimator factory (`factory.py`), bounded hyperparameter schemas, static AST audit forbidding `eval`/`exec`, isolated subprocess workers (`OMP_NUM_THREADS=1`), bounded concurrency, duration budgets, and cooperative/SIGTERM cancellation. |
+| T-07 | **Spreadsheet Formula Injection (`=CMD|...`)** on CSV/Excel exports | Medium | **Implemented (M3 EDA & M8 Optimization exports):** EDA and Hyperparameter Optimization CSV exports neutralize cells starting with `=`, `+`, `-`, `@`, tab, or CR and set `X-Content-Type-Options: nosniff`; original uploaded files are preserved verbatim on raw download with documented spreadsheet risk. |
+| T-08 | **XSS via Untrusted Dataset Values in UI** | Medium | **Implemented (M1.1–M8):** React escapes text by default; `frontend/AGENTS.md` forbids `dangerouslySetInnerHTML`; custom SVG charts render plain text labels. |
+| T-09 | **DoS via Expensive ML Training/Optimization Jobs or Arbitrary Code Injection** | High | **Implemented (M6–M8):** Allowlist-only estimator factory (`factory.py`) and search space registry (`search_spaces.py`), pre-flight grid explosion guard (`max_grid_combinations <= 500`), hard trial/duration/worker caps, static AST audit forbidding `eval`/`exec`, isolated subprocess workers (`OMP_NUM_THREADS=1`), bounded concurrency, and cooperative/SIGTERM cancellation. |
 | T-10 | **Broken Access Control / IDOR in Multi-User Deployment** | Critical (multi-user) | **Not Yet Implemented (Post-v1.0):** Clearly documented as trusted local single-user only; authentication, authorization, and per-user ownership checks are required before public hosting. |
 | T-11 | **Vulnerable Dependencies** | Medium | **Implemented (CI):** `pip-audit` and `npm audit --audit-level=high` configured in `.github/workflows/ci.yml`. |

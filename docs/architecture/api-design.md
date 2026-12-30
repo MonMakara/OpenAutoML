@@ -154,11 +154,10 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 7+, Not Yet Implemented)
+## 5. Planned Future Endpoints (Milestones 9+, Not Yet Implemented)
 
-- Regression training catalog & execution endpoints (Milestone 7)
 - Held-out final test evaluation & explainability endpoints (Milestone 9)
-- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict`
+- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 10)
 
 ---
 
@@ -177,5 +176,26 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 | `GET` | `/api/training/runs/{run_id}/candidates` | List candidate executions for a run |
 | `GET` | `/api/training/runs/{run_id}/candidates/{candidate_id}` | Retrieve per-fold metrics, effective hyperparameters, adjustments, and diagnostics |
 | `POST` | `/api/training/runs/{run_id}/refit` | Refit selected candidate on permitted development partitions only and save SHA-256-verified internal artifact (`201`) |
+
+---
+
+## Hyperparameter Optimization API (Milestone 8 — `AML-080`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/ml/optimization/methods` | Authoritative search methods (`grid_search`, `random_search`, optional `optuna_tpe`), Optuna availability, task profiles & hard system limits |
+| `GET` | `/api/ml/models/{model_id}/search-space` | Authoritative validated hyperparameter search space, distributions, conditional rules & default grid combination count |
+| `POST` | `/api/optimization/runs` | Validate and submit a non-blocking classification or regression optimization run (`201`) |
+| `GET` | `/api/optimization/runs` | List optimization runs with bounded pagination and filters (`experiment_id`, `dataset_id`, `problem_type`, `status`, `method`) |
+| `GET` | `/api/optimization/runs/{run_id}` | Retrieve full optimization run metadata, config, work estimate, ranking summary & artifacts |
+| `GET` | `/api/optimization/runs/{run_id}/status` | Poll genuine live execution progress (stage, model, trial, fold, completed/failed/pruned, remaining budget, best score, elapsed time) |
+| `GET` | `/api/optimization/runs/{run_id}/trials` | Paginated list of trials for a run with optional `model_id` and `status` filters |
+| `GET` | `/api/optimization/runs/{run_id}/trials/{trial_id}` | Inspect one trial's effective hyperparameters, adjustments, early stopping info, pruning reason & fold metrics |
+| `GET` | `/api/optimization/runs/{run_id}/results` | Retrieve direction-aware trial ranking, default vs. optimized vs. baseline deltas, optimization history, duration summary, non-causal importance & artifacts |
+| `POST` | `/api/optimization/runs/{run_id}/cancel` | Safely request cooperative/signal-escalated cancellation |
+| `POST` | `/api/optimization/runs/{run_id}/resume` | Continue remaining trials of an `interrupted` or `cancelled` run while preserving completed trials |
+| `POST` | `/api/optimization/runs/{run_id}/refit` | Refit an eligible trial strictly on permitted development data and save SHA-256-verified internal artifact (`201`) |
+| `GET` | `/api/optimization/runs/{run_id}/export` | Download portable JSON summary or formula-injection-neutralized CSV trial report (`?format=json\|csv`) |
+| `POST` | `/api/optimization/configs/validate-import` | Validate an imported portable JSON optimization configuration strictly without code execution |
 
 All validation error responses (`422`) sanitize non-finite floats (`NaN`/`Inf`) into valid RFC 8259 JSON before serialization.

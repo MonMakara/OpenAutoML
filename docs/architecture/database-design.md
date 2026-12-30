@@ -124,3 +124,16 @@ alembic current
 - `training_runs`: Persists both classification and regression runs via task-agnostic `problem_type`, `primary_metric`, `profile`, `status`, `run_config_json`, `snapshot_json`, and `comparison_json`. Supports indexed filtering by `experiment_id`, `dataset_id`, `problem_type`, and `status`.
 - `training_candidates`: Persists per-candidate execution metadata, ranking (`rank`, `eligible_for_ranking`), fold results (`fold_results_json`), and `metrics_json` (which stores classification `label_mapping` or regression `target_metadata`, `target_transform_method`, and bounded `diagnostics` payloads without requiring a breaking schema migration).
 - `training_artifacts`: Persists metadata and SHA-256 checksums for refitted classification and regression pipeline artifacts stored inside `LocalStorageService("models")` (internal `storage_key` is never exposed in API responses).
+
+---
+
+## 2.8 Implemented Tables: `optimization_runs`, `optimization_trials`, `optimization_artifacts` (Migration `0005` — Milestone 8)
+
+Migration: `backend/alembic/versions/0005_create_optimization_tables.py` (revises `0004_create_training_tables`)  
+ORM Models: `backend/app/models/optimization.py` (`OptimizationRun`, `OptimizationTrial`, `OptimizationArtifact`)
+
+- **`optimization_runs`:** Persists run metadata, `method` (`grid_search`/`random_search`/`optuna_tpe`), `profile`, `problem_type`, `primary_metric`, `direction`, `status` (`pending`/`queued`/`running`/`cancelling`/`completed`/`partially_completed`/`failed`/`cancelled`/`interrupted`), trial progress counters (`max_trials`, `completed_trials`, `failed_trials`, `pruned_trials`), `best_trial_id`, `best_score`, continuation tracking (`resumed_count`, `resume_note`), `run_config_json`, `snapshot_json`, `work_estimate_json`, and `ranking_summary_json`.
+- **`optimization_trials`:** Persists per-trial `trial_number`, `model_id`, `is_baseline`, `is_default_reference`, `status` (`completed`/`pruned`/`failed`/`cancelled`), `primary_metric_value`, `primary_metric_std`, `rank`, `eligible_for_ranking`, `hyperparameters_json`, `effective_hyperparameters_json`, `early_stopping_json`, `pruning_reason`, `metrics_json`, and `fold_results_json`. Individual trials never persist `.joblib` binaries.
+- **`optimization_artifacts`:** Persists development-only refit artifact metadata and SHA-256 checksums (`storage_key` stored internally in `LocalStorageService("models")`, never exposed via API).
+
+**Single-DB State Policy (ADR-010):** OpenAutoML's SQLite database is the sole authoritative state store for all optimization runs, including optional Optuna TPE studies (which execute in-memory inside the worker without creating secondary SQLite databases).

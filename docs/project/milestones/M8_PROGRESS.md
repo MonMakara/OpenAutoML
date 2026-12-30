@@ -38,9 +38,9 @@
 | 24 | Performance & scalability review + real CPU benchmarks | Completed | `0f022cd` | Per-run immutable `prepared_folds` cache in `trial_executor.py` + real `[M8 BENCH]` timings in `test_ml_optimization_performance.py` |
 | 25 | Security audit & hardening regression tests | Completed | `acbeafa` | `test_ml_optimization_security.py` (AST audit, untrusted inputs, cross-task, traversal/SQLi, CSV neutralization, zero path leak, SHA-256 tamper rejection) |
 | 26 | ML reliability & validation boundary audit | Completed | `c495556` | `test_ml_optimization_reliability_audit.py` (immutability, reproducibility, leakage invariance, dev-only refit, direction, early stopping, pruning, exclusion) |
-| 27 | Complete backend & frontend quality gates | Completed | _in this commit_ | Full suite passed: 316 backend tests, 54 frontend tests (28 files), Ruff, ESLint, Vite build, `pip check`, zero new deps |
-| 28 | End-to-end verification (classification, regression, restart, resume) | Completed | _in this commit_ | `test_ml_optimization_e2e.py` verified Cls Random Search + Reg Grid Search + `log1p` + Standard Training compat + restart + resume |
-| 29 | Documentation & Milestone 8 final report | Pending | — | — |
+| 27 | Complete backend & frontend quality gates | Completed | `7d5c64b` | Full suite passed: 316 backend tests, 54 frontend tests (28 files), Ruff, ESLint, Vite build, `pip check`, zero new deps |
+| 28 | End-to-end verification (classification, regression, restart, resume) | Completed | `7d5c64b` | `test_ml_optimization_e2e.py` verified Cls Random Search + Reg Grid Search + `log1p` + Standard Training compat + restart + resume |
+| 29 | Documentation & Milestone 8 final report | Completed | _in this commit_ | `docs/features/hyperparameter-optimization.md` + updated README, CHANGELOG, architecture, security, testing, roadmap & status |
 
 ---
 
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 29:** Write `docs/features/hyperparameter-optimization.md` and update `README.md`, `CHANGELOG.md`, architecture/security/testing/project docs, and `M8_PROGRESS.md`, then deliver the 33-section Milestone 8 Final Report.
+- **Ready for Human Review:** All 29 Milestone 8 (`AML-080`) steps are implemented, validated, and committed locally on `feature/aml-080-hyperparameter-optimization`. Awaiting developer authorization to merge into `main` and push to `origin/main`.

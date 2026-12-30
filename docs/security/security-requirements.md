@@ -89,3 +89,12 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Strict allowlist-only estimator instantiation (`factory.py`) and cross-task / parameter-range / target-transform validation (`configuration.py`).
 - [x] Non-finite JSON inputs (`NaN`, `Infinity`, `1e500`) sanitized in FastAPI's `RequestValidationError` handler to return RFC 8259-compliant HTTP 422 without HTTP 500 crashes or tracebacks.
 - [x] Internal refitted pipeline artifacts (`TrainingArtifactStore`) verified by SHA-256 BEFORE any `joblib.load()`, with `storage_key` and filesystem paths excluded from API responses; no arbitrary model upload/import endpoint exists.
+
+## Implemented in Milestone 8 (`AML-080` — Automated Hyperparameter Optimization)
+
+- [x] Pure `ml_engine/optimization/**` statically AST-audited for zero `eval`, `exec`, `compile`, `__import__`, `pickle`, `joblib`, `subprocess`, `fastapi`, `starlette`, `sqlalchemy`, `requests`, `urllib`, `socket`, or `http` imports/calls.
+- [x] Strict Pydantic v2 optimization schemas (`extra="forbid"`) enforcing hard resource caps (`max_trials <= 500`, `max_trials_per_model <= 200`, `max_grid_combinations <= 500`, `max_duration_seconds <= 7200`, `max_models <= 10`, `max_cpu_workers <= 8`) and pre-flight grid-explosion guards.
+- [x] Search space overrides validated strictly against registry allowlists, parameter bounds, valid distributions, finite floats, and task-family compatibility; cross-task and path-traversal/SQLi identifiers rejected cleanly with 404/422.
+- [x] Portable JSON configuration import (`POST /api/optimization/configs/validate-import`) parses declarative JSON strictly with zero code execution.
+- [x] Exported CSV optimization reports neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) and set `X-Content-Type-Options: nosniff`; JSON exports and all API responses omit `storage_key` and OS filesystem paths.
+- [x] Single-DB state policy (ADR-010): optional Optuna TPE studies execute strictly in-memory inside the isolated subprocess worker; individual trials never persist `.joblib` binaries, and development-only refit artifacts undergo SHA-256 verification before any `joblib.load()`.
