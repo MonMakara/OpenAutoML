@@ -3,6 +3,7 @@
 from app.models.dataset import Dataset, DatasetFormat, DatasetStatus, UTCDateTime, utc_now
 from app.models.experiment import DatasetSplit, Experiment, ExperimentSnapshot
 from app.models.preprocessing import PreprocessingConfiguration
+from app.models.training import TrainingArtifact, TrainingCandidate, TrainingRun
 
 __all__ = [
     "Dataset",
@@ -12,6 +13,9 @@ __all__ = [
     "Experiment",
     "ExperimentSnapshot",
     "PreprocessingConfiguration",
+    "TrainingArtifact",
+    "TrainingCandidate",
+    "TrainingRun",
     "UTCDateTime",
     "utc_now",
 ]
