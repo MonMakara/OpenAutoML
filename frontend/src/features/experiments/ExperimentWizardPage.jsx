@@ -20,6 +20,7 @@ import {
   validateExperiment,
 } from "../../services/experimentsApi.js";
 import { listPreprocessingConfigurations } from "../../services/preprocessingApi.js";
+import SplitConfigPanel from "./SplitConfigPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../preprocessing/preprocessing.css";
@@ -723,7 +724,16 @@ function ExperimentWizardPage({
                   onGenerateSplit: handleGenerateSplit,
                 })
               ) : (
-                <p className="muted">Configure splitting parameters.</p>
+                <SplitConfigPanel
+                  config={config}
+                  updateConfig={updateConfig}
+                  columns={columns}
+                  catalogs={catalogs}
+                  uiMode={uiMode}
+                  splitManifest={splitManifest}
+                  busyAction={busyAction}
+                  onGenerateSplit={handleGenerateSplit}
+                />
               ))}
 
             {stepIdx === 6 &&
