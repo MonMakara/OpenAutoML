@@ -97,10 +97,48 @@ def prepare_optimization_context(
             else []
         )
 
+    prepared_folds: list[dict[str, Any]] = []
+    for fold in folds:
+        tr_ids = list(fold.train_row_ids)
+        va_ids = list(fold.val_row_ids)
+        X_tr_fold = df.iloc[tr_ids][selected_features]
+        X_va_fold = df.iloc[va_ids][selected_features]
+        if is_reg:
+            y_tr_vals = validate_and_extract_regression_target(
+                df.iloc[tr_ids][experiment_config.target_column],
+                target_column=experiment_config.target_column,
+                require_non_constant=True,
+            ).values
+            y_va_vals = validate_and_extract_regression_target(
+                df.iloc[va_ids][experiment_config.target_column],
+                target_column=experiment_config.target_column,
+                require_non_constant=False,
+                min_observations=1,
+            ).values
+        else:
+            if label_manager is None:
+                raise TrainingCompatibilityError(
+                    "Classification context requires a fitted TargetLabelManager."
+                )
+            y_tr_vals = label_manager.transform(df.iloc[tr_ids][experiment_config.target_column])
+            y_va_vals = label_manager.transform(df.iloc[va_ids][experiment_config.target_column])
+        prepared_folds.append(
+            {
+                "fold_index": fold.fold_index,
+                "train_count": len(tr_ids),
+                "val_count": len(va_ids),
+                "X_train": X_tr_fold,
+                "y_train": y_tr_vals,
+                "X_val": X_va_fold,
+                "y_val": y_va_vals,
+            }
+        )
+
     return {
         "is_regression": is_reg,
         "use_cv": use_cv,
         "folds": folds,
+        "prepared_folds": prepared_folds,
         "selected_features": selected_features,
         "has_categoricals": has_categorical_input_features(df, selected_features),
         "preprocessing_config": eff_prep,
@@ -155,37 +193,55 @@ def _evaluate_cv_trial(
     es_summary: dict[str, Any] | None = None
     stopping_iters: list[int] = []
 
-    for fold in folds:
+    prepared_folds: list[dict[str, Any]] = context.get("prepared_folds") or []
+    for idx, fold in enumerate(folds):
         if cancel_check is not None and cancel_check():
             cancelled = True
             break
 
-        tr_ids = list(fold.train_row_ids)
-        va_ids = list(fold.val_row_ids)
-        X_tr = df.iloc[tr_ids][selected_features]
-        X_va = df.iloc[va_ids][selected_features]
+        if idx < len(prepared_folds):
+            cached = prepared_folds[idx]
+            X_tr = cached["X_train"]
+            X_va = cached["X_val"]
+            y_tr_cached = cached["y_train"]
+            y_va_cached = cached["y_val"]
+            tr_count = cached["train_count"]
+            va_count = cached["val_count"]
+        else:
+            tr_ids = list(fold.train_row_ids)
+            va_ids = list(fold.val_row_ids)
+            X_tr = df.iloc[tr_ids][selected_features]
+            X_va = df.iloc[va_ids][selected_features]
+            y_tr_cached = None
+            y_va_cached = None
+            tr_count = len(tr_ids)
+            va_count = len(va_ids)
 
         es_plan = resolve_early_stopping_plan(
             candidate.model_id,
             es_cfg,
             experiment_config=experiment_config,
-            train_fold_row_count=len(tr_ids),
+            train_fold_row_count=tr_count,
         )
         es_overrides = es_plan.estimator_overrides if es_plan.active else None
 
         try:
             if is_reg:
-                y_tr_info = validate_and_extract_regression_target(
-                    df.iloc[tr_ids][experiment_config.target_column],
-                    target_column=experiment_config.target_column,
-                    require_non_constant=True,
-                )
-                y_va_info = validate_and_extract_regression_target(
-                    df.iloc[va_ids][experiment_config.target_column],
-                    target_column=experiment_config.target_column,
-                    require_non_constant=False,
-                    min_observations=1,
-                )
+                if y_tr_cached is not None and y_va_cached is not None:
+                    y_tr_arr = y_tr_cached.copy()
+                    y_va_arr = y_va_cached.copy()
+                else:
+                    y_tr_arr = validate_and_extract_regression_target(
+                        df.iloc[list(fold.train_row_ids)][experiment_config.target_column],
+                        target_column=experiment_config.target_column,
+                        require_non_constant=True,
+                    ).values
+                    y_va_arr = validate_and_extract_regression_target(
+                        df.iloc[list(fold.val_row_ids)][experiment_config.target_column],
+                        target_column=experiment_config.target_column,
+                        require_non_constant=False,
+                        min_observations=1,
+                    ).values
                 (
                     metrics_payload,
                     fitted_pipe,
@@ -197,9 +253,9 @@ def _evaluate_cv_trial(
                     _y_pred,
                 ) = fit_and_evaluate_regression_partition(
                     X_tr,
-                    y_tr_info.values,
+                    y_tr_arr,
                     X_va,
-                    y_va_info.values,
+                    y_va_arr,
                     candidate=candidate,
                     experiment_config=experiment_config,
                     selected_features=selected_features,
@@ -217,8 +273,16 @@ def _evaluate_cv_trial(
                     raise TrainingCompatibilityError(
                         "Classification trial requires a fitted TargetLabelManager."
                     )
-                y_tr = label_mgr.transform(df.iloc[tr_ids][experiment_config.target_column])
-                y_va = label_mgr.transform(df.iloc[va_ids][experiment_config.target_column])
+                if y_tr_cached is not None and y_va_cached is not None:
+                    y_tr = y_tr_cached.copy()
+                    y_va = y_va_cached.copy()
+                else:
+                    y_tr = label_mgr.transform(
+                        df.iloc[list(fold.train_row_ids)][experiment_config.target_column]
+                    )
+                    y_va = label_mgr.transform(
+                        df.iloc[list(fold.val_row_ids)][experiment_config.target_column]
+                    )
                 (
                     metrics_payload,
                     fitted_pipe,
@@ -266,8 +330,8 @@ def _evaluate_cv_trial(
                 {
                     "fold_index": fold.fold_index,
                     "status": "completed",
-                    "train_rows": len(tr_ids),
-                    "val_rows": len(va_ids),
+                    "train_rows": tr_count,
+                    "val_rows": va_count,
                     "fit_duration_seconds": fit_sec,
                     "validation_duration_seconds": val_sec,
                     "metrics": metrics_payload,
@@ -301,8 +365,8 @@ def _evaluate_cv_trial(
                 {
                     "fold_index": fold.fold_index,
                     "status": "failed",
-                    "train_rows": len(tr_ids),
-                    "val_rows": len(va_ids),
+                    "train_rows": tr_count,
+                    "val_rows": va_count,
                     "fit_duration_seconds": 0.0,
                     "validation_duration_seconds": 0.0,
                     "metrics": None,
