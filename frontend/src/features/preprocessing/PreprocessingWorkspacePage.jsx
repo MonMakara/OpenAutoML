@@ -15,6 +15,7 @@ import "../dataset-management/datasetManagement.css";
 import "../dataset-inspection/datasetInspection.css";
 import "../eda/eda.css";
 import "./preprocessing.css";
+import VisualPipelinePanel from "./VisualPipelinePanel.jsx";
 
 const DEFAULT_PREP_API = {
   fetchPreprocessingOptions,
@@ -661,20 +662,14 @@ function PreprocessingWorkspacePage({
                 onMoveStep: handleMoveStep,
               })
             ) : (
-              <section className="card">
-                <h2>Configured Steps ({config.steps.length})</h2>
-                {config.steps.length === 0 ? (
-                  <p className="muted">No steps added yet.</p>
-                ) : (
-                  <ul>
-                    {config.steps.map((s) => (
-                      <li key={s.id}>
-                        {s.name || s.operation} ({s.category})
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+              <VisualPipelinePanel
+                config={config}
+                validationResult={validationResult}
+                stageOrder={options.stage_order}
+                onToggleStep={handleToggleStep}
+                onRemoveStep={handleRemoveStep}
+                onMoveStep={handleMoveStep}
+              />
             ))}
 
           {mode === "comparison" &&
