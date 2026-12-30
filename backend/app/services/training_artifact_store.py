@@ -22,7 +22,7 @@ import sklearn
 
 from app.core.storage import StorageError, StorageService
 from app.ml_engine.training.common import MAX_ARTIFACT_SIZE_BYTES, TRAINING_SCHEMA_VERSION
-from app.ml_engine.training.comparison import RefitResult
+from app.ml_engine.training.comparison import RefitResult, RegressionRefitResult
 from app.ml_engine.training.exceptions import ArtifactIntegrityError
 
 ARTIFACT_TRUST_BOUNDARY_NOTE = (
@@ -69,7 +69,7 @@ class ClassificationArtifactStore:
 
     def save_refit_artifact(
         self,
-        refit_result: RefitResult,
+        refit_result: RefitResult | RegressionRefitResult,
         *,
         training_run_id: str,
         candidate_id: str,
@@ -78,10 +78,12 @@ class ClassificationArtifactStore:
         dataset_checksum: str,
         split_id: str,
     ) -> StoredClassificationArtifact:
-        """Serialize and atomically store a refitted classification pipeline bundle."""
+        """Serialize and atomically store a refitted supervised pipeline bundle."""
         created_at = datetime.now(UTC).isoformat()
+        is_reg = isinstance(refit_result, RegressionRefitResult)
         metadata: dict[str, Any] = {
             "artifact_schema_version": TRAINING_SCHEMA_VERSION,
+            "task_family": "regression" if is_reg else "classification",
             "training_run_id": training_run_id,
             "candidate_id": candidate_id,
             "experiment_id": experiment_id,
@@ -93,7 +95,6 @@ class ClassificationArtifactStore:
             "label": refit_result.label,
             "input_features": list(refit_result.input_features),
             "output_features": list(refit_result.output_features),
-            "label_mapping": dict(refit_result.label_mapping),
             "effective_hyperparameters": dict(refit_result.effective_hyperparameters),
             "applied_adjustments": list(refit_result.applied_adjustments),
             "refit_partitions_used": list(refit_result.refit_partitions_used),
@@ -105,20 +106,30 @@ class ClassificationArtifactStore:
             "created_at": created_at,
         }
 
-        bundle = {
-            "artifact_schema_version": TRAINING_SCHEMA_VERSION,
-            "metadata": metadata,
-            "pipeline": refit_result.fitted_pipeline,
-            "label_manager": refit_result.label_manager,
-        }
+        if is_reg:
+            metadata["target_metadata"] = dict(refit_result.target_metadata)
+            metadata["target_transform_method"] = refit_result.target_transform_method
+            bundle: dict[str, Any] = {
+                "artifact_schema_version": TRAINING_SCHEMA_VERSION,
+                "task_family": "regression",
+                "metadata": metadata,
+                "pipeline": refit_result.fitted_pipeline,
+            }
+        else:
+            metadata["label_mapping"] = dict(refit_result.label_mapping)
+            bundle = {
+                "artifact_schema_version": TRAINING_SCHEMA_VERSION,
+                "task_family": "classification",
+                "metadata": metadata,
+                "pipeline": refit_result.fitted_pipeline,
+                "label_manager": refit_result.label_manager,
+            }
 
         buf = io.BytesIO()
         try:
             joblib.dump(bundle, buf, compress=3)
         except Exception as exc:
-            raise ArtifactIntegrityError(
-                f"Failed to serialize classification pipeline: {exc}"
-            ) from exc
+            raise ArtifactIntegrityError(f"Failed to serialize pipeline: {exc}") from exc
 
         size_bytes = buf.tell()
         if size_bytes <= 0:
@@ -194,3 +205,8 @@ class ClassificationArtifactStore:
 
     def delete_artifact(self, storage_key: str) -> bool:
         return self._storage.delete_file(self.STORAGE_CATEGORY, storage_key)
+
+
+# Task-neutral aliases for shared classification + regression usage.
+StoredTrainingArtifact = StoredClassificationArtifact
+TrainingArtifactStore = ClassificationArtifactStore

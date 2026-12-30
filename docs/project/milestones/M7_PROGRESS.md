@@ -25,8 +25,8 @@
 | 11 | Shared cross-validation extended for regression | Completed | `2f09ed1` | `cross_validation.py` (KFold, RepeatedKFold, GroupKFold, TimeSeriesSplit, stratified guard) |
 | 12 | Multi-model regression profiles & runner | Completed | `968e367` | `runner.py` (`execute_regression_training_run`, `execute_training_run` dispatcher, profiles) |
 | 13 | Direction-aware candidate ranking & development-only refit | Completed | `edd24ab` | `comparison.py` (`rank_candidates`, `refit_selected_regression_candidate`, zero test leakage) |
-| 14 | Basic validation residual diagnostics & chart payloads | Completed | _in this commit_ | `regression/diagnostics.py` (actual vs pred, residuals, histogram, repeated-CV dedup, sampling) |
-| 15 | Training persistence & artifact integration for regression | Pending | — | — |
+| 14 | Basic validation residual diagnostics & chart payloads | Completed | `aaeb807` | `regression/diagnostics.py` (actual vs pred, residuals, histogram, repeated-CV dedup, sampling) |
+| 15 | Training persistence & artifact integration for regression | Completed | _in this commit_ | `training_repository.py` (filters) + `training_artifact_store.py` (regression bundles + SHA-256) |
 | 16 | Shared background execution integration (mixed cls + reg) | Pending | — | — |
 | 17 | Task-aware training API + `GET /api/ml/regression/models` | Pending | — | — |
 | 18 | Frontend task-aware model selection (classification + regression) | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 15:** Extend `backend/app/repositories/training_repository.py` (problem_type & status filters) and `backend/app/services/training_artifact_store.py` (regression refit artifact persistence & SHA-256 verification).
+- **Step 16:** Update `backend/app/services/training_worker.py` to dispatch both classification and regression runs via `execute_training_run()` and persist diagnostics/target metadata cleanly.

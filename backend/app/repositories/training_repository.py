@@ -116,6 +116,8 @@ class SQLAlchemyTrainingRepository:
         *,
         experiment_id: str | None = None,
         dataset_id: str | None = None,
+        problem_type: str | None = None,
+        status: str | None = None,
         limit: int = DEFAULT_RUN_LIST_LIMIT,
         offset: int = 0,
     ) -> tuple[list[TrainingRun], int]:
@@ -130,6 +132,12 @@ class SQLAlchemyTrainingRepository:
         if dataset_id:
             stmt = stmt.where(TrainingRun.dataset_id == dataset_id)
             cnt_stmt = cnt_stmt.where(TrainingRun.dataset_id == dataset_id)
+        if problem_type:
+            stmt = stmt.where(TrainingRun.problem_type == problem_type)
+            cnt_stmt = cnt_stmt.where(TrainingRun.problem_type == problem_type)
+        if status:
+            stmt = stmt.where(TrainingRun.status == status)
+            cnt_stmt = cnt_stmt.where(TrainingRun.status == status)
 
         total = int(self._session.scalar(cnt_stmt) or 0)
         rows = list(
