@@ -1,0 +1,54 @@
+# Milestone 8 Progress Tracker (`AML-080`)
+
+- **Milestone ID:** M8
+- **Task ID:** AML-080 — Automated Hyperparameter Tuning and Optimization
+- **Current Branch:** `feature/aml-080-hyperparameter-optimization`
+- **Base Commit:** `38dc4c9` (`main`, 278 backend tests + 43 frontend tests verified)
+- **Status Legend:** `Pending` | `In Progress` | `Completed` | `Blocked`
+
+---
+
+## Implementation Steps
+
+| Step | Title | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Architecture audit & optimization foundation (`ADR-010`, `ml_engine/optimization/`) | Completed | _in this commit_ | `optimization/common.py`, `exceptions.py`, `ADR-010`, `test_ml_optimization_architecture.py` |
+| 2 | Validated hyperparameter search space registry | Pending | — | — |
+| 3 | Optimization configuration & portability schemas | Pending | — | — |
+| 4 | Bounded Grid Search strategy | Pending | — | — |
+| 5 | Reproducible Random Search strategy | Pending | — | — |
+| 6 | Optional Optuna Bayesian (TPE) optimization integration | Pending | — | — |
+| 7 | Shared trial execution engine | Pending | — | — |
+| 8 | Leakage-safe optimization & regression tests | Pending | — | — |
+| 9 | Safe estimator early stopping | Pending | — | — |
+| 10 | Optional genuine intermediate-metric trial pruning | Pending | — | — |
+| 11 | Optimization resource budget manager | Pending | — | — |
+| 12 | Configurable optimization profiles (`fast`/`balanced`/`thorough`/`custom`) | Pending | — | — |
+| 13 | Direction-aware trial ranking, best config & parameter importance | Pending | — | — |
+| 14 | Best configuration development-only refit integration | Pending | — | — |
+| 15 | Optimization persistence & Alembic migration `0005` | Pending | — | — |
+| 16 | Background subprocess execution, cancellation & recovery | Pending | — | — |
+| 17 | Hyperparameter Optimization REST API endpoints | Pending | — | — |
+| 18 | Frontend optimization setup workspace (Standard vs Optimization) | Pending | — | — |
+| 19 | Frontend accessible Search Space Editor | Pending | — | — |
+| 20 | Frontend real-time Optimization Monitoring Dashboard | Pending | — | — |
+| 21 | Frontend Optimization Visualization charts (SVG) | Pending | — | — |
+| 22 | Frontend Optimization Results Workspace | Pending | — | — |
+| 23 | Optimization history, JSON/CSV portability & config import | Pending | — | — |
+| 24 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
+| 25 | Security audit & hardening regression tests | Pending | — | — |
+| 26 | ML reliability & validation boundary audit | Pending | — | — |
+| 27 | Complete backend & frontend quality gates | Pending | — | — |
+| 28 | End-to-end verification (classification, regression, restart, resume) | Pending | — | — |
+| 29 | Documentation & Milestone 8 final report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. Note: `optuna` is not installed in the base Python 3.14.4 environment (`backend/.venv`); Optuna is implemented as a strictly optional dependency verified via runtime discovery and protocol tests so all core tuning (`grid_search`, `random_search`) works with zero new mandatory dependencies.
+
+## Important Architecture Decisions
+- **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
+
+## Next Implementation Action
+- **Step 2:** Implement validated hyperparameter search spaces for all 11 core classifiers, 14 core regressors, and availability-gated optional boosters in `backend/app/ml_engine/optimization/search_spaces.py` with conditional compatibility rules and unit tests.

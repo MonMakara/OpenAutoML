@@ -1,0 +1,51 @@
+"""Pure, leakage-safe hyperparameter optimization layer built above `ml_engine.training`."""
+
+from app.ml_engine.optimization.common import (
+    DEFAULT_MAX_GRID_COMBINATIONS,
+    DEFAULT_MAX_OPTIMIZATION_DURATION_SECONDS,
+    DEFAULT_MAX_TRIALS_PER_MODEL,
+    DEFAULT_MAX_TRIALS_TOTAL,
+    HARD_MAX_GRID_COMBINATIONS,
+    HARD_MAX_OPTIMIZATION_DURATION_SECONDS,
+    HARD_MAX_TRIALS_TOTAL,
+    OPTIMIZATION_SCHEMA_VERSION,
+    SELECTION_BIAS_NOTE,
+    TERMINAL_OPTIMIZATION_STATUSES,
+    OptimizationMethod,
+    OptimizationProfile,
+    OptimizationRunStatus,
+    OptimizationStage,
+    PruningStrategy,
+    TrialStatus,
+)
+from app.ml_engine.optimization.exceptions import (
+    BudgetExceededError,
+    OptimizationConfigError,
+    OptimizationError,
+    OptunaUnavailableError,
+    SearchSpaceError,
+)
+
+__all__ = [
+    "BudgetExceededError",
+    "DEFAULT_MAX_GRID_COMBINATIONS",
+    "DEFAULT_MAX_OPTIMIZATION_DURATION_SECONDS",
+    "DEFAULT_MAX_TRIALS_PER_MODEL",
+    "DEFAULT_MAX_TRIALS_TOTAL",
+    "HARD_MAX_GRID_COMBINATIONS",
+    "HARD_MAX_OPTIMIZATION_DURATION_SECONDS",
+    "HARD_MAX_TRIALS_TOTAL",
+    "OPTIMIZATION_SCHEMA_VERSION",
+    "OptimizationConfigError",
+    "OptimizationError",
+    "OptimizationMethod",
+    "OptimizationProfile",
+    "OptimizationRunStatus",
+    "OptimizationStage",
+    "OptunaUnavailableError",
+    "PruningStrategy",
+    "SELECTION_BIAS_NOTE",
+    "SearchSpaceError",
+    "TERMINAL_OPTIMIZATION_STATUSES",
+    "TrialStatus",
+]
