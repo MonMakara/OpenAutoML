@@ -113,8 +113,16 @@ class SplitManifestStore:
                 "Split manifest checksum verification failed; regenerate split before training."
             )
 
-        manifest = json.loads(raw.decode("utf-8"))
-        if manifest.get("dataset_checksum") != expected_dataset_checksum:
+        try:
+            manifest = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ExperimentCompatibilityError(
+                "Persisted split manifest is corrupted and cannot be parsed."
+            ) from exc
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("dataset_checksum") != expected_dataset_checksum
+        ):
             raise ExperimentCompatibilityError(
                 "Split manifest was generated for a different dataset checksum and cannot be reused."
             )
