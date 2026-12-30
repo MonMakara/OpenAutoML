@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Milestone 2 Integration & Quality Audit
+- **Added** `npm test` (Vitest) execution to `.github/workflows/ci.yml` frontend CI job.
+- **Fixed** dataset detail workspace state reset when switching between datasets (`key={selectedDatasetId}` in `frontend/src/App.jsx`) and reset `DatasetListCard` pagination to page 1 after uploading a new dataset.
+- **Updated** `README.md`, `api-design.md`, `system-architecture.md`, `security-requirements.md`, and `milestone-status.md` to reflect verified Milestone 2 completion.
+
+### Milestone 2C (`AML-022`) — Dataset Preview & Basic Analysis
+- **Added** `GET /api/datasets/{dataset_id}/preview` with deterministic bounded pagination (`page`, `page_size`, `column_dtypes`, strict RFC 8259 JSON) and `GET /api/datasets/{dataset_id}/analysis` with a bounded content-keyed in-process LRU cache (`AnalysisCache`).
+- **Extended** `backend/app/ml_engine/dataset_analyzer.py` with semantic column type inference (`numerical`, `categorical`, `boolean`, `datetime`, `text`, `unknown`), duplicate/missing percentages, sample `std` (`ddof=1`), quartiles (`q1`, `q3`), finite/non-finite counts, observational quality indicators, and methodology notes.
+- **Added** frontend inspection workspace (`#/datasets/<dataset_id>`): `DatasetDetailPage`, interactive `DatasetPreviewTable`, `DatasetQualityView`, `DatasetStatisticsView`, and Vitest tests.
+- **Added** synthetic example datasets (`examples/sample_mixed_profile.csv`, `examples/sample_retail_metrics.xlsx`) with automated validation tests.
+
+### Milestone 2B (`AML-021`) — Dataset Upload & Lifecycle Management
+- **Added** secure dataset management service and REST endpoints: `POST /api/datasets/upload`, `GET /api/datasets`, `GET /api/datasets/{dataset_id}`, `PATCH /api/datasets/{dataset_id}`, `GET /api/datasets/{dataset_id}/download`, and `DELETE /api/datasets/{dataset_id}`.
+- **Added** frontend `DatasetUploadCard` (drag-and-drop, measurable XHR progress, retry), `DatasetListCard` (pagination, rename, download, delete confirmation), Vitest + Testing Library setup, and infinite-fetch-loop fix.
+- **Updated** `.gitignore` to exclude SQLite WAL/SHM sidecar files (`*.db-wal`, `*.db-shm`).
+
 ### Milestone 2A (`AML-020`) — Shared Database & Dataset Foundation
 - **Added** SQLAlchemy 2.x `DatabaseManager` with SQLite WAL/foreign-key/busy-timeout PRAGMAs, session/transaction scoping, and Alembic migration setup (`backend/app/core/database.py`, `backend/app/core/migrations.py`, `backend/alembic/`).
 - **Added** `Dataset` metadata ORM model (`backend/app/models/dataset.py`) with UUID primary keys, `UTCDateTime`, constraints, indexes, and initial migration `0001_create_datasets_table`.

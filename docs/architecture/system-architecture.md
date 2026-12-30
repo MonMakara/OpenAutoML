@@ -32,18 +32,17 @@ Application Services (backend/app/services/)
 
 | Layer / Module | Path | Status | Responsibility |
 | --- | --- | --- | --- |
-| Frontend UI & Client | `frontend/src/` | **Implemented (base)** | Dashboard health view + `apiRequest()` with timeout/abort handling. |
+| Frontend UI & Clients | `frontend/src/` | **Implemented (M2)** | Dashboard health, dataset upload/list/rename/download/delete (`features/dataset-management/`), and dataset detail workspace (`#/datasets/<id>` in `features/dataset-inspection/`). |
 | FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented** | App factory, CORS, lifespan, `ServiceError` + 500 handlers, request DI, router mounting. |
 | Health API | `backend/app/api/health.py` | **Implemented** | `GET /api/health`. |
-| Dataset Router Entry Points | `api/dataset_management.py`, `api/dataset_inspection.py` | **Boundary Ready (AML-020)** | Independent routers for AML-021 and AML-022 (no stub endpoints mounted). |
+| Dataset Management API & Service | `api/dataset_management.py`, `services/dataset_management_service.py` | **Implemented (AML-021)** | Upload, list, get, rename, original download, safe delete. |
+| Dataset Inspection API & Service | `api/dataset_inspection.py`, `services/dataset_inspection_service.py` | **Implemented (AML-022)** | Paginated preview, basic profiling, bounded in-process `AnalysisCache`. |
 | Configuration & Logging | `core/config.py`, `core/logging.py` | **Implemented** | Environment-driven immutable `Settings` + structured logging. |
 | Database & Migrations | `core/database.py`, `core/migrations.py`, `alembic/` | **Implemented (AML-020)** | SQLAlchemy 2.x engine/sessions, SQLite WAL/FK PRAGMAs, Alembic migrations. |
 | Dataset ORM & Repository | `models/dataset.py`, `repositories/dataset_repository.py` | **Implemented (AML-020)** | `datasets` metadata table + `DatasetRepository` with bounded pagination. |
 | Storage Gateway | `core/storage.py` | **Implemented (AML-020)** | `StorageService` protocol & `LocalStorageService` (UUID keys, streaming SHA-256, symlink/quota/overwrite guards). |
-| Shared Dataset Contracts & Access | `schemas/common.py`, `schemas/dataset.py`, `services/dataset_access.py`, `services/exceptions.py` | **Implemented (AML-020)** | Shared Pydantic schemas, domain exceptions, and DB+storage+loader access boundary. |
-| Dataset Loader & Analyzer | `backend/app/ml_engine/` | **Implemented** | Hardened CSV/XLSX loading, strict JSON preview, and EDA stats. |
-| Dataset Upload & Lifecycle API/UI | AML-021 | **Planned (Next)** | Upload, list, get, rename, delete, download routes & frontend upload/list UI. |
-| Dataset Preview & Analysis API/UI | AML-022 | **Planned (Next)** | Preview & analysis routes & frontend inspection UI. |
+| Shared Dataset Contracts & Access | `schemas/common.py`, `schemas/dataset.py`, `services/dataset_access.py`, `services/exceptions.py` | **Implemented (AML-020–022)** | Shared Pydantic schemas, domain exceptions, and DB+storage+loader access boundary. |
+| Dataset Loader & Analyzer | `backend/app/ml_engine/` | **Implemented (M1–M2)** | Hardened CSV/XLSX loading, strict JSON preview, semantic type inference, and EDA profiling. |
 | ML Preprocessing, Training & Inference | `ml_engine/`, `services/` | **Planned (M3–M5)** | Pipelines, bounded background training, evaluation, comparison, export, prediction. |
 
 ---

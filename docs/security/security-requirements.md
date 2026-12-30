@@ -22,17 +22,18 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Strict RFC 8259 JSON serialization handling `NaN`, `NaT`, `pd.NA`, `±Infinity`, dates, `Decimal`, bytes, and arbitrary objects.
 - [x] CI workflow with minimal permissions (`contents: read`), Ruff security rules (`S`), `pip-audit`, and `npm audit`.
 
-## Required in Parallel Milestone 2 Tasks (AML-021 & AML-022)
+## Implemented in Milestone 2B & 2C (`AML-021` & `AML-022`)
 
-- [ ] **AML-021 (Upload & Lifecycle):**
-  - Stream `UploadFile` through `LocalStorageService.save_stream()` enforcing byte limits incrementally without buffering unbounded payloads in memory.
-  - Clean up temporary/stored files whenever validation or DB commit fails (`try/except` rollback cleanup).
-  - Set safe download headers on `GET /api/datasets/{dataset_id}/download`: `Content-Disposition: attachment; filename="<sanitized_original_filename>"` and `X-Content-Type-Options: nosniff`.
-  - Ensure `DELETE /api/datasets/{dataset_id}` removes both metadata record and backing file cleanly without leaving active dangling records.
-- [ ] **AML-022 (Preview & Analysis):**
-  - Access files strictly through `DatasetAccessService` (enforcing UUID validation, `status == "ready"`, and safe storage resolution).
-  - Enforce bounded preview window (`1 <= rows <= 100`, `offset >= 0`) to prevent huge JSON payloads.
-  - Render untrusted cell values as plain text in React (never `dangerouslySetInnerHTML`).
+- [x] **AML-021 (Upload & Lifecycle):**
+  - Streams `UploadFile` through `LocalStorageService.save_stream()` enforcing byte limits incrementally without buffering unbounded payloads in memory.
+  - Cleans up stored files whenever validation or DB commit fails (`try/except` rollback cleanup).
+  - Sets safe download headers on `GET /api/datasets/{dataset_id}/download`: `Content-Disposition: attachment; filename="<sanitized_original_filename>"`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`.
+  - Transitions records to `deleting`, deletes stored file via `LocalStorageService.delete_file()`, then deletes DB record without leaving active dangling records.
+- [x] **AML-022 (Preview & Analysis):**
+  - Accesses files strictly through `DatasetAccessService` (enforcing UUID validation, `status == "ready"`, and safe storage resolution).
+  - Enforces bounded preview window (`1 <= page_size <= 100`, `offset >= 0`) to prevent oversized JSON payloads.
+  - Renders untrusted cell values strictly as plain escaped text in React (zero `dangerouslySetInnerHTML`, verified by XSS test).
+  - Verifies live DB/storage state before every in-process `AnalysisCache` lookup.
 
 ## Required in Milestones 3–5 (ML Training, Export & Prediction)
 

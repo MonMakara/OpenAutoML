@@ -18,14 +18,20 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | --- | --- | --- | --- |
 | `GET` | `/` | Welcome payload with links to `/api/health` and `/docs` | **Implemented** |
 | `GET` | `/api/health` | `{"status": "ok", "app": "OpenAutoML", "version": "0.1.0"}` | **Implemented** |
+| `POST` | `/api/datasets/upload` | `201 Created` — `DatasetUploadResponse` | **Implemented (AML-021)** |
+| `GET` | `/api/datasets` | `200 OK` — `DatasetListResponse` | **Implemented (AML-021)** |
+| `GET` | `/api/datasets/{dataset_id}` | `200 OK` — `DatasetMetadataResponse` | **Implemented (AML-021)** |
+| `PATCH` | `/api/datasets/{dataset_id}` | `200 OK` — `DatasetMetadataResponse` | **Implemented (AML-021)** |
+| `DELETE` | `/api/datasets/{dataset_id}` | `200 OK` — `DatasetDeleteResponse` | **Implemented (AML-021)** |
+| `GET` | `/api/datasets/{dataset_id}/download` | `200 OK` — streaming original file with attachment headers | **Implemented (AML-021)** |
+| `GET` | `/api/datasets/{dataset_id}/preview` | `200 OK` — `DatasetPreviewResponse` | **Implemented (AML-022)** |
+| `GET` | `/api/datasets/{dataset_id}/analysis` | `200 OK` — `DatasetAnalysisResponse` | **Implemented (AML-022)** |
 
 ---
 
-## 3. Milestone 2 Dataset API Contracts (Schemas Defined in AML-020)
+## 3. Milestone 2 Dataset API Contracts (Implemented & Verified)
 
-> **Status:** Shared Pydantic schemas, error codes, and router files are **defined and tested in AML-020**. Endpoint implementations are intentionally deferred to **AML-021** and **AML-022** (no fake/stub endpoints are mounted).
-
-### 3.1 Dataset Management Endpoints (Owner: AML-021 — `backend/app/api/dataset_management.py`)
+### 3.1 Dataset Management Endpoints (`backend/app/api/dataset_management.py`)
 
 | Method | Path | Request | Success Response | Error Statuses |
 | --- | --- | --- | --- | --- |
@@ -36,11 +42,11 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `DELETE` | `/api/datasets/{dataset_id}` | Path: UUID `dataset_id` | `200 OK` — `DatasetDeleteResponse` | `404`, `409`, `422`, `500` |
 | `GET` | `/api/datasets/{dataset_id}/download` | Path: UUID `dataset_id` | `200 OK` — streaming file (`text/csv` or `.xlsx` MIME) with `Content-Disposition: attachment; filename="<sanitized_original_filename>"` and `X-Content-Type-Options: nosniff` | `404`, `409`, `422`, `500` |
 
-### 3.2 Dataset Inspection Endpoints (Owner: AML-022 — `backend/app/api/dataset_inspection.py`)
+### 3.2 Dataset Inspection Endpoints (`backend/app/api/dataset_inspection.py`)
 
 | Method | Path | Request | Success Response | Error Statuses |
 | --- | --- | --- | --- | --- |
-| `GET` | `/api/datasets/{dataset_id}/preview` | Path: UUID `dataset_id`; Query: `rows` (`1..100`, default `10`), `offset` (`>= 0`, default `0`) | `200 OK` — `DatasetPreviewResponse` | `404`, `409`, `422`, `500` |
+| `GET` | `/api/datasets/{dataset_id}/preview` | Path: UUID `dataset_id`; Query: `page` (`>= 1`), `page_size` (`1..100`, default `10`) or legacy `rows` (`1..100`) & `offset` (`>= 0`) | `200 OK` — `DatasetPreviewResponse` | `404`, `409`, `422`, `500` |
 | `GET` | `/api/datasets/{dataset_id}/analysis` | Path: UUID `dataset_id` | `200 OK` — `DatasetAnalysisResponse` | `404`, `409`, `422`, `500` |
 
 ---

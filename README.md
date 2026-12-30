@@ -2,92 +2,35 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 1.1 — Hardened Foundation & Collaborative Setup):**  
-> The repository currently provides a hardened modular foundation: FastAPI backend with environment-driven configuration, structured logging, safe local storage gateway, hardened CSV/XLSX dataset loader and analyzer, React + Vite frontend with health check, AI-agent governance (`AGENTS.md`), GitHub collaboration templates, automated quality/security gates (Ruff, ESLint, pytest, CI), and architecture/security documentation.  
-> Dataset upload endpoints, SQLite persistence, model training, evaluation, and predictions begin in Milestone 2. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
+> **Current Status (Milestone 2 Complete — Version 0.1 Dataset Management, Preview & Profiling):**  
+> OpenAutoML now supports end-to-end CSV/XLSX dataset upload, persistent SQLite metadata storage (SQLAlchemy + Alembic), bounded dataset listing, renaming, original file download, safe deletion, paginated dataset preview, and basic exploratory profiling (semantic column type inference, missingness, duplicate rows, numerical summary statistics, and observational data quality views).  
+> Target selection, preprocessing pipelines, model training, evaluation, export, and predictions begin in Milestone 3. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
-> **Deployment Notice:** OpenAutoML is currently for **local, single-user development only**. Do not expose it to the public internet without authentication, authorization, and TLS. See [SECURITY.md](SECURITY.md).
+> **Deployment Trust Model:** OpenAutoML currently supports **trusted local, single-user operation only**. Authentication, authorization, rate limiting, and multi-tenant isolation are **not yet implemented**. Do not expose this application directly to the public internet. See [SECURITY.md](SECURITY.md).
 
 ---
 
 ## Currently Implemented Capabilities
 
-- **Backend foundation (`backend/`):**
-  - FastAPI app factory with environment-driven `Settings` (`backend/app/core/config.py`), `.env.example`, structured logging, safer CORS defaults, and generic HTTP 500 error redaction.
-  - Health endpoints (`GET /`, `GET /api/health`) and automatic Swagger UI (`/docs`).
-  - Containment-enforced `LocalStorageService` (`backend/app/core/storage.py`) using UUID4 storage keys and display filename sanitization.
-  - Hardened CSV/XLSX dataset loader (`backend/app/ml_engine/dataset_loader.py`) with extension/size/row/column limits, CSV NUL-byte sniffing, XLSX zip-slip and zip-bomb checks, duplicate/blank column normalization, and strict JSON preview generation.
-  - Basic dataset analyzer (`backend/app/ml_engine/dataset_analyzer.py`) detecting numerical vs. categorical columns, missing values, duplicates, unique counts, and finite numerical summary statistics.
-- **Frontend foundation (`frontend/`):**
-  - React 19 + Vite scaffold with centralized `apiRequest()` client (`AbortController` timeout/cancellation), accessible `StatusBadge`, and live backend health status dashboard.
-- **Quality, security & collaboration setup:**
-  - Root and scoped AI-agent manuals (`AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`).
-  - GitHub issue templates, PR template, and CI workflow (`.github/workflows/ci.yml`).
-  - Backend linting/formatting (`ruff`), testing (`pytest`), dependency checks (`pip check`, `pip-audit`).
-  - Frontend linting (`eslint`), production build (`vite build`), and audit (`npm audit`).
+- **Backend (`backend/`):**
+  - FastAPI app factory with environment-driven `Settings` (`backend/app/core/config.py`), `.env.example`, structured logging, restrictive CORS defaults, `ServiceError` mapping, and generic HTTP 500 redaction.
+  - SQLite database foundation (`backend/app/core/database.py`, SQLAlchemy 2.x with WAL/FK/busy_timeout PRAGMAs) and Alembic migrations (`backend/alembic/`).
+  - Containment-enforced `LocalStorageService` (`backend/app/core/storage.py`) using UUID4 storage keys, streaming SHA-256 checksums, symlink refusal (`O_NOFOLLOW`), exclusive no-overwrite writes (`O_EXCL`), per-file and total storage quotas, and temporary file cleanup.
+  - Dataset Upload & Lifecycle API (`POST /api/datasets/upload`, `GET /api/datasets`, `GET/PATCH/DELETE /api/datasets/{dataset_id}`, `GET /api/datasets/{dataset_id}/download`).
+  - Dataset Preview & Basic Analysis API (`GET /api/datasets/{dataset_id}/preview`, `GET /api/datasets/{dataset_id}/analysis`) with bounded pagination, strict RFC 8259 JSON serialization, semantic column type inference, quartiles/std statistics, and a bounded content-keyed in-process LRU cache.
+- **Frontend (`frontend/`):**
+  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), and interactive dataset detail workspace (`#/datasets/<dataset_id>`) with `Overview`, `Data Preview`, `Columns`, `Data Quality`, and `Statistics` tabs.
+- **Synthetic Example Datasets (`examples/`):**
+  - Bundled `examples/sample_mixed_profile.csv` and `examples/sample_retail_metrics.xlsx` (zero personal data) covering numerical, categorical, boolean, datetime, text, missing values, duplicates, constant columns, and mixed scalar types.
+- **Quality, Security & Governance:**
+  - `AGENTS.md` hierarchy, GitHub issue/PR templates, GitHub Actions CI (`.github/workflows/ci.yml`), Ruff, pytest, pip-audit, Vitest, ESLint, Vite build, and npm audit.
 
 ---
 
 ## Technology Stack
 
-- **Backend:** Python (3.11–3.14; CI baseline 3.12), FastAPI, Uvicorn, pandas, NumPy, openpyxl, scikit-learn, joblib, SQLAlchemy, SQLite, pytest, Ruff, pip-audit
-- **Frontend:** React, Vite, JavaScript, Modern CSS, ESLint (Node.js 22 LTS recommended)
-
----
-
-## Project Folder Structure
-
-```text
-OpenAutoML/
-├── AGENTS.md                 # Authoritative AI-agent instructions
-├── CONTRIBUTING.md           # Branching, commits, PR & GitHub rules
-├── SECURITY.md               # Security policy and implemented vs. planned controls
-├── CHANGELOG.md              # Milestone change history
-├── CODE_OF_CONDUCT.md
-├── LICENSE                   # MIT License
-├── .env.example              # Safe environment variable placeholders
-├── .github/
-│   ├── ISSUE_TEMPLATE/       # Development task, feature request, bug report
-│   ├── PULL_REQUEST_TEMPLATE.md
-│   └── workflows/ci.yml      # Backend + frontend CI checks
-├── backend/
-│   ├── AGENTS.md             # Backend-scoped AI instructions
-│   ├── app/
-│   │   ├── api/              # Thin FastAPI route handlers
-│   │   ├── core/             # config.py, logging.py, storage.py
-│   │   ├── ml_engine/        # Web-agnostic dataset loader, analyzer, future ML
-│   │   ├── schemas/          # Shared Pydantic v2 contracts
-│   │   ├── services/         # Application services (Milestone 2+)
-│   │   ├── utils/            # Shared helpers
-│   │   └── main.py           # FastAPI app factory & entry point
-│   ├── tests/                # Unit, API, config, storage & security regression tests
-│   ├── pyproject.toml        # Ruff lint & format config
-│   ├── pytest.ini            # Pytest config
-│   ├── requirements.txt      # Runtime dependencies
-│   └── requirements-dev.txt  # Dev/test/lint/audit dependencies
-├── frontend/
-│   ├── AGENTS.md             # Frontend-scoped AI instructions
-│   ├── src/
-│   │   ├── components/       # Reusable UI components
-│   │   ├── pages/            # Page views
-│   │   ├── services/         # Centralized API client (api.js)
-│   │   ├── App.jsx / App.css / index.css / main.jsx
-│   ├── eslint.config.js      # ESLint flat config
-│   ├── package.json
-│   └── vite.config.js        # Vite config with `/api` proxy to port 8000
-├── storage/                  # Local runtime files (contents ignored by Git)
-│   ├── datasets/
-│   ├── models/
-│   ├── reports/
-│   └── temporary/
-├── docs/
-│   ├── architecture/         # System, API, database, and ML standards
-│   ├── development/          # Team workflow, coding, testing, Definition of Done
-│   ├── project/              # Requirements, roadmap, verified milestone status
-│   ├── security/             # Threat model and security requirements
-│   └── decisions/            # Architecture Decision Records (ADRs)
-└── examples/                 # Future example datasets
-```
+- **Backend:** Python (3.11–3.14; CI baseline 3.12), FastAPI, Uvicorn, pandas, NumPy, openpyxl, scikit-learn, joblib, SQLAlchemy 2.x, Alembic, SQLite, pytest, Ruff, pip-audit
+- **Frontend:** React 19, Vite 6, JavaScript, Modern CSS, Vitest, Testing Library, ESLint (Node.js 22 LTS recommended)
 
 ---
 
@@ -98,7 +41,6 @@ OpenAutoML/
 - **Git**
 
 ```bash
-# Ubuntu setup if missing
 sudo apt update && sudo apt install -y python3-venv python3-pip nodejs npm git
 ```
 
@@ -111,22 +53,23 @@ sudo apt update && sudo apt install -y python3-venv python3-pip nodejs npm git
 ```bash
 git clone <repository-url>
 cd OpenAutoML
-
-# Optional: create a local .env override from safe placeholders (never commit .env)
 cp .env.example .env
 ```
 
-### 2. Backend Setup
+### 2. Backend Setup & Database Migration
 
 ```bash
-# Create an isolated virtual environment inside backend/
+# Create and activate an isolated Python virtual environment
 python3 -m venv backend/.venv
-
-# Activate the virtual environment
 source backend/.venv/bin/activate
 
-# Install runtime + dev/lint/test dependencies
+# Install backend runtime, test, lint, and audit dependencies
 pip install -r backend/requirements-dev.txt
+
+# Initialize/migrate the local SQLite database (creates storage/openautoml.db)
+cd backend
+alembic upgrade head
+cd ..
 ```
 
 ### 3. Frontend Setup
@@ -134,6 +77,7 @@ pip install -r backend/requirements-dev.txt
 ```bash
 cd frontend
 npm install
+cd ..
 ```
 
 ---
@@ -150,9 +94,9 @@ cd backend
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-- Root: `http://127.0.0.1:8000/`
-- Health: `http://127.0.0.1:8000/api/health`
-- Swagger UI: `http://127.0.0.1:8000/docs`
+- API root: `http://127.0.0.1:8000/`
+- Health check: `http://127.0.0.1:8000/api/health`
+- Interactive Swagger UI: `http://127.0.0.1:8000/docs`
 
 ### Frontend (React + Vite)
 
@@ -161,7 +105,26 @@ cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.1:8000`.
+Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.1:8000`. You can immediately test by uploading `examples/sample_mixed_profile.csv` or `examples/sample_retail_metrics.xlsx`.
+
+---
+
+## Current API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/` | Welcome payload with health and docs links |
+| `GET` | `/api/health` | Backend health and version |
+| `POST` | `/api/datasets/upload` | Validate, store, and register a CSV or XLSX dataset (`201`) |
+| `GET` | `/api/datasets` | List datasets with bounded pagination (`limit`, `offset`, `status`) |
+| `GET` | `/api/datasets/{dataset_id}` | Retrieve dataset metadata (excludes internal `storage_key`) |
+| `PATCH` | `/api/datasets/{dataset_id}` | Rename dataset `display_name` |
+| `GET` | `/api/datasets/{dataset_id}/download` | Stream original uploaded file with attachment headers |
+| `DELETE` | `/api/datasets/{dataset_id}` | Safely delete dataset file and metadata record |
+| `GET` | `/api/datasets/{dataset_id}/preview` | Return paginated preview rows and column dtypes (`page`, `page_size`) |
+| `GET` | `/api/datasets/{dataset_id}/analysis` | Return basic dataset profile, quality observations, and numerical stats |
+
+Full contract details: [docs/architecture/api-design.md](docs/architecture/api-design.md).
 
 ---
 
@@ -176,22 +139,26 @@ ruff check .
 ruff format --check .
 pytest -v
 pip check
+pip-audit -r requirements.txt
 ```
 
 ### Frontend
 
 ```bash
 cd frontend
+npm test
 npm run lint
 npm run build
+npm audit --audit-level=high
 ```
 
 ---
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: No module named 'app'`**: Make sure you run `uvicorn` and `pytest` from inside the `backend/` directory with `backend/.venv` activated.
-- **Frontend shows "Backend offline"**: Confirm `uvicorn` is running on `127.0.0.1:8000` and check `OPENAUTOML_CORS_ORIGINS` if running Vite on a different port.
+- **`Unable to list datasets` / `no such table: datasets`**: Run `cd backend && .venv/bin/alembic upgrade head` to initialize the local SQLite schema.
+- **`ModuleNotFoundError: No module named 'app'`**: Run `uvicorn`, `alembic`, and `pytest` from inside `backend/` with `backend/.venv` activated.
+- **Frontend shows "Backend offline"**: Confirm `uvicorn` is running on `127.0.0.1:8000` and check `OPENAUTOML_CORS_ORIGINS` if running Vite on another port.
 - **Startup fails with `OPENAUTOML_DEBUG` error**: Debug mode is intentionally blocked when `OPENAUTOML_ENV=production`. Set `OPENAUTOML_DEBUG=false`.
 
 ---
@@ -200,6 +167,7 @@ npm run build
 
 - **AI-Agent Governance:** [AGENTS.md](AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)
 - **Architecture:** [System](docs/architecture/system-architecture.md) · [API](docs/architecture/api-design.md) · [Database](docs/architecture/database-design.md) · [ML Standards](docs/architecture/ml-architecture.md)
+- **Features:** [Dataset Management (AML-021)](docs/features/dataset-management.md) · [Dataset Preview & Analysis (AML-022)](docs/features/dataset-preview-analysis.md)
 - **Development:** [Team Workflow](docs/development/team-workflow.md) · [Coding Standards](docs/development/coding-standards.md) · [Testing Strategy](docs/development/testing-strategy.md) · [Definition of Done](docs/development/definition-of-done.md)
 - **Security:** [Security Policy](SECURITY.md) · [Threat Model](docs/security/threat-model.md) · [Security Requirements](docs/security/security-requirements.md)
 - **Project:** [Requirements](docs/project/requirements.md) · [Roadmap](docs/project/roadmap.md) · [Verified Status](docs/project/milestone-status.md)
@@ -209,4 +177,4 @@ npm run build
 
 ## Contributing & License
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for feature-based workflow, branching, and PR guidelines. Licensed under the [MIT License](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, step-based commits, and PR guidelines. Licensed under the [MIT License](LICENSE).

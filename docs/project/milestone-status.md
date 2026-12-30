@@ -20,11 +20,12 @@ This document records **only verified implementation state**—never planned fea
 - Frontend `DatasetUploadCard`, `DatasetListCard`, `DatasetManagementSection`, Vitest + Testing Library setup — **Verified**
 - See [docs/features/dataset-management.md](../features/dataset-management.md).
 
-## Milestone 2C (`AML-022`) — Dataset Preview & Basic Analysis (Verified Locally on Feature Branch)
+## Milestone 2C (`AML-022`) & Milestone 2 Audit — Verified Locally (Pending Merge to `main`)
 
 - Backend endpoints: `GET /api/datasets/{dataset_id}/preview` (bounded pagination, strict JSON) and `GET /api/datasets/{dataset_id}/analysis` (extended semantic type inference, quartiles/std, observational quality indicators, content-keyed in-process LRU cache) — **Verified locally**
-- Frontend workspace (`#/datasets/<dataset_id>`): `DatasetDetailPage`, interactive paginated `DatasetPreviewTable`, `DatasetQualityView`, and `DatasetStatisticsView` — **Verified locally**
+- Frontend workspace (`#/datasets/<dataset_id>`): `DatasetDetailPage`, interactive paginated `DatasetPreviewTable`, `DatasetQualityView`, and `DatasetStatisticsView`, plus CI Vitest gate and navigation/upload pagination resets — **Verified locally**
 - Bundled synthetic CSV and XLSX example datasets under `examples/` verified by automated tests — **Verified locally**
+- Full Milestone 2 quality audit passed locally: **88 backend tests**, **14 frontend tests**, Ruff, ESLint, Vite build, `pip check`, `pip-audit` (0 vulns), `npm audit` (0 vulns), 18-step E2E workflow, and independent statistics cross-check — **Verified locally** (awaiting human authorization to merge `feature/aml-022-dataset-preview-analysis` into `main`).
 - See [docs/features/dataset-preview-analysis.md](../features/dataset-preview-analysis.md).
 
 ## Future Milestones (Not Yet Implemented)
