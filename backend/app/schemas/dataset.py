@@ -22,30 +22,73 @@ DEFAULT_PREVIEW_ROWS = 10
 MAX_PREVIEW_ROWS = 100
 
 
+DetectedColumnType = Literal[
+    "numerical",
+    "categorical",
+    "boolean",
+    "datetime",
+    "text",
+    "unknown",
+]
+
+
+class DataQualityIndicators(BaseModel):
+    """Non-judgmental observational flags surfacing dataset characteristics to review."""
+
+    columns_with_missing: list[str] = Field(default_factory=list)
+    all_missing_columns: list[str] = Field(default_factory=list)
+    constant_columns: list[str] = Field(default_factory=list)
+    high_cardinality_columns: list[str] = Field(default_factory=list)
+    mixed_type_columns: list[str] = Field(default_factory=list)
+    non_finite_columns: list[str] = Field(default_factory=list)
+
+
 class ColumnSummary(BaseModel):
-    """Basic statistical and type summary for a single dataset column."""
+    """Basic statistical and inferred type summary for a single dataset column."""
 
     name: str
     dtype: str
     inferred_type: Literal["numerical", "categorical"]
+    detected_type: DetectedColumnType = "categorical"
     missing_count: int
+    non_null_count: int = 0
     missing_percentage: float
     unique_count: int
+    unique_percentage: float = 0.0
+    is_constant: bool = False
+    is_all_missing: bool = False
+    is_high_cardinality: bool = False
+    has_mixed_types: bool = False
+    finite_count: int | None = None
+    non_finite_count: int = 0
     min: float | None = None
     max: float | None = None
     mean: float | None = None
     median: float | None = None
+    std: float | None = None
+    q1: float | None = None
+    q3: float | None = None
 
 
 class DatasetAnalysis(BaseModel):
-    """Summary metrics and column-level details for a tabular dataset."""
+    """Summary metrics, inferred column types, quality observations, and stats."""
 
     row_count: int
     column_count: int
+    total_cells: int = 0
     duplicate_row_count: int
+    duplicate_row_percentage: float = 0.0
     total_missing_values: int
+    total_missing_percentage: float = 0.0
     numerical_columns: list[str]
     categorical_columns: list[str]
+    boolean_columns: list[str] = Field(default_factory=list)
+    datetime_columns: list[str] = Field(default_factory=list)
+    text_columns: list[str] = Field(default_factory=list)
+    unknown_columns: list[str] = Field(default_factory=list)
+    column_type_counts: dict[str, int] = Field(default_factory=dict)
+    quality_indicators: DataQualityIndicators = Field(default_factory=DataQualityIndicators)
+    methodology_notes: list[str] = Field(default_factory=list)
     columns: list[ColumnSummary]
 
 

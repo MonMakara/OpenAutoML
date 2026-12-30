@@ -90,3 +90,98 @@ def test_analyze_dataset_raises_on_empty_dataframe():
 
     with pytest.raises(EmptyDatasetError):
         analyze_dataset(empty_df)
+
+
+def test_analyze_dataset_profiles_detailed_types_quartiles_std_and_quality_indicators():
+    df = pd.DataFrame(
+        {
+            "amount": [10.0, 20.0, 30.0, 40.0, float("inf")],
+            "category": ["A", "B", "A", "C", "B"],
+            "is_vip": [True, False, True, False, True],
+            "signup_date": [
+                "2026-01-01",
+                "2026-01-02",
+                "2026-01-03",
+                "2026-01-04",
+                "2026-01-05",
+            ],
+            "review_text": [
+                "This is a detailed customer review sentence explaining product quality.",
+                "Another long narrative text describing shipping experience and support.",
+                "Comprehensive feedback noting durability across multiple weeks of usage.",
+                "Extended commentary mentioning packaging clarity and straightforward setup.",
+                "Detailed paragraph reviewing value for money and overall satisfaction.",
+            ],
+            "constant_col": ["same", "same", "same", "same", "same"],
+            "mixed_col": pd.Series([1, "two", 3.5, "four", 5], dtype=object),
+            "empty_obj": pd.Series([None, None, None, None, None], dtype=object),
+        }
+    )
+    snapshot = df.copy(deep=True)
+
+    result = analyze_dataset(df)
+    validated = DatasetAnalysis(**result)
+
+    # Input DataFrame must never be mutated.
+    pd.testing.assert_frame_equal(df, snapshot)
+    assert json.dumps(result, allow_nan=False)
+
+    assert validated.row_count == 5
+    assert validated.column_count == 8
+    assert validated.total_cells == 40
+    assert validated.duplicate_row_count == 0
+    assert validated.duplicate_row_percentage == 0.0
+    assert validated.boolean_columns == ["is_vip"]
+    assert validated.datetime_columns == ["signup_date"]
+    assert validated.text_columns == ["review_text"]
+    assert "mixed_col" in validated.unknown_columns
+    assert "empty_obj" in validated.unknown_columns
+
+    by_name = {col.name: col for col in validated.columns}
+
+    amount = by_name["amount"]
+    assert amount.detected_type == "numerical"
+    assert amount.finite_count == 4
+    assert amount.non_finite_count == 1
+    assert amount.min == 10.0
+    assert amount.max == 40.0
+    assert amount.mean == 25.0
+    assert amount.median == 25.0
+    assert amount.q1 == 17.5
+    assert amount.q3 == 32.5
+    assert amount.std == pytest.approx(12.9099, rel=1e-4)
+
+    assert by_name["constant_col"].is_constant is True
+    assert by_name["empty_obj"].is_all_missing is True
+    assert by_name["mixed_col"].has_mixed_types is True
+
+    indicators = validated.quality_indicators
+    assert "constant_col" in indicators.constant_columns
+    assert "empty_obj" in indicators.all_missing_columns
+    assert "mixed_col" in indicators.mixed_type_columns
+    assert "amount" in indicators.non_finite_columns
+    assert len(validated.methodology_notes) >= 3
+
+
+def test_analyze_dataset_handles_single_row_high_cardinality_and_unhashable_objects():
+    single_row = pd.DataFrame({"x": [42.0], "label": ["only"]})
+    single_result = DatasetAnalysis(**analyze_dataset(single_row))
+    x_col = next(c for c in single_result.columns if c.name == "x")
+    assert x_col.mean == 42.0
+    assert x_col.std is None  # ddof=1 requires >= 2 finite values
+
+    # High-cardinality categorical column + unhashable dict values
+    rows = 25
+    hc_df = pd.DataFrame(
+        {
+            "order_code": [f"ORD-{i:04d}" for i in range(rows)],
+            "nested": pd.Series([{"k": i % 3} for i in range(rows)], dtype=object),
+        }
+    )
+    hc_result = DatasetAnalysis(**analyze_dataset(hc_df))
+    assert json.dumps(hc_result.model_dump(mode="json"), allow_nan=False)
+    by_name = {c.name: c for c in hc_result.columns}
+    assert by_name["order_code"].is_high_cardinality is True
+    assert "order_code" in hc_result.quality_indicators.high_cardinality_columns
+    assert by_name["nested"].detected_type == "unknown"
+    assert by_name["nested"].unique_count == 3
