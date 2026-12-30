@@ -28,8 +28,8 @@
 | 13 | Candidate comparison & final refit | Completed | `92927d5` | `comparison.py` (direction-aware ranking + dev-only refit) passed |
 | 14 | Training run persistence (SQLAlchemy + Alembic `0004`) | Completed | `a307f53` | `models/training.py`, migration `0004`, `training_repository.py` passed |
 | 15 | Bounded background execution & cancellation/recovery | Completed | `6f2c632` | `training_worker.py`, `training_executor.py`, subprocess + recovery tests passed |
-| 16 | Trusted internal classification artifact management | Completed | _in this commit_ | `training_artifact_store.py` (SHA-256 verify, tamper block, reload) passed |
-| 17 | Classification training REST API (10 endpoints) | Pending | — | — |
+| 16 | Trusted internal classification artifact management | Completed | `ab930b6` | `training_artifact_store.py` (SHA-256 verify, tamper block, reload) passed |
+| 17 | Classification training REST API (10 endpoints) | Completed | _in this commit_ | `schemas/training.py`, `training_service.py`, `api/training.py` + API tests passed |
 | 18 | Frontend classification model selection UI | Pending | — | — |
 | 19 | Frontend training monitoring dashboard | Pending | — | — |
 | 20 | Frontend classification results workspace | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 17:** Implement Classification Training REST API (`backend/app/schemas/training.py`, `backend/app/services/training_service.py`, `backend/app/api/training.py`, wired into `router.py`) exposing all 10 endpoints with strict validation and integration tests.
+- **Step 18:** Implement Frontend Classification Model Selection UI (`frontend/src/services/trainingApi.js`, `frontend/src/features/training/ClassificationTrainingPage.jsx` + `ModelSelectionPanel.jsx`, routing in `App.jsx` & entry links from Experiments/Dashboard) backed strictly by `/api/ml/classification/models`.
