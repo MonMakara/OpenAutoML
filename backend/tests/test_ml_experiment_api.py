@@ -38,7 +38,7 @@ def _upload_classification_csv(client: TestClient) -> str:
 def test_ml_reference_catalogs_and_full_experiment_api_lifecycle(exp_client: TestClient) -> None:
     # 1. Reference metadata catalogs
     assert len(exp_client.get("/api/ml/problem-types").json()["supported"]) == 3
-    assert len(exp_client.get("/api/ml/metrics?problem_type=regression").json()["metrics"]) == 7
+    assert len(exp_client.get("/api/ml/metrics?problem_type=regression").json()["metrics"]) == 10
     assert len(exp_client.get("/api/ml/splitting-strategies").json()["strategies"]) == 4
     assert len(exp_client.get("/api/ml/cross-validation-strategies").json()["strategies"]) == 7
     assert len(exp_client.get("/api/ml/imbalance-strategies").json()["strategies"]) == 5

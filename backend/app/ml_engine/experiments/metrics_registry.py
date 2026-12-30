@@ -205,6 +205,35 @@ METRICS_REGISTRY: dict[str, MetricSpec] = {
         prediction_type="continuous",
         limitations="Does not penalize a systematic constant prediction offset (unlike R²).",
     ),
+    "smape": MetricSpec(
+        id="smape",
+        display_name="Symmetric MAPE (SMAPE)",
+        description="Symmetric percentage error: 100 * mean(2 * |y - y_hat| / (|y| + |y_hat|)), bounded in [0, 200]%.",
+        supported_problem_types=_REG,
+        direction="minimize",
+        prediction_type="continuous",
+        limitations="Asymmetric penalties between over- and under-predictions near zero.",
+    ),
+    "msle": MetricSpec(
+        id="msle",
+        display_name="Mean Squared Logarithmic Error (MSLE)",
+        description="Mean squared error between ln(1 + y) and ln(1 + y_hat); emphasizes relative ratio errors.",
+        supported_problem_types=_REG,
+        direction="minimize",
+        prediction_type="continuous",
+        target_constraints="Both actual and predicted targets must be non-negative (>= 0).",
+        limitations="Undefined when actual targets or model predictions contain negative values.",
+    ),
+    "rmsle": MetricSpec(
+        id="rmsle",
+        display_name="Root Mean Squared Logarithmic Error (RMSLE)",
+        description="Square root of MSLE; measures relative log-ratio error magnitude.",
+        supported_problem_types=_REG,
+        direction="minimize",
+        prediction_type="continuous",
+        target_constraints="Both actual and predicted targets must be non-negative (>= 0).",
+        limitations="Undefined when actual targets or model predictions contain negative values.",
+    ),
 }
 
 

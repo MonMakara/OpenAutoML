@@ -18,8 +18,8 @@
 | 4 | Shared task-aware model factory (classification + regression) | Completed | `227bf68` | `factory.py` fits all 14 core regressors + 11 core classifiers + cross-task guard |
 | 5 | Numerical target validation | Completed | `3f259e4` | `regression/target.py` (units, range, zero/neg/const/non-finite guards) passed |
 | 6 | Leakage-safe regression pipeline integration | Completed | `2ed3793` | `regression/pipeline.py` (M4 prep, unseen cats, imbalance guard) passed |
-| 7 | Optional numerical target transformations | Completed | _in this commit_ | `regression/target_transforms.py` (6 methods, inverse units, domain guard) passed |
-| 8 | Regression metrics engine (10 metrics + conventions) | Pending | — | — |
+| 7 | Optional numerical target transformations | Completed | `91b4fae` | `regression/target_transforms.py` (6 methods, inverse units, domain guard) passed |
+| 8 | Regression metrics engine (10 metrics + conventions) | Completed | _in this commit_ | `metrics_registry.py` (+smape/msle/rmsle) + `regression/metrics.py` verified |
 | 9 | Regression baseline models (`DummyRegressor`) | Pending | — | — |
 | 10 | Regression training service | Pending | — | — |
 | 11 | Shared cross-validation extended for regression | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 8:** Extend M5 metrics registry (add `smape`, `msle`, `rmsle`) and implement `backend/app/ml_engine/training/regression/metrics.py` with hand-verified numerical tests and explicit unavailable-metric conventions.
+- **Step 9:** Implement regression baseline evaluation (`backend/app/ml_engine/training/regression/baseline.py`) using `DummyRegressor` (`mean`, `median`, `quantile`, `constant`) on identical partitions and regression metrics.

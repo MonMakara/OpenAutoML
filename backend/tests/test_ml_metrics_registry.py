@@ -34,8 +34,11 @@ def test_metrics_registry_contains_all_required_classification_and_regression_me
         "mape",
         "median_ae",
         "explained_variance",
+        "smape",
+        "msle",
+        "rmsle",
     }.issubset(reg_ids)
-    assert len(METRICS_REGISTRY) == 17
+    assert len(METRICS_REGISTRY) == 20
 
 
 def test_metrics_validation_enforces_task_compatibility_and_domain_warnings() -> None:
