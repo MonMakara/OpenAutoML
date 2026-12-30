@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Milestone 7 (`AML-070`) Complete — Ready for Human Review & Merge Authorization.** Do not push, merge, or start Milestone 8 without explicit developer authorization.
+- **Milestone 7 (`AML-070`) Complete & Merged into `main` (`eaf2d97`).** Ready for optional remote push or Milestone 8 planning upon developer authorization.

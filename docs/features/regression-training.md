@@ -1,6 +1,6 @@
 # Feature Guide: Regression Training Engine (`AML-070`)
 
-> **Status:** Implemented & verified locally (Milestone 7 — `AML-070`).  
+> **Status:** Implemented & verified on `main` (Milestone 7 — `AML-070`).  
 > **Scope Boundary:** Extends OpenAutoML's shared supervised learning engine (`backend/app/ml_engine/training/`) to support end-to-end tabular **regression** training alongside Milestone 6 classification—with leakage-safe preprocessing, optional numerical target transformations, 10 regression metrics, `DummyRegressor` baselines, non-stratified cross-validation, basic validation residual diagnostics, development-only refit artifacts, and full regression UIs. Hyperparameter search (GridSearch/Randomized/Bayesian HPO), comprehensive held-out final test evaluation, SHAP explainability, external model import/export, and deployment inference remain intentionally deferred to Milestone 8+.
 
 ---

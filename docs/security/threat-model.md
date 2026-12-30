@@ -1,14 +1,14 @@
-# Initial Threat Model
+# Threat Model
 
-This threat model identifies the primary security risks for OpenAutoML across its current local foundation and planned AutoML milestones.
+This threat model identifies the primary security risks for OpenAutoML across its verified local implementation (Milestones 1–7) and future planned milestones.
 
 ---
 
 ## 1. System Trust Boundaries
 
-1. **Untrusted Input Boundary:** User-uploaded CSV/XLSX files, filenames, HTTP query/body inputs, and future prediction payloads.
+1. **Untrusted Input Boundary:** User-uploaded CSV/XLSX files, filenames, HTTP query/body inputs (including preprocessing configs, experiment configs, training parameters, and future prediction payloads).
 2. **Storage Boundary:** Local filesystem under `storage/` (`datasets`, `models`, `reports`, `temporary`).
-3. **ML Execution Boundary:** Parsing untrusted files with `pandas`/`openpyxl`, training CPU/memory-intensive scikit-learn models, and serializing/deserializing model artifacts.
+3. **ML Execution Boundary:** Parsing untrusted files with `pandas`/`openpyxl`, executing preprocessing and CPU/memory-intensive scikit-learn training jobs inside isolated worker subprocesses, and serializing/deserializing internal model artifacts.
 4. **Deployment Boundary:**
    - **Current:** Local single-user machine (`127.0.0.1`).
    - **Future:** Shared / multi-user deployment (requires authentication, authorization, TLS, rate limiting, tenant isolation).
@@ -19,14 +19,14 @@ This threat model identifies the primary security risks for OpenAutoML across it
 
 | ID | Threat | Risk | Status & Mitigation |
 | --- | --- | --- | --- |
-| T-01 | **Path Traversal via Uploaded Filename** (`../../etc/...`) | High | **Implemented (foundation):** `LocalStorageService` ignores user filenames on disk, uses UUID4 keys, and enforces canonical `is_relative_to()` containment. |
-| T-02 | **XLSX Zip Bomb / Zip Slip** (tiny `.xlsx` expands to GBs or contains `../` archive paths) | High | **Implemented:** `_validate_xlsx_archive()` validates ZIP magic, blocks traversal entries, caps member count, uncompressed bytes, and compression ratio before `openpyxl` opens the file. |
-| T-03 | **Parser Resource Exhaustion** (huge row/column CSVs or disguised binaries) | High | **Implemented (file-level):** `load_dataset()` rejects binary NUL bytes, caps file size, reads at most `max_rows + 1`, and enforces max columns. **Planned (M2):** streaming upload size cap before writing to disk. |
-| T-04 | **Unsafe Model Deserialization** (arbitrary code execution via malicious `.joblib`/`.pkl`) | Critical | **Policy established; Planned (M4–M5):** Never accept user-uploaded pickle/joblib files; only load server-generated artifacts from `storage/models/` verified against DB metadata and SHA-256 hash. |
-| T-05 | **Sensitive Information Leakage in Errors/Logs** | Medium | **Implemented:** Global HTTP 500 handler returns generic message; `OPENAUTOML_DEBUG=true` forbidden in `production`; logging avoids raw row data. |
-| T-06 | **Overly Permissive CORS** | Medium | **Implemented:** Explicit allowed origins, methods, and headers; `allow_credentials=False` by default. |
-| T-07 | **Spreadsheet Formula Injection (`=CMD|...`)** on CSV/Excel exports | Medium | **Planned (M4–M5):** Neutralize cells starting with `=`, `+`, `-`, `@`, tab, or CR when exporting user-facing CSV/XLSX reports. |
-| T-08 | **XSS via Untrusted Dataset Values in UI** | Medium | **Implemented (policy):** React escapes text by default; `frontend/AGENTS.md` forbids `dangerouslySetInnerHTML`. |
-| T-09 | **DoS via Expensive ML Training Jobs** | High | **Planned (M3–M4):** Enforce row/column caps, per-job wall-clock timeouts, bounded concurrency, and cancellation support. |
-| T-10 | **Broken Access Control / IDOR in Multi-User Deployment** | Critical (multi-user) | **Planned (Post-v1.0):** Clearly document local-only scope today; require auth + per-user ownership checks before public hosting. |
+| T-01 | **Path Traversal via Uploaded Filename** (`../../etc/...`) | High | **Implemented (M1.1–M2):** `LocalStorageService` ignores user filenames on disk, uses UUID4 keys, enforces canonical `is_relative_to()` containment, refuses symlinks (`O_NOFOLLOW`), and blocks overwrites (`O_EXCL`). |
+| T-02 | **XLSX Zip Bomb / Zip Slip** (tiny `.xlsx` expands to GBs or contains `../` archive paths) | High | **Implemented (M1.1):** `_validate_xlsx_archive()` validates ZIP magic, blocks traversal entries, caps member count, uncompressed bytes, and compression ratio before `openpyxl` opens the file. |
+| T-03 | **Parser & Upload Resource Exhaustion** (huge uploads, huge CSVs, or disguised binaries) | High | **Implemented (M1.1–M2):** Streaming upload size cap (`LocalStorageService.save_stream`) with total storage quotas and temp cleanup; `load_dataset()` rejects binary NUL bytes, reads at most `max_rows + 1`, and enforces max columns. |
+| T-04 | **Unsafe Model Deserialization** (arbitrary code execution via malicious `.joblib`/`.pkl`) | Critical | **Implemented (M6–M7):** No user model upload/import endpoint exists; `TrainingArtifactStore` only loads application-managed artifacts from `storage/models/` after verifying DB ownership and SHA-256 digest before `joblib.load()`. |
+| T-05 | **Sensitive Information Leakage in Errors/Logs** | Medium | **Implemented (M1.1–M7):** Global HTTP 500 handler returns generic message; `RequestValidationError` sanitizes non-finite floats (`NaN`/`Inf`); `OPENAUTOML_DEBUG=true` forbidden in `production`; `storage_key` and OS paths redacted from API responses. |
+| T-06 | **Overly Permissive CORS** | Medium | **Implemented (M1.1):** Explicit allowed origins, methods, and headers; `allow_credentials=False` by default. |
+| T-07 | **Spreadsheet Formula Injection (`=CMD|...`)** on CSV/Excel exports | Medium | **Implemented (M3 EDA exports); Ongoing for future exports:** EDA CSV exports neutralize cells starting with `=`, `+`, `-`, `@`, tab, or CR; original uploaded files are preserved verbatim on raw download with documented spreadsheet risk. |
+| T-08 | **XSS via Untrusted Dataset Values in UI** | Medium | **Implemented (M1.1–M7):** React escapes text by default; `frontend/AGENTS.md` forbids `dangerouslySetInnerHTML`; custom SVG charts render plain text labels. |
+| T-09 | **DoS via Expensive ML Training Jobs or Arbitrary Code Injection** | High | **Implemented (M6–M7):** Allowlist-only estimator factory (`factory.py`), bounded hyperparameter schemas, static AST audit forbidding `eval`/`exec`, isolated subprocess workers (`OMP_NUM_THREADS=1`), bounded concurrency, duration budgets, and cooperative/SIGTERM cancellation. |
+| T-10 | **Broken Access Control / IDOR in Multi-User Deployment** | Critical (multi-user) | **Not Yet Implemented (Post-v1.0):** Clearly documented as trusted local single-user only; authentication, authorization, and per-user ownership checks are required before public hosting. |
 | T-11 | **Vulnerable Dependencies** | Medium | **Implemented (CI):** `pip-audit` and `npm audit --audit-level=high` configured in `.github/workflows/ci.yml`. |

@@ -1,7 +1,7 @@
 # Feature Guide: Classification Training Engine (`AML-060`)
 
-> **Status:** Implemented & verified locally (Milestone 6 — `AML-060`).  
-> **Scope Boundary:** Supports binary and multiclass tabular classification training with leakage-safe preprocessing, cross-validation, background execution, candidate comparison, and trusted internal refit artifacts. Regression training (Milestone 7), hyperparameter search, comprehensive final held-out test evaluation, and external model export/prediction are intentionally deferred to future milestones.
+> **Status:** Implemented & verified on `main` (Milestone 6 — `AML-060`).  
+> **Scope Boundary:** Supports binary and multiclass tabular classification training with leakage-safe preprocessing, cross-validation, background execution, candidate comparison, and trusted internal refit artifacts. Regression training is implemented in Milestone 7 ([regression-training.md](regression-training.md)); hyperparameter search, comprehensive final held-out test evaluation, and external model export/prediction remain deferred to Milestone 8+.
 
 ---
 
@@ -44,7 +44,7 @@ For every CV fold and holdout validation split:
 
 ---
 
-## 5. Architecture & Future Regression Integration
+## 5. Architecture & Shared Regression Integration
 
-- ADR: [ADR-008](../decisions/ADR-008-classification-training-architecture.md)
-- Milestone 7 (Regression Training) will reuse `ModelRegistry`, `TrainingRunConfig`, `TrainingRun`/`TrainingCandidate`/`TrainingArtifact`, `TrainingJobManager`, and `ClassificationArtifactStore` patterns cleanly by adding a sibling `regression/` package under `backend/app/ml_engine/training/`.
+- ADRs: [ADR-008](../decisions/ADR-008-classification-training-architecture.md) · [ADR-009](../decisions/ADR-009-task-aware-regression-training-architecture.md)
+- Milestone 7 ([regression-training.md](regression-training.md)) reuses `ModelRegistry`, `TrainingRunConfig`, `TrainingRun`/`TrainingCandidate`/`TrainingArtifact`, `TrainingJobManager`, and `TrainingArtifactStore` via the sibling `regression/` package under `backend/app/ml_engine/training/`.

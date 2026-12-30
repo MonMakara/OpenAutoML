@@ -2,7 +2,7 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 7 Verified Locally — Supervised Classification & Regression Training Engine):**  
+> **Current Status (Milestones 1–7 Verified on `main` — Supervised Classification & Regression Training Engine):**  
 > OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a read-only Exploratory Data Analysis (EDA) workspace, a leakage-safe Data Preprocessing & Feature Engineering workspace, ML Experiment Configuration & Reproducible Data Splitting, and a **complete task-aware Supervised Training Engine for Classification and Regression** (11 core + 3 optional classifiers, 14 core + 3 optional regressors, allowlisted hyperparameter validation, leakage-safe per-fold preprocessing, training-only imbalance resampling for classification, optional training-only target transformations for regression, 20 hand-verified metrics, `DummyClassifier` & `DummyRegressor` baselines, non-blocking isolated subprocess execution with cancellation & restart recovery, basic validation residual diagnostics, SQLite run/candidate/artifact persistence, SHA-256-verified internal refit artifacts, and full model selection, live monitoring, validation comparison, diagnostics, and unified history UIs).  
 > Hyperparameter tuning, comprehensive held-out final test evaluation, explainability, and model export/prediction follow in Milestones 8+. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
@@ -55,7 +55,7 @@ sudo apt update && sudo apt install -y python3-venv python3-pip nodejs npm git
 ### 1. Clone and Configure Environment (Optional)
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/MonMakara/OpenAutoML.git
 cd OpenAutoML
 cp .env.example .env
 ```

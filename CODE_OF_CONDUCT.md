@@ -16,4 +16,4 @@ OpenAutoML is dedicated to providing a welcoming, respectful, and harassment-fre
 
 ## Reporting
 
-Report violations privately to the project maintainers. Maintainers may remove inappropriate comments or restrict participation to protect the community.
+Report violations privately to the project maintainers via the repository at <https://github.com/MonMakara/OpenAutoML> (or by opening a private security/maintainer advisory when appropriate). Maintainers may remove inappropriate comments or restrict participation to protect the community.

@@ -44,6 +44,7 @@ pytest -v
 pip check
 
 # Frontend checks (from frontend/)
+npm test -- --run
 npm run lint
 npm run build
 ```
@@ -57,7 +58,7 @@ npm run build
 
 ## Recommended GitHub Repository Settings
 
-When hosted on GitHub, maintainers should enable:
+For the GitHub repository (<https://github.com/MonMakara/OpenAutoML>), maintainers should configure:
 - **Branch protection / Ruleset on `main`:**
   - Require a pull request before merging (at least 1 human approval).
   - Require status checks to pass (`Backend (Lint, Test, Audit)` and `Frontend (Lint, Build, Audit)`).
