@@ -238,3 +238,60 @@ def test_list_datasets_pagination_ordering_and_get_metadata(api_env):
     invalid_resp = client.get("/api/datasets/not-a-uuid")
     assert invalid_resp.status_code == 422
     assert invalid_resp.json()["code"] == "INVALID_DATASET_ID"
+
+
+def test_rename_dataset_preserves_storage_key_and_rejects_unsafe_names(api_env):
+    app, client, _settings = api_env
+
+    upload = client.post(
+        "/api/datasets/upload",
+        files={"file": ("raw_sales.csv", b"a,b\n1,2\n", "text/csv")},
+        data={"display_name": "Initial Name"},
+    )
+    assert upload.status_code == 201
+    dataset_id = upload.json()["id"]
+
+    with app.state.db_manager.session_scope() as session:
+        from app.models.dataset import Dataset
+
+        original_storage_key = session.get(Dataset, dataset_id).storage_key
+
+    renamed = client.patch(
+        f"/api/datasets/{dataset_id}",
+        json={"display_name": "  Q4 Sales Clean  "},
+    )
+    assert renamed.status_code == 200
+    body = renamed.json()
+    assert body["display_name"] == "Q4 Sales Clean"
+    assert body["original_filename"] == "raw_sales.csv"
+    assert body["updated_at"] >= upload.json()["updated_at"]
+    assert "storage_key" not in body
+
+    with app.state.db_manager.session_scope() as session:
+        from app.models.dataset import Dataset
+
+        assert session.get(Dataset, dataset_id).storage_key == original_storage_key
+
+    # Reject path traversal / separators / blank / too long
+    for bad_name in ("   ", "a" * 121, "../escape", "dir/name", "win\\path"):
+        bad_resp = client.patch(
+            f"/api/datasets/{dataset_id}",
+            json={"display_name": bad_name},
+        )
+        assert bad_resp.status_code == 422
+
+    # Missing & invalid ID
+    assert (
+        client.patch(
+            "/api/datasets/00000000-0000-4000-8000-000000000000",
+            json={"display_name": "Valid"},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            "/api/datasets/bad-id",
+            json={"display_name": "Valid"},
+        ).status_code
+        == 422
+    )

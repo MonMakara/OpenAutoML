@@ -34,6 +34,7 @@ from app.repositories.dataset_repository import (
     DatasetCreateParams,
     DatasetPage,
     DatasetRepository,
+    DatasetUpdateParams,
 )
 from app.services.dataset_access import validate_dataset_id
 from app.services.exceptions import (
@@ -237,3 +238,28 @@ class DatasetManagementService:
         if record is None:
             raise DatasetNotFoundError()
         return record
+
+    def rename_dataset(self, dataset_id: str, display_name: str) -> Dataset:
+        """Update only the user-visible display_name while preserving storage_key and original_filename."""
+        normalized_id = validate_dataset_id(dataset_id)
+        validated_name = _validate_display_name(display_name)
+        try:
+            updated = self._repository.update(
+                normalized_id,
+                DatasetUpdateParams(display_name=validated_name),
+            )
+            if updated is None:
+                raise DatasetNotFoundError()
+            self._session.commit()
+            return updated
+        except DatasetNotFoundError:
+            self._session.rollback()
+            raise
+        except DatabaseError as exc:
+            self._session.rollback()
+            logger.exception("Database failure while renaming dataset %s.", normalized_id)
+            raise ServiceError(
+                "Unable to update dataset display name.",
+                code="DATABASE_ERROR",
+                status_code=500,
+            ) from exc

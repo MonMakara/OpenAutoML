@@ -22,6 +22,7 @@ from app.repositories.dataset_repository import (
 from app.schemas import (
     DatasetListResponse,
     DatasetMetadataResponse,
+    DatasetUpdateRequest,
     DatasetUploadResponse,
     ErrorResponse,
     PaginationMeta,
@@ -121,3 +122,22 @@ def get_dataset_metadata(
     """Retrieve metadata for a single dataset by UUID."""
     record = service.get_dataset(dataset_id)
     return DatasetMetadataResponse.model_validate(record)
+
+
+@router.patch(
+    "/{dataset_id}",
+    response_model=DatasetMetadataResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def rename_dataset(
+    dataset_id: str,
+    payload: DatasetUpdateRequest,
+    service: DatasetManagementService = Depends(_get_management_service),  # noqa: B008
+) -> DatasetMetadataResponse:
+    """Update a dataset's display name while preserving original filename and storage key."""
+    updated = service.rename_dataset(dataset_id, payload.display_name)
+    return DatasetMetadataResponse.model_validate(updated)
