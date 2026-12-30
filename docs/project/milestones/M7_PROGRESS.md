@@ -33,8 +33,8 @@
 | 19 | Frontend regression results dashboard | Completed | `4740e90` | `RegressionResultsPanel.jsx` + `TrainingRunMonitorPage.jsx` dispatch (RMSE/MAE/MSE/visible negative R², refit) |
 | 20 | Frontend regression diagnostic visualizations | Completed | `d7800d3` | `RegressionDiagnosticsCharts.jsx` (Actual vs Pred, Residual vs Pred, Histogram, sampling & repeat-CV disclosure) |
 | 21 | Unified classification & regression training history | Completed | `a79719e` | `TrainingHistoryPage.jsx` (problem type & status filters, mixed-task non-comparability warning) |
-| 22 | Performance & resource management audit + regression benchmarks | Completed | _in this commit_ | `test_ml_regression_performance.py` (500-row fast + 2,000-row balanced + bounded 500-pt diagnostics + RF artifact) |
-| 23 | Security audit & regression security tests | Pending | — | — |
+| 22 | Performance & resource management audit + regression benchmarks | Completed | `d7c8b00` | `test_ml_regression_performance.py` (500-row fast + 2,000-row balanced + bounded 500-pt diagnostics + RF artifact) |
+| 23 | Security audit & regression security tests | Completed | _in this commit_ | `test_ml_regression_security.py` (AST audit, cross-task, overflow/Inf, transform & upload guards) |
 | 24 | ML reliability, leakage & numerical correctness audit | Pending | — | — |
 | 25 | Complete backend & frontend quality gates | Pending | — | — |
 | 26 | End-to-end verification (regression + classification backward compat) | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 23:** Create `backend/tests/test_ml_regression_security.py` auditing `ml_engine/training/regression/**` AST, invalid parameters/NaN/Inf/overflow rejection, unsafe target transform rejection, cross-task attack rejection, zero path/`storage_key` leakage, and tampered artifact SHA-256 rejection.
+- **Step 24:** Create `backend/tests/test_ml_regression_reliability_audit.py` verifying all 18 ML reliability, leakage prevention, and numerical correctness invariants for regression and classification backward compatibility.

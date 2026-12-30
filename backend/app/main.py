@@ -2,8 +2,12 @@
 
 from contextlib import asynccontextmanager
 import logging
+import math
+from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -16,6 +20,17 @@ from app.services.exceptions import ServiceError
 from app.services.training_executor import TrainingJobManager
 
 logger = logging.getLogger(__name__)
+
+
+def _sanitize_validation_detail(obj: Any) -> Any:
+    """Replace non-finite floats (NaN/Inf) so HTTP 422 validation responses are valid JSON."""
+    if isinstance(obj, float):
+        return str(obj) if not math.isfinite(obj) else obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_validation_detail(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_validation_detail(v) for v in obj]
+    return obj
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -64,6 +79,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Accept", "Content-Type", "Authorization"],
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        safe_errors = _sanitize_validation_detail(jsonable_encoder(exc.errors()))
+        return JSONResponse(status_code=422, content={"detail": safe_errors})
 
     @application.exception_handler(ServiceError)
     async def service_exception_handler(request: Request, exc: ServiceError) -> JSONResponse:
