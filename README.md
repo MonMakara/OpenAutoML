@@ -2,9 +2,9 @@
 
 OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform for tabular datasets (CSV and Excel). Its goal is to make machine learning accessible to beginners, students, developers, and data analysts without requiring them to write training code manually.
 
-> **Current Status (Milestone 3 Verified Locally — Exploratory Data Analysis & Interactive Visualization):**  
-> OpenAutoML supports end-to-end CSV/XLSX dataset upload, persistent SQLite metadata storage (SQLAlchemy + Alembic), bounded dataset listing, renaming, original file download, safe deletion, paginated dataset preview, basic dataset profiling, and a full **read-only Exploratory Data Analysis (EDA) & Interactive Visualization workspace** (extended descriptive statistics, univariate & bivariate charts, correlation heatmaps, missingness exploration, IQR/Z-score outlier detection, candidate target exploration, deterministic rule-based insights, and downloadable JSON/formula-safe CSV reports).  
-> Data preprocessing pipelines, model training, evaluation, export, and predictions begin in Milestone 4. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
+> **Current Status (Milestone 4 Verified Locally — Data Preprocessing & Feature Engineering):**  
+> OpenAutoML supports CSV/XLSX upload & lifecycle management, paginated preview & profiling, a full read-only Exploratory Data Analysis (EDA) workspace, and a **leakage-safe Data Preprocessing & Feature Engineering workspace** (automatic rule-based recommendations, manual visual pipeline builder, missing/duplicate/outlier handling, encoding, scaling, domain-validated transformations, feature engineering, isolated before-and-after previews, SQLite configuration persistence with versioning, and JSON export/import).  
+> Model training, evaluation, export, and prediction begin in Milestone 5. See [docs/project/milestone-status.md](docs/project/milestone-status.md).
 
 > **Deployment Trust Model:** OpenAutoML currently supports **trusted local, single-user operation only**. Authentication, authorization, rate limiting, and multi-tenant isolation are **not yet implemented**. Do not expose this application directly to the public internet. See [SECURITY.md](SECURITY.md).
 
@@ -19,8 +19,9 @@ OpenAutoML is an open-source Automated Machine Learning (AutoML) web platform fo
   - Dataset Upload & Lifecycle API (`POST /api/datasets/upload`, `GET /api/datasets`, `GET/PATCH/DELETE /api/datasets/{dataset_id}`, `GET /api/datasets/{dataset_id}/download`).
   - Dataset Preview & Basic Analysis API (`GET /api/datasets/{dataset_id}/preview`, `GET /api/datasets/{dataset_id}/analysis`) with bounded pagination, strict RFC 8259 JSON serialization, semantic column type inference, quartiles/std statistics, and a bounded content-keyed in-process LRU cache.
   - Exploratory Data Analysis (EDA) API (`/api/datasets/{dataset_id}/eda/overview`, `univariate`, `bivariate`, `correlation`, `missing-values`, `outliers`, `target`, `insights`, and `export`) backed by pure, read-only statistical modules (`backend/app/ml_engine/eda/`), bounded LRU caching, and formula-injection-protected CSV/JSON report exports.
+  - Data Preprocessing & Feature Engineering API (`/api/datasets/{dataset_id}/preprocessing/*` and `/api/preprocessing/configurations/*`) backed by scikit-learn-compatible, leakage-safe pipelines (`backend/app/ml_engine/preprocessing/`), Alembic migration `0002` (`preprocessing_configurations`), isolated exploratory previews, and strict JSON config export/import.
 - **Frontend (`frontend/`):**
-  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), and an interactive 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`) with custom accessible SVG visualizations (histograms, bar/grouped/stacked charts, box plots, scatter/line charts, correlation heatmaps, missingness matrix), beginner glossary tooltips, and JSON/CSV report export.
+  - Dashboard with live backend health status, drag-and-drop / file-picker CSV & XLSX upload with measurable transfer progress, dataset management table (pagination, inline rename, download, delete confirmation), dataset detail workspace (`#/datasets/<dataset_id>`), 8-section **EDA Workspace** (`#/datasets/<dataset_id>/eda`), and **Preprocessing Workspace** (`#/datasets/<dataset_id>/preprocessing`) with Automatic Recommendations, Manual Step Builder, Visual Pipeline, Before & After Comparison Preview, and Saved Configs (versioned CRUD + JSON export/import).
 - **Synthetic Example Datasets (`examples/`):**
   - Bundled `examples/sample_mixed_profile.csv` and `examples/sample_retail_metrics.xlsx` (zero personal data) covering numerical, categorical, boolean, datetime, text, missing values, duplicates, constant columns, and mixed scalar types.
 - **Quality, Security & Governance:**
@@ -133,6 +134,16 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.
 | `POST` | `/api/datasets/{dataset_id}/eda/target` | Read-only candidate target exploration and warnings |
 | `POST` | `/api/datasets/{dataset_id}/eda/insights` | Deterministic rule-based statistical observations |
 | `POST` | `/api/datasets/{dataset_id}/eda/export` | Downloadable JSON analysis report or formula-safe CSV summary |
+| `GET` | `/api/datasets/{dataset_id}/preprocessing/options` | Allowlisted preprocessing operations, column catalog, limits, and guidance |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/recommendations` | Deterministic rule-based preprocessing recommendations & starter config |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/validate` | Validate declarative preprocessing configuration against dataset |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/preview` | Isolated before-and-after exploratory preprocessing preview |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations` | Save validated preprocessing configuration (`201`) |
+| `GET` | `/api/datasets/{dataset_id}/preprocessing/configurations` | List persisted configurations for a dataset |
+| `GET/PATCH/DELETE` | `/api/preprocessing/configurations/{id}` | Retrieve, version-update, or delete saved configuration |
+| `POST` | `/api/preprocessing/configurations/{id}/duplicate` | Duplicate saved configuration (`201`) |
+| `GET` | `/api/preprocessing/configurations/{id}/export` | Export declarative preprocessing configuration as strict JSON |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations/import` | Validate and import a declarative JSON configuration for review |
 
 Full contract details: [docs/architecture/api-design.md](docs/architecture/api-design.md).
 
@@ -177,11 +188,11 @@ npm audit --audit-level=high
 
 - **AI-Agent Governance:** [AGENTS.md](AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md)
 - **Architecture:** [System](docs/architecture/system-architecture.md) · [API](docs/architecture/api-design.md) · [Database](docs/architecture/database-design.md) · [ML Standards](docs/architecture/ml-architecture.md)
-- **Features:** [Dataset Management (AML-021)](docs/features/dataset-management.md) · [Dataset Preview & Analysis (AML-022)](docs/features/dataset-preview-analysis.md) · [Exploratory Data Analysis (AML-030)](docs/features/exploratory-data-analysis.md)
+- **Features:** [Dataset Management (AML-021)](docs/features/dataset-management.md) · [Dataset Preview & Analysis (AML-022)](docs/features/dataset-preview-analysis.md) · [Exploratory Data Analysis (AML-030)](docs/features/exploratory-data-analysis.md) · [Data Preprocessing (AML-040)](docs/features/data-preprocessing.md)
 - **Development:** [Team Workflow](docs/development/team-workflow.md) · [Coding Standards](docs/development/coding-standards.md) · [Testing Strategy](docs/development/testing-strategy.md) · [Definition of Done](docs/development/definition-of-done.md)
 - **Security:** [Security Policy](SECURITY.md) · [Threat Model](docs/security/threat-model.md) · [Security Requirements](docs/security/security-requirements.md)
 - **Project:** [Requirements](docs/project/requirements.md) · [Roadmap](docs/project/roadmap.md) · [Verified Status](docs/project/milestone-status.md)
-- **Decisions:** [ADR-001](docs/decisions/ADR-001-modular-monolith.md) · [ADR-002](docs/decisions/ADR-002-runtime-versions.md) · [ADR-003](docs/decisions/ADR-003-storage-and-database-boundaries.md) · [ADR-004](docs/decisions/ADR-004-feature-based-collaboration.md) · [ADR-005](docs/decisions/ADR-005-eda-architecture-and-charts.md)
+- **Decisions:** [ADR-001](docs/decisions/ADR-001-modular-monolith.md) · [ADR-002](docs/decisions/ADR-002-runtime-versions.md) · [ADR-003](docs/decisions/ADR-003-storage-and-database-boundaries.md) · [ADR-004](docs/decisions/ADR-004-feature-based-collaboration.md) · [ADR-005](docs/decisions/ADR-005-eda-architecture-and-charts.md) · [ADR-006](docs/decisions/ADR-006-preprocessing-pipeline-architecture.md)
 
 ---
 

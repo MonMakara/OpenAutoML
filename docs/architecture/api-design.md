@@ -35,6 +35,18 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `POST` | `/api/datasets/{dataset_id}/eda/target` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
 | `POST` | `/api/datasets/{dataset_id}/eda/insights` | `200 OK` — `EdaEnvelopeResponse` | **Implemented (AML-030)** |
 | `POST` | `/api/datasets/{dataset_id}/eda/export` | `200 OK` — JSON or CSV attachment (`X-Content-Type-Options: nosniff`) | **Implemented (AML-030)** |
+| `GET` | `/api/datasets/{dataset_id}/preprocessing/options` | `200 OK` — `PreprocessingOptionsResponse` | **Implemented (AML-040)** |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/recommendations` | `200 OK` — rule-based recommendations & starter config | **Implemented (AML-040)** |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/validate` | `200 OK` — config compatibility & step diagnostics | **Implemented (AML-040)** |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/preview` | `200 OK` — isolated exploratory before-and-after preview | **Implemented (AML-040)** |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations` | `201 Created` — `PreprocessingConfigRecordResponse` | **Implemented (AML-040)** |
+| `GET` | `/api/datasets/{dataset_id}/preprocessing/configurations` | `200 OK` — `PreprocessingConfigListResponse` | **Implemented (AML-040)** |
+| `GET` | `/api/preprocessing/configurations/{configuration_id}` | `200 OK` — `PreprocessingConfigRecordResponse` | **Implemented (AML-040)** |
+| `PATCH` | `/api/preprocessing/configurations/{configuration_id}` | `200 OK` — `PreprocessingConfigRecordResponse` (version++) | **Implemented (AML-040)** |
+| `POST` | `/api/preprocessing/configurations/{configuration_id}/duplicate` | `201 Created` — `PreprocessingConfigRecordResponse` | **Implemented (AML-040)** |
+| `DELETE` | `/api/preprocessing/configurations/{configuration_id}` | `200 OK` — `PreprocessingConfigDeleteResponse` | **Implemented (AML-040)** |
+| `GET` | `/api/preprocessing/configurations/{configuration_id}/export` | `200 OK` — strict JSON attachment | **Implemented (AML-040)** |
+| `POST` | `/api/datasets/{dataset_id}/preprocessing/configurations/import` | `200 OK` — validated imported config for review | **Implemented (AML-040)** |
 
 ---
 

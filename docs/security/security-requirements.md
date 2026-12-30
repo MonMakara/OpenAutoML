@@ -44,7 +44,16 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Live dataset existence and `ready` status verified before every in-process `EDACache` read so deleted datasets never return stale data.
 - [x] All uploaded column names and cell labels rendered strictly as plain text in custom SVG and React components (zero `dangerouslySetInnerHTML`, verified by XSS tests).
 
-## Required in Milestones 4–6 (ML Preprocessing, Training, Export & Prediction)
+## Implemented in Milestone 4 (`AML-040` — Data Preprocessing & Feature Engineering)
+
+- [x] Allowlisted declarative operations only (`OPERATION_CATALOG`) with `extra="forbid"`, JSON nesting depth cap (`<= 6`), step count cap (`<= 30`), generated feature cap (`<= 500`), dense one-hot memory guard (`<= 5,000,000` cells), and polynomial bounds (`degree <= 3`, `<= 5` cols).
+- [x] AST security test verifying zero `eval`, `exec`, `compile`, `__import__`, `pickle`, `joblib`, `subprocess`, `fastapi`, or `sqlalchemy` usage inside `backend/app/ml_engine/preprocessing/`.
+- [x] Configuration import (`POST /api/datasets/{id}/preprocessing/configurations/import`) enforces `256 KiB` size cap and rejects `.pkl`, `.pickle`, `.joblib`, binary NUL bytes, and non-finite JSON constants.
+- [x] Configuration export sets sanitized ASCII attachment filenames, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`.
+- [x] Original uploaded dataset files remain bit-for-bit unchanged (verified via SHA-256 invariance tests).
+- [x] Preview-fitted parameters are strictly ephemeral and never stored or reused for model training; protected `target_column` cannot be mutated by feature transformations.
+
+## Required in Milestones 5–7 (ML Training, Export & Prediction)
 
 - [ ] Run training asynchronously with timeouts and bounded concurrency so normal API requests stay responsive.
 - [ ] Compute and store SHA-256 checksums for every exported model artifact; verify before loading for inference.

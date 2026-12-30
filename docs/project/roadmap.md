@@ -8,15 +8,15 @@ OpenAutoML is built incrementally in verified milestones:
   - SQLite + SQLAlchemy + Alembic setup (`datasets` table)
   - Streaming validated dataset upload (`POST /api/datasets/upload`), metadata (`GET /api/datasets/{id}`), rename (`PATCH`), download, delete (`DELETE`), bounded paginated preview (`GET /api/datasets/{id}/preview`), and basic profiling (`GET /api/datasets/{id}/analysis`)
   - Frontend Dataset Upload, Dataset Management, and Dataset Detail pages
-- **Milestone 3 (Completed Locally — EDA & Interactive Visualization):**
+- **Milestone 3 (Completed — EDA & Interactive Visualization):**
   - Pure read-only EDA engine (extended descriptive stats, univariate, bivariate, correlation matrix, missingness exploration, IQR/Z-score outliers, candidate target exploration, deterministic rule-based insights, JSON & formula-safe CSV export)
   - 9 bounded EDA REST endpoints with content-keyed LRU caching
   - Interactive 8-section frontend EDA workspace (`#/datasets/<dataset_id>/eda`) with accessible custom SVG charts and beginner statistical glossary
-- **Milestone 4 (Next — Version 0.2):**
-  - Experiment configuration (`POST /api/experiments`), confirmed target selection, problem type (`classification` / `regression`)
-  - Leak-free `scikit-learn` `Pipeline` + `ColumnTransformer` preprocessing module
-  - Frontend Experiment Configuration page
-- **Milestone 5 (Version 0.3):**
+- **Milestone 4 (Completed Locally — Data Preprocessing & Feature Engineering):**
+  - Leak-free scikit-learn preprocessing engine (`TabularPreprocessor`), declarative JSON configuration schemas, missing/duplicate/outlier handling, One-Hot & Ordinal encoding, scalers, domain-validated transformations, column management, bounded feature engineering, automatic recommendations, isolated before-and-after previews, and safe JSON import/export
+  - SQLite persistence (`preprocessing_configurations`, Alembic migration `0002`) and 12 Preprocessing REST API endpoints
+  - Frontend Preprocessing Workspace (`#/datasets/<dataset_id>/preprocessing`) with Automatic Mode, Manual Step Builder, Visual Pipeline, and Comparison Preview
+- **Milestone 5 (Next — Version 0.3):**
   - Bounded asynchronous multi-model training (5 classifiers, 5 regressors + baselines), progress/status polling, and cancellation
   - Held-out evaluation metrics (Classification: Accuracy, Precision, Recall, F1, Confusion Matrix; Regression: MAE, MSE, RMSE, R²)
   - Frontend Training Progress & Model Comparison pages

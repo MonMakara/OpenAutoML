@@ -1,6 +1,6 @@
 # Machine Learning Architecture & Engineering Standards
 
-> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, and the read-only Exploratory Data Analysis package (`backend/app/ml_engine/eda/`) are **Implemented**. Preprocessing pipelines, model training, evaluation, comparison, export, and prediction are **Planned (Milestones 4–6)** and must strictly obey the standards below.
+> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, and the leakage-safe preprocessing & feature engineering engine (`backend/app/ml_engine/preprocessing/`) are **Implemented**. Model training, evaluation, comparison, export, and prediction are **Planned (Milestones 5–7)** and must strictly obey the standards below.
 
 ---
 

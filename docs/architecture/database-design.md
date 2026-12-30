@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation and the `datasets` metadata table are **Implemented (Milestone 2A / AML-020)**. The `experiments` and `trained_models` tables remain **Planned (Milestones 3–4)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), and `preprocessing_configurations` (Migration `0002`, Milestone 4 / `AML-040`) are **Implemented**. `experiments` and `trained_models` remain **Planned (Milestone 5+)**.
 
 ---
 
@@ -41,6 +41,26 @@ ORM Model: `backend/app/models/dataset.py` (`Dataset`)
 | `updated_at` | `UTCDateTime` | No | Auto-generated / updated UTC timestamp | — |
 
 **Design Rule:** Raw CSV/XLSX dataset contents are **never** stored in the database; binary files live exclusively under `LocalStorageService` referenced by `storage_key`.
+
+---
+
+## 2.5 Implemented Table: `preprocessing_configurations`
+
+Migration: `backend/alembic/versions/0002_create_preprocessing_configurations_table.py`  
+ORM Model: `backend/app/models/preprocessing.py` (`PreprocessingConfiguration`)
+
+| Column | Type | Nullable | Lifecycle | Constraints / Indexes |
+| --- | --- | --- | --- | --- |
+| `id` | `String(36)` | No | Auto-generated UUID4 | Primary key |
+| `dataset_id` | `String(36)` | No | Required | FK -> `datasets.id` (`ON DELETE CASCADE`), indexed |
+| `dataset_checksum` | `String(64)` | No | Captured from dataset SHA-256 at save/update | Enables compatibility/staleness checks |
+| `name` | `String(120)` | No | Required | — |
+| `description` | `Text` | No | Default `""` | — |
+| `schema_version` | `String(16)` | No | Default `"1.0"` | Declarative JSON schema version |
+| `version` | `Integer` | No | Starts at `1`, increments on `PATCH` | `CHECK (version >= 1)` |
+| `target_column` | `String(256)` | Yes | Optional protected target column | — |
+| `config_json` | `Text` | No | Validated declarative JSON (zero executable code) | — |
+| `created_at` / `updated_at` | `UTCDateTime` | No | UTC timestamps | Composite index `(dataset_id, updated_at, id)` |
 
 ---
 
