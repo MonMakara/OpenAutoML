@@ -16,8 +16,8 @@
 | 1 | Classification architecture audit & shared training architecture | Completed | `6bca6d7` | ADR-008 + `training/` core & exceptions; Ruff + pytest verified |
 | 2 | Classification algorithm registry (11 core + 3 optional) | Completed | `93f1178` | `registry.py`, `classification/models.py`, registry tests passed |
 | 3 | Model configuration & validation schemas | Completed | `fd43066` | `configuration.py` + validation tests passed |
-| 4 | Safe estimator factory | Completed | _in this commit_ | `classification/factory.py` fits all 11 core classifiers |
-| 5 | Leakage-safe classification training pipelines | Pending | — | — |
+| 4 | Safe estimator factory | Completed | `10d3a5e` | `classification/factory.py` fits all 11 core classifiers |
+| 5 | Leakage-safe classification training pipelines | Completed | _in this commit_ | `classification/pipeline.py` + leakage & sparse/dense tests passed |
 | 6 | Binary & multiclass target label management | Pending | — | — |
 | 7 | Training-only class imbalance handling | Pending | — | — |
 | 8 | Classification metric calculation engine | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 5:** Implement leakage-safe classification training pipelines (`backend/app/ml_engine/training/classification/pipeline.py`) integrating Milestone 4 `TabularPreprocessor` with sparse/dense handling and explicit model-safe fallback adapters.
+- **Step 6:** Implement binary & multiclass target label manager (`backend/app/ml_engine/training/classification/labels.py`) preserving original class labels, deterministic ordering, and positive-label selection.
