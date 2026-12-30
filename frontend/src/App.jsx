@@ -5,6 +5,7 @@ import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
+import ModelSelectionPage from "./features/training/ModelSelectionPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import "./App.css";
 
@@ -13,6 +14,14 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/training/new") {
+    return {
+      view: "training_new",
+      experimentId: params.get("experimentId") || null,
+      datasetId: null,
+      runId: null,
+    };
+  }
   if (pathPart === "#/experiments/new") {
     return {
       view: "experiment_wizard",
@@ -59,6 +68,12 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "training_new" && (
+        <ModelSelectionPage
+          key={`train-new-${route.experimentId || ""}`}
+          initialExperimentId={route.experimentId}
+        />
+      )}
       {route.view === "experiments" && <ExperimentManagementPage />}
       {route.view === "experiment_wizard" && (
         <ExperimentWizardPage
