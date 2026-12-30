@@ -31,8 +31,8 @@
 | 17 | Hyperparameter Optimization REST API endpoints | Completed | `803ef0f` | `schemas/optimization.py`, `optimization_service.py`, `api/optimization.py` (14 endpoints + export/import) |
 | 18 | Frontend optimization setup workspace (Standard vs Optimization) | Completed | `1084896` | `optimizationApi.js`, `OptimizationSetupPage.jsx`, routes & Standard/Optimization toggle, Vitest passed |
 | 19 | Frontend accessible Search Space Editor | Completed | `f94c068` | `SearchSpaceEditor.jsx` wired into `OptimizationSetupPage.jsx`, conditional-aware grid count & Vitest passed |
-| 20 | Frontend real-time Optimization Monitoring Dashboard | Completed | _in this commit_ | `OptimizationMonitorPage.jsx` wired on `#/optimization/<run_id>`, live polling, cancel & resume Vitest passed |
-| 21 | Frontend Optimization Visualization charts (SVG) | Pending | — | — |
+| 20 | Frontend real-time Optimization Monitoring Dashboard | Completed | `a48addf` | `OptimizationMonitorPage.jsx` wired on `#/optimization/<run_id>`, live polling, cancel & resume Vitest passed |
+| 21 | Frontend Optimization Visualization charts (SVG) | Completed | _in this commit_ | `OptimizationChartsPanel.jsx` (history, param effect, non-causal importance, duration, comparison, folds) & Vitest passed |
 | 22 | Frontend Optimization Results Workspace | Pending | — | — |
 | 23 | Optimization history, JSON/CSV portability & config import | Pending | — | — |
 | 24 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 21:** Implement accessible zero-dependency SVG `OptimizationChartsPanel.jsx` (optimization history, parameter effect, non-causal parameter importance, trial duration, default vs. optimized vs. baseline, and fold stability) with Vitest tests.
+- **Step 22:** Build `OptimizationResultsPanel.jsx` (governance banners, Best Config card, Default vs. Optimized vs. Baseline table, sortable/filterable/paginated Trial Leaderboard, Trial Detail Inspector, Refit action, saved artifacts list, JSON/CSV Export & Reuse Config), wire into `OptimizationMonitorPage.jsx`, and add Vitest coverage.
