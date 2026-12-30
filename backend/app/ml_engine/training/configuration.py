@@ -11,6 +11,8 @@ from app.ml_engine.training.common import (
     MAX_CANDIDATE_MODELS_PER_RUN,
     TRAINING_SCHEMA_VERSION,
     TrainingProfile,
+    is_regression_problem,
+    task_family_for_problem_type,
 )
 from app.ml_engine.training.exceptions import (
     ModelDependencyError,
@@ -18,11 +20,25 @@ from app.ml_engine.training.exceptions import (
 )
 from app.ml_engine.training.registry import HyperparameterSpec, ModelRegistry, ModelSpec
 
-BaselineStrategy = Literal["most_frequent", "prior", "stratified", "uniform"]
+ClassificationBaselineStrategy = Literal["most_frequent", "prior", "stratified", "uniform"]
+RegressionBaselineStrategy = Literal["mean", "median", "quantile", "constant"]
+BaselineStrategy = Literal[
+    "most_frequent", "prior", "stratified", "uniform", "mean", "median", "quantile", "constant"
+]
+TargetTransformMethod = Literal["none", "log", "log1p", "standard_scale", "yeo_johnson", "box_cox"]
+
+_CLS_BASELINE_STRATEGIES = frozenset({"most_frequent", "prior", "stratified", "uniform"})
+_REG_BASELINE_STRATEGIES = frozenset({"mean", "median", "quantile", "constant"})
 
 
 class _StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class TargetTransformConfig(_StrictModel):
+    """Explicit, optional numerical target transformation configuration for regression."""
+
+    method: TargetTransformMethod = "none"
 
 
 class CandidateModelConfig(_StrictModel):
@@ -43,17 +59,27 @@ class CandidateModelConfig(_StrictModel):
 
 
 class TrainingRunConfig(_StrictModel):
-    """Validated training run request configuration."""
+    """Validated task-aware training run request configuration."""
 
     schema_version: str = TRAINING_SCHEMA_VERSION
-    name: str = Field(default="Classification Training Run", min_length=1, max_length=120)
+    name: str = Field(default="Model Training Run", min_length=1, max_length=120)
     profile: TrainingProfile = TrainingProfile.BALANCED
     include_baseline: bool = True
-    baseline_strategy: BaselineStrategy = "most_frequent"
+    baseline_strategy: BaselineStrategy | None = None
+    baseline_quantile: float = Field(default=0.5, ge=0.0, le=1.0)
+    baseline_constant: float | None = None
+    target_transform: TargetTransformConfig = Field(default_factory=TargetTransformConfig)
     candidates: list[CandidateModelConfig] = Field(default_factory=list)
     max_training_duration_seconds: int | None = Field(default=None, ge=10, le=7200)
     max_cpu_workers: int | None = Field(default=None, ge=1, le=16)
     random_state: int | None = Field(default=None, ge=0, le=2_147_483_647)
+
+    @field_validator("baseline_constant")
+    @classmethod
+    def _validate_finite_constant(cls, value: float | None) -> float | None:
+        if value is not None and not math.isfinite(float(value)):
+            raise ValueError("baseline_constant must be a finite number.")
+        return value
 
     @field_validator("name")
     @classmethod
@@ -183,6 +209,35 @@ def validate_candidate_config(
                 "'lbfgs' is recommended for multinomial probabilities."
             )
 
+    if spec.id == "dummy_regressor":
+        strat = normalized.get("strategy", "mean")
+        if strat == "constant" and normalized.get("constant") is None:
+            raise TrainingConfigError(
+                "DummyRegressor with strategy='constant' requires a finite 'constant' value."
+            )
+        if strat == "quantile" and normalized.get("quantile") is None:
+            raise TrainingConfigError(
+                "DummyRegressor with strategy='quantile' requires a 'quantile' value in [0, 1]."
+            )
+
+    if spec.id == "huber_regressor" and float(normalized.get("epsilon", 1.35)) <= 1.0:
+        raise TrainingConfigError("HuberRegressor 'epsilon' must be strictly greater than 1.0.")
+
+    if spec.id == "elastic_net_regressor" and float(normalized.get("l1_ratio", 0.5)) == 0.0:
+        warnings.append(
+            "ElasticNet with l1_ratio=0.0 is purely L2-regularized; Ridge Regression is usually "
+            "faster and numerically more stable."
+        )
+
+    if (
+        spec.id in ("random_forest_regressor", "extra_trees_regressor")
+        and normalized.get("criterion") == "absolute_error"
+    ):
+        warnings.append(
+            f"'{spec.display_name}' with criterion='absolute_error' has significantly higher "
+            "computational complexity than 'squared_error'."
+        )
+
     seed = candidate.random_state if candidate.random_state is not None else default_random_state
     return ResolvedCandidateConfig(
         model_id=spec.id,
@@ -204,9 +259,32 @@ def resolve_training_candidates(
     primary_metric: str | None = None,
     registry: ModelRegistry = DEFAULT_MODEL_REGISTRY,
 ) -> list[ResolvedCandidateConfig]:
-    """Resolve and validate the ordered candidate list for a classification training run."""
+    """Resolve and validate the ordered candidate list for a classification or regression run."""
     cap = min(max(1, max_candidate_models), MAX_CANDIDATE_MODELS_PER_RUN)
     seed = run_config.random_state if run_config.random_state is not None else default_random_state
+    task_family = task_family_for_problem_type(problem_type)
+    is_reg = is_regression_problem(problem_type)
+    baseline_model_id = "dummy_regressor" if is_reg else "dummy_classifier"
+
+    if not is_reg and run_config.target_transform.method != "none":
+        raise TrainingConfigError(
+            "Target transformations apply to regression experiments only, not classification."
+        )
+
+    # Resolve & validate task-compatible baseline strategy.
+    eff_baseline_strategy = run_config.baseline_strategy
+    if eff_baseline_strategy is None:
+        eff_baseline_strategy = "mean" if is_reg else "most_frequent"
+    elif is_reg and eff_baseline_strategy not in _REG_BASELINE_STRATEGIES:
+        raise TrainingConfigError(
+            f"Baseline strategy '{eff_baseline_strategy}' is not valid for regression. "
+            f"Choose from: {', '.join(sorted(_REG_BASELINE_STRATEGIES))}."
+        )
+    elif not is_reg and eff_baseline_strategy not in _CLS_BASELINE_STRATEGIES:
+        raise TrainingConfigError(
+            f"Baseline strategy '{eff_baseline_strategy}' is not valid for classification. "
+            f"Choose from: {', '.join(sorted(_CLS_BASELINE_STRATEGIES))}."
+        )
 
     raw_candidates: list[CandidateModelConfig] = list(run_config.candidates)
     if not raw_candidates:
@@ -216,22 +294,27 @@ def resolve_training_candidates(
             )
         profile_ids = registry.list_profile_model_ids(
             run_config.profile.value,
-            task_family="classification",
+            task_family=task_family,
             available_only=True,
             include_baseline=False,
         )
         raw_candidates = [CandidateModelConfig(model_id=mid) for mid in profile_ids]
 
-    # Ensure baseline DummyClassifier is included if requested (and placed first for clarity).
-    has_baseline = any(c.model_id == "dummy_classifier" for c in raw_candidates)
+    # Ensure task-appropriate baseline Dummy model is included when requested.
+    has_baseline = any(c.model_id == baseline_model_id for c in raw_candidates)
     if run_config.include_baseline and not has_baseline:
+        base_hparams: dict[str, Any] = {"strategy": eff_baseline_strategy}
+        if is_reg:
+            if eff_baseline_strategy == "quantile":
+                base_hparams["quantile"] = run_config.baseline_quantile
+            elif eff_baseline_strategy == "constant":
+                base_hparams["constant"] = run_config.baseline_constant
         baseline_cfg = CandidateModelConfig(
-            model_id="dummy_classifier",
-            label=f"Baseline ({run_config.baseline_strategy})",
-            hyperparameters={"strategy": run_config.baseline_strategy},
+            model_id=baseline_model_id,
+            label=f"Baseline ({eff_baseline_strategy})",
+            hyperparameters=base_hparams,
             random_state=seed,
         )
-        # Reserve 1 slot for baseline when trimming profile defaults.
         if not run_config.candidates and len(raw_candidates) >= cap:
             raw_candidates = raw_candidates[: max(0, cap - 1)]
         raw_candidates = [baseline_cfg, *raw_candidates]
@@ -244,9 +327,9 @@ def resolve_training_candidates(
         )
 
     if not raw_candidates:
-        raise TrainingConfigError("At least one candidate classification model must be selected.")
+        raise TrainingConfigError("At least one candidate model must be selected.")
 
-    resolved = [
+    return [
         validate_candidate_config(
             cand,
             problem_type=problem_type,
@@ -256,4 +339,3 @@ def resolve_training_candidates(
         )
         for cand in raw_candidates
     ]
-    return resolved
