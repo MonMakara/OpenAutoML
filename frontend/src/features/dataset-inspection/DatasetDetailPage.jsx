@@ -85,14 +85,22 @@ function DatasetDetailPage({
             descriptive statistics.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => loadAnalysis()}
-          disabled={loading}
-        >
-          Refresh Profile
-        </button>
+        <div className="detail-actions">
+          <a
+            href={`#/datasets/${encodeURIComponent(datasetId)}/eda`}
+            className="btn btn-primary btn-sm"
+          >
+            Open EDA Workspace
+          </a>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => loadAnalysis()}
+            disabled={loading}
+          >
+            Refresh Profile
+          </button>
+        </div>
       </header>
 
       {loading && (

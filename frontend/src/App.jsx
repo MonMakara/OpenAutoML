@@ -1,22 +1,29 @@
 import { useEffect, useState } from "react";
 
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
+import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import "./App.css";
 
-function parseDatasetIdFromHash(hash) {
-  const match = (hash || "").match(/^#\/datasets\/([^/?#]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+function parseRouteFromHash(hash) {
+  const value = hash || "";
+  const edaMatch = value.match(/^#\/datasets\/([^/?#]+)\/eda(?:[/?#]|$)/);
+  if (edaMatch) {
+    return { view: "eda", datasetId: decodeURIComponent(edaMatch[1]) };
+  }
+  const detailMatch = value.match(/^#\/datasets\/([^/?#]+)/);
+  if (detailMatch) {
+    return { view: "detail", datasetId: decodeURIComponent(detailMatch[1]) };
+  }
+  return { view: "dashboard", datasetId: null };
 }
 
 function App() {
-  const [selectedDatasetId, setSelectedDatasetId] = useState(() =>
-    parseDatasetIdFromHash(window.location.hash)
-  );
+  const [route, setRoute] = useState(() => parseRouteFromHash(window.location.hash));
 
   useEffect(() => {
     function handleHashChange() {
-      setSelectedDatasetId(parseDatasetIdFromHash(window.location.hash));
+      setRoute(parseRouteFromHash(window.location.hash));
     }
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
@@ -24,11 +31,13 @@ function App() {
 
   return (
     <div className="app-shell">
-      {selectedDatasetId ? (
-        <DatasetDetailPage key={selectedDatasetId} datasetId={selectedDatasetId} />
-      ) : (
-        <DashboardPage />
+      {route.view === "eda" && (
+        <EdaWorkspacePage key={`eda-${route.datasetId}`} datasetId={route.datasetId} />
       )}
+      {route.view === "detail" && (
+        <DatasetDetailPage key={`detail-${route.datasetId}`} datasetId={route.datasetId} />
+      )}
+      {route.view === "dashboard" && <DashboardPage />}
     </div>
   );
 }
