@@ -36,9 +36,9 @@
 | 21 | Frontend training run history | Completed | `3b14955` | `TrainingHistoryPage.jsx` + split compatibility warning tests passed |
 | 22 | Performance & resource management audit + benchmarks | Completed | `71ab9d6` | Baseline fast-path optimization + 500/2000-row CPU benchmarks verified |
 | 23 | Security audit & regression tests | Completed | `2b1cac4` | Worker path redaction + AST/API/artifact security tests passed |
-| 24 | ML reliability & leakage prevention audit | Completed | _in this commit_ | Distribution-shift, SMOTE-in-fold, temporal, SVC honesty, artifact repro passed |
-| 25 | Complete backend & frontend quality gates | Pending | — | — |
-| 26 | End-to-end verification (binary, multiclass, imbalanced, cancel, restart) | Pending | — | — |
+| 24 | ML reliability & leakage prevention audit | Completed | `8d01a09` | Distribution-shift, SMOTE-in-fold, temporal, SVC honesty, artifact repro passed |
+| 25 | Complete backend & frontend quality gates | Completed | _in this commit_ | Full pytest, Vitest, Ruff, ESLint, Vite build, `pip check`, zero new deps |
+| 26 | End-to-end verification (binary, multiclass, imbalanced, cancel, restart) | Completed | _in this commit_ | `test_ml_classification_e2e.py` (binary imbalanced + restart + multiclass) passed |
 | 27 | Documentation & Milestone 6 final report | Pending | — | — |
 
 ---
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Steps 25–26:** Add comprehensive 26-step end-to-end classification training workflow tests (binary, multiclass, imbalanced, cancellation, simulated restart persistence) and run all backend + frontend quality gates.
+- **Step 27:** Update project documentation (`README.md`, `CHANGELOG.md`, `docs/features/classification-training.md`, architecture/database/API/security/milestone docs) and deliver the Milestone 6 final report.

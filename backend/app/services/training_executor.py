@@ -11,7 +11,7 @@ import time
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
-from app.core.database import DatabaseManager
+from app.core.database import DatabaseError, DatabaseManager
 from app.ml_engine.training.common import (
     MAX_CONCURRENT_TRAINING_RUNS,
     TERMINAL_RUN_STATUSES,
@@ -84,7 +84,7 @@ class TrainingJobManager:
                         "before completion.",
                     )
                     recovered += 1
-        except OperationalError:
+        except (OperationalError, DatabaseError):
             # Database tables may not be migrated yet in minimal test fixtures.
             return 0
         return recovered
