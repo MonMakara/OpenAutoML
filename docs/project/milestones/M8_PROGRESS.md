@@ -33,8 +33,8 @@
 | 19 | Frontend accessible Search Space Editor | Completed | `f94c068` | `SearchSpaceEditor.jsx` wired into `OptimizationSetupPage.jsx`, conditional-aware grid count & Vitest passed |
 | 20 | Frontend real-time Optimization Monitoring Dashboard | Completed | `a48addf` | `OptimizationMonitorPage.jsx` wired on `#/optimization/<run_id>`, live polling, cancel & resume Vitest passed |
 | 21 | Frontend Optimization Visualization charts (SVG) | Completed | `41fbe3c` | `OptimizationChartsPanel.jsx` (history, param effect, non-causal importance, duration, comparison, folds) & Vitest passed |
-| 22 | Frontend Optimization Results Workspace | Completed | _in this commit_ | `OptimizationResultsPanel.jsx` wired into `OptimizationMonitorPage.jsx` (governance, leaderboard, inspector, charts, refit, exports) & Vitest passed |
-| 23 | Optimization history, JSON/CSV portability & config import | Pending | — | — |
+| 22 | Frontend Optimization Results Workspace | Completed | `f342538` | `OptimizationResultsPanel.jsx` wired into `OptimizationMonitorPage.jsx` (governance, leaderboard, inspector, charts, refit, exports) & Vitest passed |
+| 23 | Optimization history, JSON/CSV portability & config import | Completed | _in this commit_ | `OptimizationHistoryPage.jsx` on `#/optimization`, cross-link in `TrainingHistoryPage.jsx`, formula-safe CSV/JSON portability tests passed |
 | 24 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
 | 25 | Security audit & hardening regression tests | Pending | — | — |
 | 26 | ML reliability & validation boundary audit | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 23:** Implement `OptimizationHistoryPage.jsx` (`#/optimization`), cross-link from `TrainingHistoryPage.jsx`, add frontend tests and backend portability/formula-injection CSV export tests (`test_ml_optimization_portability.py`).
+- **Step 24:** Run performance & scalability review and execute real CPU benchmarks (`backend/tests/test_ml_optimization_performance.py`) capturing exact `[M8 BENCH]` timings for Grid Search, Random Search, Classification, Regression, cancellation responsiveness, and resource budget caps.

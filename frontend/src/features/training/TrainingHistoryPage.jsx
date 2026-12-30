@@ -71,6 +71,9 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
           <a href="#/training/new" className="btn btn-primary btn-sm">
             + New Training Run
           </a>
+          <a href="#/optimization" className="btn btn-secondary btn-sm">
+            Optimization History
+          </a>
           <a href="#/experiments" className="btn btn-secondary btn-sm">
             Experiments
           </a>

@@ -4,6 +4,7 @@ import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.j
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
+import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
 import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
@@ -110,14 +111,7 @@ function App() {
           initialExperimentId={route.experimentId}
         />
       )}
-      {route.view === "optimization_history" && (
-        <main className="card">
-          <h1>Optimization History</h1>
-          <p className="muted">
-            <a href="#/optimization/new">Start a new optimization run</a>
-          </p>
-        </main>
-      )}
+      {route.view === "optimization_history" && <OptimizationHistoryPage />}
       {route.view === "optimization_run" && (
         <OptimizationMonitorPage key={`opt-run-${route.runId}`} runId={route.runId} />
       )}

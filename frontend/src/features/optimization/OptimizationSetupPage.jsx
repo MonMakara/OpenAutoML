@@ -306,9 +306,9 @@ function OptimizationSetupPage({
     setNotice("");
     try {
       const parsed = JSON.parse(importJsonText);
-      const rawCfg = parsed.config || parsed.run_config || parsed;
+      const rawCfg = parsed.portable_config?.config || parsed.config || parsed.run_config || parsed;
       const result = await api.validateOptimizationImport(selectedExp.problem_type, rawCfg);
-      applyImportedConfig(result.normalized_config || rawCfg);
+      applyImportedConfig(result.config || result.normalized_config || rawCfg);
       setShowImportBox(false);
       setNotice("Imported configuration validated and applied safely.");
     } catch (err) {

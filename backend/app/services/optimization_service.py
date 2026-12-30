@@ -873,6 +873,7 @@ class OptimizationService:
         writer = csv.writer(buf)
         writer.writerow(
             [
+                "run_name",
                 "trial_number",
                 "rank",
                 "model_id",
@@ -892,6 +893,7 @@ class OptimizationService:
         for tr in results.trials:
             writer.writerow(
                 [
+                    _neutralize_csv_cell(detail.name),
                     _neutralize_csv_cell(tr.trial_number),
                     _neutralize_csv_cell(tr.rank),
                     _neutralize_csv_cell(tr.model_id),
