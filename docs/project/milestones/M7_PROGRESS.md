@@ -34,8 +34,8 @@
 | 20 | Frontend regression diagnostic visualizations | Completed | `d7800d3` | `RegressionDiagnosticsCharts.jsx` (Actual vs Pred, Residual vs Pred, Histogram, sampling & repeat-CV disclosure) |
 | 21 | Unified classification & regression training history | Completed | `a79719e` | `TrainingHistoryPage.jsx` (problem type & status filters, mixed-task non-comparability warning) |
 | 22 | Performance & resource management audit + regression benchmarks | Completed | `d7c8b00` | `test_ml_regression_performance.py` (500-row fast + 2,000-row balanced + bounded 500-pt diagnostics + RF artifact) |
-| 23 | Security audit & regression security tests | Completed | _in this commit_ | `test_ml_regression_security.py` (AST audit, cross-task, overflow/Inf, transform & upload guards) |
-| 24 | ML reliability, leakage & numerical correctness audit | Pending | — | — |
+| 23 | Security audit & regression security tests | Completed | `9ee15b5` | `test_ml_regression_security.py` + `app/main.py` non-finite 422 JSON sanitizer |
+| 24 | ML reliability, leakage & numerical correctness audit | Completed | _in this commit_ | `test_ml_regression_reliability_audit.py` (test invariance, original units, exact edge cases, group/TS, cls compat) |
 | 25 | Complete backend & frontend quality gates | Pending | — | — |
 | 26 | End-to-end verification (regression + classification backward compat) | Pending | — | — |
 | 27 | Documentation & Milestone 7 final report | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 24:** Create `backend/tests/test_ml_regression_reliability_audit.py` verifying all 18 ML reliability, leakage prevention, and numerical correctness invariants for regression and classification backward compatibility.
+- **Step 25–26:** Add comprehensive end-to-end regression + classification coexistence workflow test (`backend/tests/test_ml_regression_e2e.py`) and run ALL backend + frontend quality gates (`ruff`, `pytest`, `pip check`, `vitest`, `eslint`, `vite build`, zero-new-deps verification).
