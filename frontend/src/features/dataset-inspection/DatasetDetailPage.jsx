@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchDatasetAnalysis } from "../../services/datasetInspectionApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
 import DatasetPreviewTable from "./DatasetPreviewTable.jsx";
+import DatasetQualityView from "./DatasetQualityView.jsx";
+import DatasetStatisticsView from "./DatasetStatisticsView.jsx";
 import "../dataset-management/datasetManagement.css";
 import "./datasetInspection.css";
 
@@ -317,7 +319,7 @@ function DatasetDetailPage({
               {renderQualityTab ? (
                 renderQualityTab(analysis)
               ) : (
-                <p className="muted">Data quality details will appear here.</p>
+                <DatasetQualityView analysis={analysis} />
               )}
             </section>
           )}
@@ -332,7 +334,7 @@ function DatasetDetailPage({
               {renderStatisticsTab ? (
                 renderStatisticsTab(analysis)
               ) : (
-                <p className="muted">Numerical summary statistics will appear here.</p>
+                <DatasetStatisticsView analysis={analysis} />
               )}
             </section>
           )}
