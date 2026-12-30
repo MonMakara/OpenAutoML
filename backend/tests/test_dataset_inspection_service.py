@@ -173,3 +173,74 @@ def test_load_stored_dataset_enforces_limits_and_safe_errors(inspection_env):
 
         with pytest.raises(DatasetValidationError, match="row count"):
             service.load_stored_dataset(oversized_rows_id)
+
+
+def test_paginated_preview_deterministic_order_bounds_and_strict_json(inspection_env):
+    import json
+
+    settings, db_manager, storage = inspection_env
+    csv_payload = (
+        'id,"user name",café,score,joined_at\n'
+        "1,Alice,latte,10.5,2026-01-01\n"
+        "2,Bob,mocha,inf,2026-01-02\n"
+        "3,Cara,,,-inf\n"
+        "4,Dan,tea,42.0,2026-01-04\n"
+        "5,Eve,espresso,7.25,2026-01-05\n"
+    ).encode()
+
+    dataset_id = _seed_dataset(
+        db_manager,
+        storage,
+        payload=csv_payload,
+        display_name="Café Orders",
+    )
+
+    with db_manager.session_scope() as session:
+        repo = SQLAlchemyDatasetRepository(session)
+        service = DatasetInspectionService(
+            DatasetAccessService(repository=repo, storage=storage, settings=settings)
+        )
+
+        page_1 = service.get_preview(dataset_id, page=1, page_size=2)
+        assert page_1.page == 1
+        assert page_1.page_size == 2
+        assert page_1.offset == 0
+        assert page_1.total_rows == 5
+        assert page_1.total_pages == 3
+        assert page_1.preview_rows == 2
+        assert page_1.has_previous is False
+        assert page_1.has_next is True
+        assert page_1.columns == ["id", "user name", "café", "score", "joined_at"]
+        assert "score" in page_1.column_dtypes
+        assert [row["id"] for row in page_1.rows] == [1, 2]
+        assert page_1.rows[1]["score"] is None  # +inf sanitized to None
+
+        page_3 = service.get_preview(dataset_id, page=3, page_size=2)
+        assert page_3.page == 3
+        assert page_3.offset == 4
+        assert page_3.preview_rows == 1
+        assert page_3.has_previous is True
+        assert page_3.has_next is False
+        assert page_3.rows[0]["id"] == 5
+
+        # Page beyond total_pages returns empty rows cleanly
+        beyond = service.get_preview(dataset_id, page=10, page_size=2)
+        assert beyond.rows == []
+        assert beyond.preview_rows == 0
+        assert beyond.total_rows == 5
+        assert beyond.total_pages == 3
+        assert beyond.has_next is False
+
+        # Strict RFC 8259 JSON compliance across all values (no NaN / Infinity)
+        dumped = page_1.model_dump(mode="json")
+        assert json.dumps(dumped, allow_nan=False)
+
+        # Invalid pagination parameters rejected
+        with pytest.raises(DatasetValidationError, match="page_size"):
+            service.get_preview(dataset_id, page=1, page_size=101)
+        with pytest.raises(DatasetValidationError, match="page_size"):
+            service.get_preview(dataset_id, page=1, page_size=0)
+        with pytest.raises(DatasetValidationError, match="page"):
+            service.get_preview(dataset_id, page=0, page_size=10)
+        with pytest.raises(DatasetValidationError, match="offset"):
+            service.get_preview(dataset_id, rows=10, offset=-1)

@@ -129,6 +129,12 @@ class DatasetPreviewResponse(DatasetPreview):
 
     dataset_id: UUID
     offset: int = Field(default=0, ge=0)
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=DEFAULT_PREVIEW_ROWS, ge=1, le=MAX_PREVIEW_ROWS)
+    total_pages: int = Field(default=1, ge=0)
+    has_previous: bool = False
+    has_next: bool = False
+    column_dtypes: dict[str, str] = Field(default_factory=dict)
 
 
 class DatasetAnalysisResponse(DatasetAnalysis):
