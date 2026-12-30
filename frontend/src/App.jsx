@@ -6,6 +6,7 @@ import ExperimentManagementPage from "./features/experiments/ExperimentManagemen
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
 import ModelSelectionPage from "./features/training/ModelSelectionPage.jsx";
+import TrainingHistoryPage from "./features/training/TrainingHistoryPage.jsx";
 import TrainingRunMonitorPage from "./features/training/TrainingRunMonitorPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import "./App.css";
@@ -15,6 +16,9 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/training") {
+    return { view: "training_history", experimentId: null, datasetId: null, runId: null };
+  }
   if (pathPart === "#/training/new") {
     return {
       view: "training_new",
@@ -78,6 +82,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "training_history" && <TrainingHistoryPage />}
       {route.view === "training_new" && (
         <ModelSelectionPage
           key={`train-new-${route.experimentId || ""}`}
