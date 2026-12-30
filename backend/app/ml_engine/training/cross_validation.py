@@ -1,4 +1,4 @@
-"""Leakage-safe classification cross-validation strictly inside the training partition."""
+"""Leakage-safe supervised cross-validation strictly inside the training partition."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from app.ml_engine.experiments.common import ProblemType
 from app.ml_engine.experiments.config import ExperimentConfig
 from app.ml_engine.experiments.cross_validation import build_cv_splitter
 from app.ml_engine.preprocessing.config import PreprocessingConfig
@@ -19,10 +20,20 @@ from app.ml_engine.training.classification.trainer import (
     has_categorical_input_features,
     resolve_effective_features,
 )
-from app.ml_engine.training.common import CandidateStatus, EvaluationSource
-from app.ml_engine.training.configuration import ResolvedCandidateConfig
+from app.ml_engine.training.common import (
+    CandidateStatus,
+    EvaluationSource,
+    is_regression_problem,
+)
+from app.ml_engine.training.configuration import ResolvedCandidateConfig, TargetTransformConfig
 from app.ml_engine.training.exceptions import TrainingCompatibilityError, TrainingError
 from app.ml_engine.training.registry import ModelRegistry
+from app.ml_engine.training.regression.target import validate_and_extract_regression_target
+from app.ml_engine.training.regression.trainer import fit_and_evaluate_regression_partition
+
+_STRATIFIED_CV_STRATEGIES = frozenset(
+    {"stratified_kfold", "repeated_stratified_kfold", "stratified_group_kfold"}
+)
 
 
 @dataclass(frozen=True)
@@ -38,7 +49,7 @@ def materialize_cv_folds(
     df: pd.DataFrame,
     experiment_config: ExperimentConfig,
     split_manifest: dict[str, Any],
-    label_manager: TargetLabelManager,
+    label_manager: TargetLabelManager | None = None,
 ) -> list[MaterializedFold]:
     """Compute shared deterministic CV fold memberships strictly within `train_indices`."""
     train_ids = [int(i) for i in split_manifest.get("train_indices", [])]
@@ -47,11 +58,33 @@ def materialize_cv_folds(
         raise TrainingCompatibilityError("Split manifest has fewer than 2 training rows for CV.")
 
     cv_cfg = experiment_config.cross_validation
+    problem_type = experiment_config.problem_type.value
+    is_reg = is_regression_problem(problem_type)
+
+    if is_reg and cv_cfg.strategy in _STRATIFIED_CV_STRATEGIES:
+        raise TrainingCompatibilityError(
+            f"CV strategy '{cv_cfg.strategy}' is not supported for continuous regression targets. "
+            "Use 'kfold', 'repeated_kfold', 'group_kfold', or 'time_series_split' instead; "
+            "regression targets are never silently binned."
+        )
+
     splitter = build_cv_splitter(cv_cfg)
+    if splitter is None:
+        raise TrainingCompatibilityError(
+            "Cross-validation is disabled in experiment configuration."
+        )
 
     train_pos = np.asarray(train_ids, dtype=int)
-    y_train_enc = label_manager.transform(df.iloc[train_pos][experiment_config.target_column])
     X_dummy = np.zeros((len(train_pos), 1), dtype=float)
+    y_for_split: np.ndarray | None
+    if is_reg:
+        y_for_split = None
+    else:
+        if label_manager is None:
+            raise TrainingCompatibilityError(
+                "Classification cross-validation requires a fitted TargetLabelManager."
+            )
+        y_for_split = label_manager.transform(df.iloc[train_pos][experiment_config.target_column])
 
     split_kwargs: dict[str, Any] = {}
     if cv_cfg.strategy in ("group_kfold", "stratified_group_kfold"):
@@ -65,7 +98,7 @@ def materialize_cv_folds(
     folds: list[MaterializedFold] = []
     try:
         for fold_idx, (tr_rel, va_rel) in enumerate(
-            splitter.split(X_dummy, y_train_enc, **split_kwargs)
+            splitter.split(X_dummy, y_for_split, **split_kwargs)
         ):
             tr_orig = tuple(int(train_pos[i]) for i in tr_rel)
             va_orig = tuple(int(train_pos[i]) for i in va_rel)
@@ -339,3 +372,263 @@ def run_classification_cross_validation(
         "total_duration_seconds": round(time.perf_counter() - t0, 4),
         "label_mapping": label_manager.to_dict(),
     }
+
+
+def run_regression_cross_validation(
+    df: pd.DataFrame,
+    *,
+    experiment_config: ExperimentConfig,
+    folds: list[MaterializedFold],
+    candidate: ResolvedCandidateConfig,
+    preprocessing_config: PreprocessingConfig | None = None,
+    target_transform: TargetTransformConfig | None = None,
+    max_cpu_workers: int | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+    on_fold_complete: Callable[[int, int], None] | None = None,
+    collect_oof: bool = False,
+    registry: ModelRegistry = DEFAULT_MODEL_REGISTRY,
+) -> dict[str, Any]:
+    """Execute leakage-safe regression CV using shared deterministic fold memberships.
+
+    Every fold instantiates a fresh preprocessor, fits any optional target transform
+    strictly on that fold's training rows, inverse-transforms validation predictions back
+    to original target units, and records failed folds explicitly.
+    """
+    if experiment_config.problem_type.value != ProblemType.REGRESSION.value:
+        raise TrainingCompatibilityError(
+            "Regression cross-validation requires problem_type='regression', "
+            f"got '{experiment_config.problem_type.value}'."
+        )
+    if experiment_config.imbalance.strategy != "none":
+        raise TrainingCompatibilityError(
+            f"Class imbalance strategy '{experiment_config.imbalance.strategy}' is not supported "
+            "for regression cross-validation."
+        )
+
+    t0 = time.perf_counter()
+    eff_prep = preprocessing_config or experiment_config.preprocessing_config_snapshot
+    selected_features = resolve_effective_features(df, experiment_config, eff_prep)
+    primary_metric = experiment_config.metrics.primary_metric
+    t_cfg = target_transform or TargetTransformConfig(method="none")
+
+    dev_indices = sorted(
+        {idx for fold in folds for idx in (*fold.train_row_ids, *fold.val_row_ids)}
+    )
+    target_meta = validate_and_extract_regression_target(
+        df.iloc[dev_indices][experiment_config.target_column],
+        target_column=experiment_config.target_column,
+        require_non_constant=True,
+    ).to_metadata_dict()
+
+    fold_results: list[dict[str, Any]] = []
+    oof_folds: list[dict[str, Any]] = []
+    successful_folds = 0
+    failed_folds = 0
+    total_fit_sec = 0.0
+    total_val_sec = 0.0
+    all_warnings: list[str] = list(candidate.warnings)
+    effective_params: dict[str, Any] = dict(candidate.hyperparameters)
+    applied_adjustments: list[str] = []
+    cancelled = False
+
+    for fold in folds:
+        if cancel_check is not None and cancel_check():
+            cancelled = True
+            break
+
+        tr_ids = list(fold.train_row_ids)
+        va_ids = list(fold.val_row_ids)
+        X_tr = df.iloc[tr_ids][selected_features]
+        X_va = df.iloc[va_ids][selected_features]
+
+        try:
+            y_tr_info = validate_and_extract_regression_target(
+                df.iloc[tr_ids][experiment_config.target_column],
+                target_column=experiment_config.target_column,
+                require_non_constant=True,
+            )
+            y_va_info = validate_and_extract_regression_target(
+                df.iloc[va_ids][experiment_config.target_column],
+                target_column=experiment_config.target_column,
+                require_non_constant=False,
+                min_observations=1,
+            )
+            (
+                metrics_payload,
+                _pipe,
+                eff_params,
+                adjustments,
+                fold_warnings,
+                fit_sec,
+                val_sec,
+                y_pred_val,
+            ) = fit_and_evaluate_regression_partition(
+                X_tr,
+                y_tr_info.values,
+                X_va,
+                y_va_info.values,
+                candidate=candidate,
+                experiment_config=experiment_config,
+                selected_features=selected_features,
+                preprocessing_config=eff_prep,
+                target_transform=t_cfg,
+                max_cpu_workers=max_cpu_workers,
+                inside_parallel_cv=False,
+                preserve_pipeline=False,
+                registry=registry,
+            )
+            effective_params = eff_params
+            if adjustments and not applied_adjustments:
+                applied_adjustments = adjustments
+            total_fit_sec += fit_sec
+            total_val_sec += val_sec
+            successful_folds += 1
+            fold_results.append(
+                {
+                    "fold_index": fold.fold_index,
+                    "status": "completed",
+                    "train_rows": len(tr_ids),
+                    "val_rows": len(va_ids),
+                    "fit_duration_seconds": fit_sec,
+                    "validation_duration_seconds": val_sec,
+                    "metrics": metrics_payload,
+                    "resampling_summary": None,
+                    "warnings": fold_warnings,
+                    "error_message": None,
+                }
+            )
+            if collect_oof and y_pred_val is not None:
+                oof_folds.append(
+                    {
+                        "fold_index": fold.fold_index,
+                        "val_row_ids": va_ids,
+                        "y_true": y_va_info.values,
+                        "y_pred": y_pred_val,
+                    }
+                )
+            for w in fold_warnings:
+                if w not in all_warnings:
+                    all_warnings.append(w)
+        except (TrainingError, Exception) as exc:  # noqa: BLE001
+            failed_folds += 1
+            fold_results.append(
+                {
+                    "fold_index": fold.fold_index,
+                    "status": "failed",
+                    "train_rows": len(tr_ids),
+                    "val_rows": len(va_ids),
+                    "fit_duration_seconds": 0.0,
+                    "validation_duration_seconds": 0.0,
+                    "metrics": None,
+                    "resampling_summary": None,
+                    "warnings": [],
+                    "error_message": str(exc),
+                }
+            )
+
+        if on_fold_complete is not None:
+            on_fold_complete(fold.fold_index + 1, len(folds))
+
+    if cancelled:
+        out: dict[str, Any] = {
+            "model_id": candidate.model_id,
+            "display_name": candidate.display_name,
+            "label": candidate.label,
+            "is_baseline": candidate.is_baseline,
+            "status": CandidateStatus.CANCELLED.value,
+            "evaluation_source": EvaluationSource.CROSS_VALIDATION.value,
+            "primary_metric_name": primary_metric,
+            "primary_metric_value": None,
+            "primary_metric_std": None,
+            "eligible_for_ranking": False,
+            "ineligibility_reason": "Training run was cancelled before cross-validation completed.",
+            "cv_strategy": experiment_config.cross_validation.strategy,
+            "total_folds": len(folds),
+            "successful_folds": successful_folds,
+            "failed_folds": failed_folds,
+            "aggregated_metrics": {},
+            "fold_results": fold_results,
+            "effective_hyperparameters": effective_params,
+            "applied_adjustments": applied_adjustments,
+            "warnings": all_warnings,
+            "error_code": "Cancelled",
+            "error_message": "Candidate cancelled during cross-validation.",
+            "fit_duration_seconds": round(total_fit_sec, 4),
+            "validation_duration_seconds": round(total_val_sec, 4),
+            "total_duration_seconds": round(time.perf_counter() - t0, 4),
+            "target_metadata": target_meta,
+            "target_transform_method": t_cfg.method,
+        }
+        if collect_oof:
+            out["_oof_folds"] = oof_folds
+        return out
+
+    aggregated = _aggregate_fold_metrics(fold_results)
+    primary_agg = aggregated.get(primary_metric, {})
+    primary_mean = primary_agg.get("mean")
+    primary_std = primary_agg.get("std")
+
+    if successful_folds == 0:
+        status = CandidateStatus.FAILED.value
+        eligible = False
+        ineligible_reason = "All cross-validation folds failed."
+        first_err = next(
+            (f["error_message"] for f in fold_results if f["error_message"]), "All folds failed."
+        )
+    elif failed_folds > 0:
+        status = CandidateStatus.FAILED.value
+        eligible = False
+        ineligible_reason = (
+            f"Incomplete cross-validation ({failed_folds} of {len(folds)} fold(s) failed); "
+            "incomplete CV candidates are excluded from primary ranking."
+        )
+        first_err = next(
+            (f["error_message"] for f in fold_results if f["error_message"]), ineligible_reason
+        )
+        all_warnings.append(ineligible_reason)
+    elif primary_mean is None:
+        status = CandidateStatus.COMPLETED.value
+        eligible = False
+        ineligible_reason = (
+            f"Primary metric '{primary_metric}' was unavailable across cross-validation folds."
+        )
+        first_err = None
+        all_warnings.append(ineligible_reason)
+    else:
+        status = CandidateStatus.COMPLETED.value
+        eligible = True
+        ineligible_reason = None
+        first_err = None
+
+    result: dict[str, Any] = {
+        "model_id": candidate.model_id,
+        "display_name": candidate.display_name,
+        "label": candidate.label,
+        "is_baseline": candidate.is_baseline,
+        "status": status,
+        "evaluation_source": EvaluationSource.CROSS_VALIDATION.value,
+        "primary_metric_name": primary_metric,
+        "primary_metric_value": primary_mean,
+        "primary_metric_std": primary_std,
+        "eligible_for_ranking": eligible,
+        "ineligibility_reason": ineligible_reason,
+        "cv_strategy": experiment_config.cross_validation.strategy,
+        "total_folds": len(folds),
+        "successful_folds": successful_folds,
+        "failed_folds": failed_folds,
+        "aggregated_metrics": aggregated,
+        "fold_results": fold_results,
+        "effective_hyperparameters": effective_params,
+        "applied_adjustments": applied_adjustments,
+        "warnings": all_warnings,
+        "error_code": "CrossValidationFoldError" if first_err else None,
+        "error_message": first_err,
+        "fit_duration_seconds": round(total_fit_sec, 4),
+        "validation_duration_seconds": round(total_val_sec, 4),
+        "total_duration_seconds": round(time.perf_counter() - t0, 4),
+        "target_metadata": target_meta,
+        "target_transform_method": t_cfg.method,
+    }
+    if collect_oof:
+        result["_oof_folds"] = oof_folds
+    return result
