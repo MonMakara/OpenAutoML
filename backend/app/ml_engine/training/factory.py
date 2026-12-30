@@ -173,6 +173,7 @@ def create_estimator(
     max_cpu_workers: int = 1,
     inside_parallel_cv: bool = False,
     deterministic_mode: bool = True,
+    early_stopping_overrides: dict[str, Any] | None = None,
     registry: ModelRegistry = DEFAULT_MODEL_REGISTRY,
 ) -> BuiltEstimator:
     """Instantiate an allowlisted classification or regression estimator with task checks."""
@@ -193,6 +194,12 @@ def create_estimator(
         )
 
     params = dict(candidate.hyperparameters)
+    if early_stopping_overrides:
+        allowed_es = {"early_stopping", "validation_fraction", "n_iter_no_change", "tol"}
+        for k, v in early_stopping_overrides.items():
+            if k not in allowed_es:
+                raise TrainingConfigError(f"Unsupported early stopping parameter '{k}'.")
+            params[k] = v
     warnings = list(candidate.warnings)
 
     if spec.supports_random_state and deterministic_mode:

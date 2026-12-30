@@ -10,7 +10,11 @@ import pandas as pd
 
 from app.ml_engine.experiments.config import ExperimentConfig
 from app.ml_engine.optimization.common import TrialStatus
-from app.ml_engine.optimization.config import OptimizationRunConfig
+from app.ml_engine.optimization.config import EarlyStoppingConfig, OptimizationRunConfig
+from app.ml_engine.optimization.early_stopping import (
+    extract_early_stopping_outcome,
+    resolve_early_stopping_plan,
+)
 from app.ml_engine.preprocessing.config import PreprocessingConfig
 from app.ml_engine.training.classification.labels import TargetLabelManager
 from app.ml_engine.training.classification.models import DEFAULT_MODEL_REGISTRY
@@ -121,6 +125,7 @@ def _evaluate_cv_trial(
     candidate: Any,
     target_transform: TargetTransformConfig,
     max_cpu_workers: int,
+    early_stopping_cfg: EarlyStoppingConfig | None = None,
     cancel_check: Callable[[], bool] | None = None,
     step_prune_check: Callable[[int, float], tuple[bool, str | None]] | None = None,
     on_fold_complete: Callable[[int, int], None] | None = None,
@@ -146,6 +151,9 @@ def _evaluate_cv_trial(
     pruned = False
     pruning_reason: str | None = None
     cancelled = False
+    es_cfg = early_stopping_cfg or EarlyStoppingConfig(enabled=False)
+    es_summary: dict[str, Any] | None = None
+    stopping_iters: list[int] = []
 
     for fold in folds:
         if cancel_check is not None and cancel_check():
@@ -156,6 +164,14 @@ def _evaluate_cv_trial(
         va_ids = list(fold.val_row_ids)
         X_tr = df.iloc[tr_ids][selected_features]
         X_va = df.iloc[va_ids][selected_features]
+
+        es_plan = resolve_early_stopping_plan(
+            candidate.model_id,
+            es_cfg,
+            experiment_config=experiment_config,
+            train_fold_row_count=len(tr_ids),
+        )
+        es_overrides = es_plan.estimator_overrides if es_plan.active else None
 
         try:
             if is_reg:
@@ -172,7 +188,7 @@ def _evaluate_cv_trial(
                 )
                 (
                     metrics_payload,
-                    _pipe,
+                    fitted_pipe,
                     eff_params,
                     adjustments,
                     fold_warnings,
@@ -191,7 +207,8 @@ def _evaluate_cv_trial(
                     target_transform=target_transform,
                     max_cpu_workers=max_cpu_workers,
                     inside_parallel_cv=False,
-                    preserve_pipeline=False,
+                    preserve_pipeline=es_plan.active,
+                    early_stopping_overrides=es_overrides,
                     registry=registry,
                 )
                 resamp_summary = None
@@ -204,7 +221,7 @@ def _evaluate_cv_trial(
                 y_va = label_mgr.transform(df.iloc[va_ids][experiment_config.target_column])
                 (
                     metrics_payload,
-                    _pipe,
+                    fitted_pipe,
                     eff_params,
                     adjustments,
                     fold_warnings,
@@ -224,9 +241,19 @@ def _evaluate_cv_trial(
                     has_categoricals=context["has_categoricals"],
                     max_cpu_workers=max_cpu_workers,
                     inside_parallel_cv=False,
-                    preserve_pipeline=False,
+                    preserve_pipeline=es_plan.active,
+                    early_stopping_overrides=es_overrides,
                     registry=registry,
                 )
+
+            es_outcome = extract_early_stopping_outcome(
+                fitted_pipe,
+                model_id=candidate.model_id,
+                plan=es_plan,
+            )
+            if es_outcome.get("stopping_iteration") is not None:
+                stopping_iters.append(int(es_outcome["stopping_iteration"]))
+            es_summary = es_outcome
 
             effective_params = eff_params
             if adjustments and not applied_adjustments:
@@ -342,6 +369,13 @@ def _evaluate_cv_trial(
         error_code = None
         error_msg = None
 
+    if es_summary is not None and stopping_iters:
+        es_summary = {
+            **es_summary,
+            "stopping_iteration": int(round(float(np.mean(stopping_iters)))),
+            "fold_stopping_iterations": stopping_iters,
+        }
+
     return {
         "status": status,
         "evaluation_source": EvaluationSource.CROSS_VALIDATION.value,
@@ -361,6 +395,7 @@ def _evaluate_cv_trial(
         "error_code": error_code,
         "error_message": error_msg,
         "pruning_reason": pruning_reason,
+        "early_stopping_info": es_summary,
         "fit_duration_seconds": round(total_fit_sec, 4),
         "validation_duration_seconds": round(total_val_sec, 4),
         "total_duration_seconds": total_sec,
@@ -442,6 +477,7 @@ def execute_optimization_trial(
             candidate=resolved,
             target_transform=run_config.target_transform,
             max_cpu_workers=run_config.max_cpu_workers,
+            early_stopping_cfg=run_config.early_stopping,
             cancel_check=cancel_check,
             step_prune_check=step_prune_check,
             on_fold_complete=on_fold_complete,
@@ -507,6 +543,7 @@ def execute_optimization_trial(
             "total_duration_seconds": outcome.total_duration_seconds,
         }
 
+    resolved_es_info = res.pop("early_stopping_info", early_stopping_info)
     return {
         "trial_number": trial_number,
         "model_id": model_id,
@@ -514,6 +551,6 @@ def execute_optimization_trial(
         "is_baseline": is_baseline,
         "is_default_reference": is_default_reference,
         "hyperparameters": dict(hyperparameters),
-        "early_stopping_info": early_stopping_info,
+        "early_stopping_info": resolved_es_info,
         **res,
     }

@@ -117,6 +117,7 @@ def fit_and_evaluate_partition(
     max_cpu_workers: int | None = None,
     inside_parallel_cv: bool = False,
     preserve_pipeline: bool = False,
+    early_stopping_overrides: dict[str, Any] | None = None,
     registry: ModelRegistry = DEFAULT_MODEL_REGISTRY,
 ) -> tuple[
     dict[str, Any] | None,
@@ -141,6 +142,7 @@ def fit_and_evaluate_partition(
         max_cpu_workers=workers,
         inside_parallel_cv=inside_parallel_cv,
         deterministic_mode=experiment_config.resources.deterministic_mode,
+        early_stopping_overrides=early_stopping_overrides,
         registry=registry,
     )
     resampler = (
