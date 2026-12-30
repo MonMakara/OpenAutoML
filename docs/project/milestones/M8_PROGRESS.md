@@ -18,8 +18,8 @@
 | 4 | Bounded Grid Search strategy | Completed | `489e66c` | `grid_search.py` (lazy conditional generator, exact combo count, budget cap enforcement) |
 | 5 | Reproducible Random Search strategy | Completed | `b0bfa27` | `random_search.py` (seeded PCG64, log/linear/choice/conditional sampling, finite dedup) |
 | 6 | Optional Optuna Bayesian (TPE) optimization integration | Completed | `0aa6beb` | `optuna_strategy.py` (lazy optional import, single-DB state policy, conditional suggest, protocol tests) |
-| 7 | Shared trial execution engine | Completed | _in this commit_ | `trial_executor.py` (shared folds, cls+reg trials, log1p, pruning hook, structured failure) |
-| 8 | Leakage-safe optimization & regression tests | Pending | — | — |
+| 7 | Shared trial execution engine | Completed | `637e8cd` | `trial_executor.py` (shared folds, cls+reg trials, log1p, pruning hook, structured failure) |
+| 8 | Leakage-safe optimization & regression tests | Completed | _in this commit_ | `test_ml_optimization_leakage.py` (held-out invariance, overlap guard, group & time isolation) |
 | 9 | Safe estimator early stopping | Pending | — | — |
 | 10 | Optional genuine intermediate-metric trial pruning | Pending | — | — |
 | 11 | Optimization resource budget manager | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 8:** Create explicit leakage-safety regression tests (`backend/tests/test_ml_optimization_leakage.py`) proving held-out test invariance, group isolation, chronological ordering, shared fold identity across trials, and zero test access during search.
+- **Step 9:** Implement safe estimator early stopping (`backend/app/ml_engine/optimization/early_stopping.py`) strictly inside training folds (disabled automatically for group/chronological splits) and add unit tests.
