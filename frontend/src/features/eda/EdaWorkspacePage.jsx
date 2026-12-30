@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchEdaOverview } from "../../services/edaApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
+import CorrelationPanel from "./CorrelationPanel.jsx";
+import DistributionsPanel from "./DistributionsPanel.jsx";
+import MissingValuesPanel from "./MissingValuesPanel.jsx";
+import OutliersPanel from "./OutliersPanel.jsx";
+import RelationshipsPanel from "./RelationshipsPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../dataset-inspection/datasetInspection.css";
 import "./eda.css";
@@ -339,7 +344,42 @@ function EdaWorkspacePage({
           >
             {activeSection === "overview" && <EdaOverviewSection overview={overview} />}
 
-            {activeSection !== "overview" &&
+            {activeSection === "distributions" &&
+              (sectionRenderers.distributions ? (
+                sectionRenderers.distributions(overview)
+              ) : (
+                <DistributionsPanel datasetId={datasetId} columns={overview.columns || []} />
+              ))}
+
+            {activeSection === "relationships" &&
+              (sectionRenderers.relationships ? (
+                sectionRenderers.relationships(overview)
+              ) : (
+                <RelationshipsPanel datasetId={datasetId} columns={overview.columns || []} />
+              ))}
+
+            {activeSection === "correlation" &&
+              (sectionRenderers.correlation ? (
+                sectionRenderers.correlation(overview)
+              ) : (
+                <CorrelationPanel datasetId={datasetId} />
+              ))}
+
+            {activeSection === "missing" &&
+              (sectionRenderers.missing ? (
+                sectionRenderers.missing(overview)
+              ) : (
+                <MissingValuesPanel datasetId={datasetId} />
+              ))}
+
+            {activeSection === "outliers" &&
+              (sectionRenderers.outliers ? (
+                sectionRenderers.outliers(overview)
+              ) : (
+                <OutliersPanel datasetId={datasetId} />
+              ))}
+
+            {(activeSection === "target" || activeSection === "insights") &&
               (sectionRenderers[activeSection] ? (
                 sectionRenderers[activeSection](overview)
               ) : (
