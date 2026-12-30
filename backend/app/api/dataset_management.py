@@ -1,6 +1,7 @@
 """Dataset upload and lifecycle management routes (owned by task AML-021)."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
@@ -21,6 +22,7 @@ from app.repositories.dataset_repository import (
     DatasetRepository,
 )
 from app.schemas import (
+    DatasetDeleteResponse,
     DatasetListResponse,
     DatasetMetadataResponse,
     DatasetUpdateRequest,
@@ -174,4 +176,26 @@ def download_dataset(
         service.stream_dataset_file(info.storage_key),
         media_type=info.media_type,
         headers=headers,
+    )
+
+
+@router.delete(
+    "/{dataset_id}",
+    response_model=DatasetDeleteResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def delete_dataset(
+    dataset_id: str,
+    service: DatasetManagementService = Depends(_get_management_service),  # noqa: B008
+) -> DatasetDeleteResponse:
+    """Safely remove a dataset's stored file and metadata record."""
+    deleted_id = service.delete_dataset(dataset_id)
+    return DatasetDeleteResponse(
+        id=UUID(deleted_id),
+        deleted=True,
+        message="Dataset deleted successfully.",
     )

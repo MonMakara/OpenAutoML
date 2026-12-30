@@ -334,3 +334,97 @@ def test_download_dataset_streams_original_bytes_and_handles_errors(api_env):
     assert missing_file_resp.status_code == 500
     assert missing_file_resp.json()["code"] == "DATASET_STORAGE_MISSING"
     assert str(settings.storage_dir) not in missing_file_resp.text
+
+
+def test_delete_dataset_removes_file_and_record_and_handles_repeat_and_missing_file(api_env):
+    app, client, settings = api_env
+
+    # Normal upload + delete + repeat delete
+    upload = client.post(
+        "/api/datasets/upload",
+        files={"file": ("to_delete.csv", b"a,b\n1,2\n", "text/csv")},
+    )
+    dataset_id = upload.json()["id"]
+
+    deleted = client.delete(f"/api/datasets/{dataset_id}")
+    assert deleted.status_code == 200
+    assert deleted.json() == {
+        "id": dataset_id,
+        "deleted": True,
+        "message": "Dataset deleted successfully.",
+    }
+    assert client.get(f"/api/datasets/{dataset_id}").status_code == 404
+    assert client.delete(f"/api/datasets/{dataset_id}").status_code == 404
+    stored_files = [
+        p.name for p in (settings.storage_dir / "datasets").iterdir() if p.name != ".gitkeep"
+    ]
+    assert stored_files == []
+
+    # Missing backing file (inconsistent storage state) -> still cleans up DB record cleanly
+    upload_orphan = client.post(
+        "/api/datasets/upload",
+        files={"file": ("orphan.csv", b"a,b\n1,2\n", "text/csv")},
+    )
+    orphan_id = upload_orphan.json()["id"]
+    with app.state.db_manager.session_scope() as session:
+        from app.models.dataset import Dataset
+
+        orphan_key = session.get(Dataset, orphan_id).storage_key
+    app.state.storage_service.delete_file("datasets", orphan_key)
+
+    orphan_del = client.delete(f"/api/datasets/{orphan_id}")
+    assert orphan_del.status_code == 200
+    assert client.get(f"/api/datasets/{orphan_id}").status_code == 404
+
+
+def test_delete_dataset_handles_storage_and_database_failures_safely(api_env, monkeypatch):
+    app, client, settings = api_env
+
+    upload = client.post(
+        "/api/datasets/upload",
+        files={"file": ("locked.csv", b"a,b\n1,2\n", "text/csv")},
+    )
+    dataset_id = upload.json()["id"]
+
+    # Storage failure leaves record in `deleting` (409 on download) and does not leak path
+    def fail_delete_file(*_args, **_kwargs):
+        raise StorageError("permission denied /secret/storage/path")
+
+    monkeypatch.setattr(app.state.storage_service, "delete_file", fail_delete_file)
+    storage_fail = client.delete(f"/api/datasets/{dataset_id}")
+    assert storage_fail.status_code == 500
+    assert storage_fail.json()["code"] == "STORAGE_DELETE_ERROR"
+    assert "/secret/storage/path" not in storage_fail.text
+
+    meta = client.get(f"/api/datasets/{dataset_id}")
+    assert meta.status_code == 200
+    assert meta.json()["status"] == "deleting"
+    assert client.get(f"/api/datasets/{dataset_id}/download").status_code == 409
+    monkeypatch.undo()
+
+    # Retrying delete now succeeds cleanly once storage is healthy again
+    retry_delete = client.delete(f"/api/datasets/{dataset_id}")
+    assert retry_delete.status_code == 200
+    assert client.get(f"/api/datasets/{dataset_id}").status_code == 404
+
+    # Database failure during final record delete
+    from app.repositories.dataset_repository import SQLAlchemyDatasetRepository
+
+    upload2 = client.post(
+        "/api/datasets/upload",
+        files={"file": ("db_fail.csv", b"a,b\n1,2\n", "text/csv")},
+    )
+    dataset_id2 = upload2.json()["id"]
+
+    def fail_repo_delete(_self, _dataset_id):
+        raise DatabaseError("db write failed")
+
+    monkeypatch.setattr(SQLAlchemyDatasetRepository, "delete", fail_repo_delete)
+    db_fail = client.delete(f"/api/datasets/{dataset_id2}")
+    assert db_fail.status_code == 500
+    assert db_fail.json()["code"] == "DATABASE_ERROR"
+    assert str(settings.storage_dir) not in db_fail.text
+    monkeypatch.undo()
+
+    # Invalid UUID
+    assert client.delete("/api/datasets/invalid-id").status_code == 422

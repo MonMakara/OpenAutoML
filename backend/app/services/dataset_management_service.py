@@ -307,3 +307,60 @@ class DatasetManagementService:
         with self._storage.open_file("datasets", storage_key) as handle:
             while chunk := handle.read(_DOWNLOAD_CHUNK_SIZE):
                 yield chunk
+
+    def delete_dataset(self, dataset_id: str) -> str:
+        """Safely delete a dataset's stored file and metadata record.
+
+        Consistency policy:
+        1. Mark record `deleting` and commit so concurrent readers immediately
+           receive 409 instead of reading partially removed data.
+        2. Delete the single stored file referenced by trusted `storage_key`
+           (if already absent on disk, continue removing the orphaned DB record).
+        3. If file deletion fails (e.g., permission error), raise 500 while
+           leaving the record in `deleting` state for safe retry.
+        4. Delete the DB record and commit.
+        """
+        normalized_id = validate_dataset_id(dataset_id)
+        record = self.get_dataset(normalized_id)
+        storage_key = record.storage_key
+
+        try:
+            self._repository.update(
+                normalized_id,
+                DatasetUpdateParams(status=DatasetStatus.DELETING),
+            )
+            self._session.commit()
+        except DatabaseError as exc:
+            self._session.rollback()
+            logger.exception(
+                "Database failure transitioning dataset %s to deleting.", normalized_id
+            )
+            raise ServiceError(
+                "Unable to initiate dataset deletion.",
+                code="DATABASE_ERROR",
+                status_code=500,
+            ) from exc
+
+        try:
+            self._storage.delete_file("datasets", storage_key)
+        except StorageError as exc:
+            logger.exception("Storage failure deleting dataset file for %s.", normalized_id)
+            raise ServiceError(
+                "Unable to delete stored dataset file.",
+                code="STORAGE_DELETE_ERROR",
+                status_code=500,
+            ) from exc
+
+        try:
+            self._repository.delete(normalized_id)
+            self._session.commit()
+        except DatabaseError as exc:
+            self._session.rollback()
+            logger.exception("Database failure removing dataset metadata %s.", normalized_id)
+            raise ServiceError(
+                "Unable to delete dataset metadata.",
+                code="DATABASE_ERROR",
+                status_code=500,
+            ) from exc
+
+        return normalized_id
