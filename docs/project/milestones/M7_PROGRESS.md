@@ -24,8 +24,8 @@
 | 10 | Regression training service | Completed | `6c61989` | `regression/trainer.py` (log1p original units + graceful domain failure) passed |
 | 11 | Shared cross-validation extended for regression | Completed | `2f09ed1` | `cross_validation.py` (KFold, RepeatedKFold, GroupKFold, TimeSeriesSplit, stratified guard) |
 | 12 | Multi-model regression profiles & runner | Completed | `968e367` | `runner.py` (`execute_regression_training_run`, `execute_training_run` dispatcher, profiles) |
-| 13 | Direction-aware candidate ranking & development-only refit | Completed | _in this commit_ | `comparison.py` (`rank_candidates`, `refit_selected_regression_candidate`, zero test leakage) |
-| 14 | Basic validation residual diagnostics & chart payloads | Pending | — | — |
+| 13 | Direction-aware candidate ranking & development-only refit | Completed | `edd24ab` | `comparison.py` (`rank_candidates`, `refit_selected_regression_candidate`, zero test leakage) |
+| 14 | Basic validation residual diagnostics & chart payloads | Completed | _in this commit_ | `regression/diagnostics.py` (actual vs pred, residuals, histogram, repeated-CV dedup, sampling) |
 | 15 | Training persistence & artifact integration for regression | Pending | — | — |
 | 16 | Shared background execution integration (mixed cls + reg) | Pending | — | — |
 | 17 | Task-aware training API + `GET /api/ml/regression/models` | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 14:** Create `backend/app/ml_engine/training/regression/diagnostics.py` for basic validation residual diagnostics (actual vs predicted, residual vs predicted, residual histogram, deterministic sampling, repeated-CV handling, clear disclaimers) and wire into regression CV/runner.
+- **Step 15:** Extend `backend/app/repositories/training_repository.py` (problem_type & status filters) and `backend/app/services/training_artifact_store.py` (regression refit artifact persistence & SHA-256 verification).

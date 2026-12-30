@@ -31,6 +31,10 @@ from app.ml_engine.training.cross_validation import (
 )
 from app.ml_engine.training.exceptions import TrainingCompatibilityError
 from app.ml_engine.training.registry import ModelRegistry
+from app.ml_engine.training.regression.diagnostics import (
+    compute_cv_oof_diagnostics,
+    compute_regression_diagnostics,
+)
 from app.ml_engine.training.regression.target import validate_and_extract_regression_target
 from app.ml_engine.training.regression.trainer import (
     RegressionCandidateOutcome,
@@ -699,8 +703,17 @@ def execute_regression_training_run(
                 max_cpu_workers=max_workers,
                 cancel_check=cancel_check,
                 on_fold_complete=_on_fold,
+                collect_oof=True,
                 registry=registry,
             )
+            oof_folds = cand_res.pop("_oof_folds", None)
+            if cand_res["status"] == CandidateStatus.COMPLETED.value and oof_folds:
+                cand_res["diagnostics"] = compute_cv_oof_diagnostics(
+                    oof_folds,
+                    cv_strategy=experiment_config.cross_validation.strategy,
+                )
+            else:
+                cand_res["diagnostics"] = None
             if cand_res["status"] == CandidateStatus.CANCELLED.value:
                 was_cancelled = True
         else:
@@ -715,7 +728,18 @@ def execute_regression_training_run(
                 preserve_fitted_pipeline=False,
                 registry=registry,
             )
-            cand_res = _format_regression_holdout_as_candidate_result(outcome)
+            cand_res = _format_regression_holdout_as_candidate_result(
+                outcome, collect_predictions=True
+            )
+            holdout_preds = cand_res.pop("_holdout_predictions", None)
+            if cand_res["status"] == CandidateStatus.COMPLETED.value and holdout_preds:
+                cand_res["diagnostics"] = compute_regression_diagnostics(
+                    holdout_preds["y_true"],
+                    holdout_preds["y_pred"],
+                    evaluation_source=EvaluationSource.VALIDATION_PARTITION.value,
+                )
+            else:
+                cand_res["diagnostics"] = None
 
         candidate_results.append(cand_res)
         if progress_callback is not None:
