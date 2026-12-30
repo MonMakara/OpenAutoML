@@ -19,8 +19,8 @@
 | 5 | Numerical target validation | Completed | `3f259e4` | `regression/target.py` (units, range, zero/neg/const/non-finite guards) passed |
 | 6 | Leakage-safe regression pipeline integration | Completed | `2ed3793` | `regression/pipeline.py` (M4 prep, unseen cats, imbalance guard) passed |
 | 7 | Optional numerical target transformations | Completed | `91b4fae` | `regression/target_transforms.py` (6 methods, inverse units, domain guard) passed |
-| 8 | Regression metrics engine (10 metrics + conventions) | Completed | _in this commit_ | `metrics_registry.py` (+smape/msle/rmsle) + `regression/metrics.py` verified |
-| 9 | Regression baseline models (`DummyRegressor`) | Pending | — | — |
+| 8 | Regression metrics engine (10 metrics + conventions) | Completed | `ab5210f` | `metrics_registry.py` (+smape/msle/rmsle) + `regression/metrics.py` verified |
+| 9 | Regression baseline models (`DummyRegressor`) | Completed | _in this commit_ | `regression/baseline.py` (mean/median/quantile/constant) passed |
 | 10 | Regression training service | Pending | — | — |
 | 11 | Shared cross-validation extended for regression | Pending | — | — |
 | 12 | Multi-model regression profiles & runner | Pending | — | — |
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 9:** Implement regression baseline evaluation (`backend/app/ml_engine/training/regression/baseline.py`) using `DummyRegressor` (`mean`, `median`, `quantile`, `constant`) on identical partitions and regression metrics.
+- **Step 10:** Implement regression trainer (`backend/app/ml_engine/training/regression/trainer.py`) integrating numerical target validation, leakage-safe preprocessing pipeline, optional target transformation, regression metrics, and graceful failure capture.
