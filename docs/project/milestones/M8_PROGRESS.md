@@ -20,8 +20,8 @@
 | 6 | Optional Optuna Bayesian (TPE) optimization integration | Completed | `0aa6beb` | `optuna_strategy.py` (lazy optional import, single-DB state policy, conditional suggest, protocol tests) |
 | 7 | Shared trial execution engine | Completed | `637e8cd` | `trial_executor.py` (shared folds, cls+reg trials, log1p, pruning hook, structured failure) |
 | 8 | Leakage-safe optimization & regression tests | Completed | `754a9ae` | `test_ml_optimization_leakage.py` (held-out invariance, overlap guard, group & time isolation) |
-| 9 | Safe estimator early stopping | Completed | _in this commit_ | `early_stopping.py` + `factory.py`/`trial_executor.py` hook (inner split only, group/time guard) |
-| 10 | Optional genuine intermediate-metric trial pruning | Pending | — | — |
+| 9 | Safe estimator early stopping | Completed | `829f86c` | `early_stopping.py` + `factory.py`/`trial_executor.py` hook (inner split only, group/time guard) |
+| 10 | Optional genuine intermediate-metric trial pruning | Completed | _in this commit_ | `pruning.py` (`FoldStepPruner`, median/percentile, warmup, direction-aware, TS/holdout guard) |
 | 11 | Optimization resource budget manager | Pending | — | — |
 | 12 | Configurable optimization profiles (`fast`/`balanced`/`thorough`/`custom`) | Pending | — | — |
 | 13 | Direction-aware trial ranking, best config & parameter importance | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 10:** Implement optional genuine fold-step trial pruning (`backend/app/ml_engine/optimization/pruning.py`) supporting `median` and `percentile` strategies with direction awareness, minimum completed trials, minimum steps, and explicit pruning reasons.
+- **Step 11:** Implement `OptimizationBudgetManager` (`backend/app/ml_engine/optimization/budget.py`) enforcing hard/soft trial, per-model, duration, worker, and fold limits + computing estimated computational work (`trials × folds + reference fits`).
