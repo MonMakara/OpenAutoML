@@ -1,5 +1,5 @@
 /**
- * Centralized Classification Training API client (Milestone 6 / AML-060).
+ * Centralized Supervised Training API client (Milestones 6–7 / AML-060 & AML-070).
  */
 
 import { apiRequest } from "./api.js";
@@ -8,6 +8,13 @@ const TRAIN_TIMEOUT_MS = 30000;
 
 export function fetchClassificationModels({ signal } = {}) {
   return apiRequest("/api/ml/classification/models", {
+    signal,
+    timeoutMs: TRAIN_TIMEOUT_MS,
+  });
+}
+
+export function fetchRegressionModels({ signal } = {}) {
+  return apiRequest("/api/ml/regression/models", {
     signal,
     timeoutMs: TRAIN_TIMEOUT_MS,
   });
@@ -25,6 +32,8 @@ export function submitTrainingRun(experimentId, config) {
 export function listTrainingRuns({
   experimentId = null,
   datasetId = null,
+  problemType = null,
+  status = null,
   limit = 20,
   offset = 0,
   signal,
@@ -32,6 +41,8 @@ export function listTrainingRuns({
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (experimentId) params.set("experiment_id", experimentId);
   if (datasetId) params.set("dataset_id", datasetId);
+  if (problemType) params.set("problem_type", problemType);
+  if (status) params.set("status", status);
   return apiRequest(`/api/training/runs?${params.toString()}`, {
     signal,
     timeoutMs: TRAIN_TIMEOUT_MS,

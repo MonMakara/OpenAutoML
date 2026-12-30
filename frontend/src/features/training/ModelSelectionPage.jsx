@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { listExperiments } from "../../services/experimentsApi.js";
-import { fetchClassificationModels, submitTrainingRun } from "../../services/trainingApi.js";
+import {
+  fetchClassificationModels,
+  fetchRegressionModels,
+  submitTrainingRun,
+} from "../../services/trainingApi.js";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../experiments/experiments.css";
@@ -11,8 +15,15 @@ import "./training.css";
 const DEFAULT_API = {
   listExperiments,
   fetchClassificationModels,
+  fetchRegressionModels,
   submitTrainingRun,
 };
+
+const SUPPORTED_PROBLEM_TYPES = new Set([
+  "binary_classification",
+  "multiclass_classification",
+  "regression",
+]);
 
 function parseHpInput(spec, rawValue) {
   if (spec.param_type === "bool") return Boolean(rawValue);
@@ -37,23 +48,22 @@ function ModelSelectionPage({
   onRunCreated = null,
 }) {
   const [loading, setLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const [experiments, setExperiments] = useState([]);
-  const [catalog, setCatalog] = useState({
-    models: [],
-    profiles: [],
-    baseline_strategies: [],
-    baseline_explanation: "",
-  });
+  const [catalogsByFamily, setCatalogsByFamily] = useState({});
 
   const [uiMode, setUiMode] = useState("beginner");
   const [experimentId, setExperimentId] = useState(initialExperimentId || "");
-  const [runName, setRunName] = useState("Classification Training Run");
+  const [runName, setRunName] = useState("Supervised Training Run");
   const [profile, setProfile] = useState("balanced");
   const [includeBaseline, setIncludeBaseline] = useState(true);
   const [baselineStrategy, setBaselineStrategy] = useState("most_frequent");
+  const [baselineQuantile, setBaselineQuantile] = useState("0.5");
+  const [baselineConstant, setBaselineConstant] = useState("0");
+  const [targetTransform, setTargetTransform] = useState("none");
   const [selectedModelIds, setSelectedModelIds] = useState([]);
   const [hyperparamsByModel, setHyperparamsByModel] = useState({});
   const [maxDuration, setMaxDuration] = useState("");
@@ -61,48 +71,107 @@ function ModelSelectionPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    async function loadInitial() {
+    async function loadExperimentsList() {
       setLoading(true);
       setError("");
       try {
-        const [expRes, catRes] = await Promise.all([
-          api.listExperiments({ limit: 100, offset: 0, signal: controller.signal }),
-          api.fetchClassificationModels({ signal: controller.signal }),
-        ]);
-        const clsExps = (expRes.items || []).filter(
-          (e) =>
-            e.problem_type === "binary_classification" ||
-            e.problem_type === "multiclass_classification"
-        );
-        setExperiments(clsExps);
-        setCatalog(catRes || { models: [], profiles: [], baseline_strategies: [] });
-
-        if (!initialExperimentId && clsExps.length > 0) {
-          setExperimentId(clsExps[0].id);
-        }
-        const defaults = {};
-        (catRes?.models || []).forEach((m) => {
-          defaults[m.id] = { ...(m.default_hyperparameters || {}) };
+        const expRes = await api.listExperiments({
+          limit: 100,
+          offset: 0,
+          signal: controller.signal,
         });
-        setHyperparamsByModel(defaults);
+        const supportedExps = (expRes.items || []).filter((e) =>
+          SUPPORTED_PROBLEM_TYPES.has(e.problem_type)
+        );
+        setExperiments(supportedExps);
 
-        const balancedProf = (catRes?.profiles || []).find((p) => p.id === "balanced");
-        if (balancedProf?.model_ids?.length) {
-          setSelectedModelIds(balancedProf.model_ids);
+        let chosen = supportedExps.find((e) => e.id === initialExperimentId) || null;
+        if (!chosen && !initialExperimentId && supportedExps.length > 0) {
+          chosen = supportedExps[0];
+          setExperimentId(chosen.id);
         }
       } catch (err) {
         if (err.name === "AbortError") return;
-        setError(err.message || "Failed to load classification models or experiments.");
+        setError(err.message || "Failed to load experiments.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     }
-    loadInitial();
+    loadExperimentsList();
     return () => controller.abort();
   }, [api, initialExperimentId]);
 
+  const selectedExp = experiments.find((e) => e.id === experimentId) || null;
+  const taskFamily = selectedExp?.problem_type === "regression" ? "regression" : "classification";
+  const isRegression = taskFamily === "regression";
+  const catalog = catalogsByFamily[taskFamily] || {
+    models: [],
+    profiles: [],
+    baseline_strategies: [],
+    baseline_explanation: "",
+    target_transforms: [],
+  };
+
+  useEffect(() => {
+    if (loading) return;
+    const cached = catalogsByFamily[taskFamily];
+    if (cached) {
+      const balancedProf = (cached.profiles || []).find((p) => p.id === "balanced");
+      setSelectedModelIds(balancedProf?.model_ids || []);
+      setBaselineStrategy(taskFamily === "regression" ? "mean" : "most_frequent");
+      if (taskFamily !== "regression") {
+        setTargetTransform("none");
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    async function loadCatalog() {
+      setCatalogLoading(true);
+      setError("");
+      try {
+        const fetcher =
+          taskFamily === "regression"
+            ? api.fetchRegressionModels || fetchRegressionModels
+            : api.fetchClassificationModels || fetchClassificationModels;
+        const catRes = await fetcher({ signal: controller.signal });
+        const normalized = catRes || {
+          models: [],
+          profiles: [],
+          baseline_strategies: [],
+          baseline_explanation: "",
+          target_transforms: [],
+        };
+        setCatalogsByFamily((prev) => ({ ...prev, [taskFamily]: normalized }));
+
+        setHyperparamsByModel((prev) => {
+          const next = { ...prev };
+          (normalized.models || []).forEach((m) => {
+            if (!next[m.id]) {
+              next[m.id] = { ...(m.default_hyperparameters || {}) };
+            }
+          });
+          return next;
+        });
+
+        const balancedProf = (normalized.profiles || []).find((p) => p.id === "balanced");
+        setSelectedModelIds(balancedProf?.model_ids || []);
+        setBaselineStrategy(taskFamily === "regression" ? "mean" : "most_frequent");
+        if (taskFamily !== "regression") {
+          setTargetTransform("none");
+        }
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        setError(err.message || `Failed to load ${taskFamily} algorithm registry.`);
+      } finally {
+        if (!controller.signal.aborted) setCatalogLoading(false);
+      }
+    }
+    loadCatalog();
+    return () => controller.abort();
+  }, [api, catalogsByFamily, loading, taskFamily]);
+
   const nonBaselineModels = (catalog.models || []).filter((m) => !m.is_baseline);
-  const selectedExp = experiments.find((e) => e.id === experimentId);
 
   const toggleModel = (modelId) => {
     setProfile("custom");
@@ -137,7 +206,7 @@ function ModelSelectionPage({
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!experimentId) {
-      setError("Please select a classification experiment first.");
+      setError("Please select an experiment first.");
       return;
     }
     setSubmitting(true);
@@ -151,12 +220,25 @@ function ModelSelectionPage({
           }))
         : [];
       const payload = {
-        name: runName.trim() || "Classification Training Run",
+        name:
+          runName.trim() ||
+          (isRegression ? "Regression Training Run" : "Classification Training Run"),
         profile: useCustom ? "custom" : profile,
         include_baseline: includeBaseline,
         baseline_strategy: baselineStrategy,
         candidates,
       };
+      if (isRegression) {
+        if (includeBaseline && baselineStrategy === "quantile") {
+          payload.baseline_quantile = Number.parseFloat(baselineQuantile);
+        }
+        if (includeBaseline && baselineStrategy === "constant") {
+          payload.baseline_constant = Number.parseFloat(baselineConstant);
+        }
+        if (targetTransform && targetTransform !== "none") {
+          payload.target_transform = { method: targetTransform };
+        }
+      }
       if (maxDuration) payload.max_training_duration_seconds = Number(maxDuration);
       if (maxWorkers) payload.max_cpu_workers = Number(maxWorkers);
 
@@ -167,7 +249,7 @@ function ModelSelectionPage({
         window.location.hash = `#/training/${encodeURIComponent(created.id)}`;
       }
     } catch (err) {
-      setError(err.message || "Failed to start classification training run.");
+      setError(err.message || `Failed to start ${taskFamily} training run.`);
     } finally {
       setSubmitting(false);
     }
@@ -177,10 +259,12 @@ function ModelSelectionPage({
     <main>
       <header className="app-header">
         <div>
-          <h1 className="app-title">Classification Model Training</h1>
+          <h1 className="app-title">
+            {isRegression ? "Regression Model Training" : "Classification Model Training"}
+          </h1>
           <p className="app-subtitle">
-            Select a validated classification experiment and configure candidate algorithms from the
-            authoritative backend registry.
+            Select a validated classification or regression experiment and configure candidate
+            algorithms from the authoritative backend registry.
           </p>
         </div>
         <div className="eda-header-actions">
@@ -215,9 +299,9 @@ function ModelSelectionPage({
         </div>
       )}
 
-      {loading ? (
+      {loading || catalogLoading || (!catalogsByFamily[taskFamily] && !error) ? (
         <section className="card">
-          <p className="muted">Loading classification experiments and algorithm registry…</p>
+          <p className="muted">Loading experiments and {taskFamily} algorithm registry…</p>
         </section>
       ) : (
         <form className="stack" onSubmit={handleSubmit}>
@@ -225,13 +309,13 @@ function ModelSelectionPage({
             <h2>1. Experiment &amp; Run Settings</h2>
             <div className="eda-controls">
               <div className="eda-control-group">
-                <label htmlFor="train-exp-select">Classification Experiment</label>
+                <label htmlFor="train-exp-select">Supervised Experiment</label>
                 <select
                   id="train-exp-select"
                   value={experimentId}
                   onChange={(e) => setExperimentId(e.target.value)}
                 >
-                  <option value="">Choose a classification experiment…</option>
+                  <option value="">Choose an experiment…</option>
                   {experiments.map((exp) => (
                     <option key={exp.id} value={exp.id}>
                       {exp.name} — {exp.problem_type.replaceAll("_", " ")} ({exp.status})
@@ -252,8 +336,8 @@ function ModelSelectionPage({
             </div>
             {experiments.length === 0 && (
               <div className="eda-warning-box">
-                No classification experiments found yet.{" "}
-                <a href="#/experiments/new">Create a classification experiment first</a>.
+                No experiments found yet.{" "}
+                <a href="#/experiments/new">Create an experiment first</a>.
               </div>
             )}
             {selectedExp && (
@@ -266,7 +350,7 @@ function ModelSelectionPage({
           </section>
 
           <section className="card stack">
-            <h2>2. Baseline Comparison</h2>
+            <h2>2. Baseline Comparison{isRegression ? " & Target Transform" : ""}</h2>
             <div className="eda-controls">
               <label className="prep-col-chip">
                 <input
@@ -274,7 +358,7 @@ function ModelSelectionPage({
                   checked={includeBaseline}
                   onChange={(e) => setIncludeBaseline(e.target.checked)}
                 />
-                Include DummyClassifier Baseline
+                Include {isRegression ? "DummyRegressor" : "DummyClassifier"} Baseline
               </label>
               {includeBaseline && (
                 <div className="eda-control-group">
@@ -292,9 +376,58 @@ function ModelSelectionPage({
                   </select>
                 </div>
               )}
+              {isRegression && includeBaseline && baselineStrategy === "quantile" && (
+                <div className="eda-control-group">
+                  <label htmlFor="train-baseline-quantile">Quantile (0.0 – 1.0)</label>
+                  <input
+                    id="train-baseline-quantile"
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={baselineQuantile}
+                    onChange={(e) => setBaselineQuantile(e.target.value)}
+                  />
+                </div>
+              )}
+              {isRegression && includeBaseline && baselineStrategy === "constant" && (
+                <div className="eda-control-group">
+                  <label htmlFor="train-baseline-constant">Constant Value</label>
+                  <input
+                    id="train-baseline-constant"
+                    type="number"
+                    step="any"
+                    value={baselineConstant}
+                    onChange={(e) => setBaselineConstant(e.target.value)}
+                  />
+                </div>
+              )}
+              {isRegression && (catalog.target_transforms || []).length > 0 && (
+                <div className="eda-control-group">
+                  <label htmlFor="train-target-transform">Target Transformation (Optional)</label>
+                  <select
+                    id="train-target-transform"
+                    value={targetTransform}
+                    onChange={(e) => setTargetTransform(e.target.value)}
+                  >
+                    {catalog.target_transforms.map((tt) => (
+                      <option key={tt.id} value={tt.id}>
+                        {tt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
             {catalog.baseline_explanation && (
               <p className="muted">{catalog.baseline_explanation}</p>
+            )}
+            {isRegression && targetTransform !== "none" && (
+              <div className="eda-note-box">
+                <strong>Target transform active ({targetTransform}):</strong> Fitted strictly on
+                each training fold; validation predictions and metrics are automatically inverted
+                back to original target units.
+              </div>
             )}
           </section>
 
@@ -361,6 +494,9 @@ function ModelSelectionPage({
                         )}
                         {model.supports_class_weight && (
                           <span className="format-pill">Class weight</span>
+                        )}
+                        {model.supports_sample_weight && (
+                          <span className="format-pill">Sample weight</span>
                         )}
                         {!model.available && <span className="format-pill">Unavailable</span>}
                       </div>
@@ -465,7 +601,11 @@ function ModelSelectionPage({
               className="btn btn-primary"
               disabled={submitting || !experimentId}
             >
-              {submitting ? "Submitting Training Run…" : "Start Classification Training"}
+              {submitting
+                ? "Submitting Training Run…"
+                : isRegression
+                  ? "Start Regression Training"
+                  : "Start Classification Training"}
             </button>
           </div>
         </form>

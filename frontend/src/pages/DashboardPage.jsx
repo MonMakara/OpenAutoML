@@ -52,7 +52,7 @@ function DashboardPage() {
         </div>
         <div className="eda-header-actions">
           <a href="#/training/new" className="btn btn-secondary btn-sm">
-            Train Classifier
+            Train Models
           </a>
           <a href="#/experiments" className="btn btn-primary btn-sm">
             ML Experiments
