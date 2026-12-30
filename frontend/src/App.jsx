@@ -3,28 +3,47 @@ import { useEffect, useState } from "react";
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
+import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import PreprocessingWorkspacePage from "./features/preprocessing/PreprocessingWorkspacePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import "./App.css";
 
 function parseRouteFromHash(hash) {
   const value = hash || "";
-  if (/^#\/experiments(?:[/?#]|$)/.test(value)) {
-    return { view: "experiments", datasetId: null };
+  const [pathPart, queryPart] = value.split("?");
+  const params = new URLSearchParams(queryPart || "");
+
+  if (pathPart === "#/experiments/new") {
+    return {
+      view: "experiment_wizard",
+      experimentId: null,
+      datasetId: params.get("datasetId") || null,
+    };
   }
-  const prepMatch = value.match(/^#\/datasets\/([^/?#]+)\/preprocessing(?:[/?#]|$)/);
+  const expEditMatch = pathPart.match(/^#\/experiments\/([^/?#]+)$/);
+  if (expEditMatch) {
+    return {
+      view: "experiment_wizard",
+      experimentId: decodeURIComponent(expEditMatch[1]),
+      datasetId: null,
+    };
+  }
+  if (pathPart === "#/experiments") {
+    return { view: "experiments", datasetId: null, experimentId: null };
+  }
+  const prepMatch = pathPart.match(/^#\/datasets\/([^/?#]+)\/preprocessing$/);
   if (prepMatch) {
-    return { view: "preprocessing", datasetId: decodeURIComponent(prepMatch[1]) };
+    return { view: "preprocessing", datasetId: decodeURIComponent(prepMatch[1]), experimentId: null };
   }
-  const edaMatch = value.match(/^#\/datasets\/([^/?#]+)\/eda(?:[/?#]|$)/);
+  const edaMatch = pathPart.match(/^#\/datasets\/([^/?#]+)\/eda$/);
   if (edaMatch) {
-    return { view: "eda", datasetId: decodeURIComponent(edaMatch[1]) };
+    return { view: "eda", datasetId: decodeURIComponent(edaMatch[1]), experimentId: null };
   }
-  const detailMatch = value.match(/^#\/datasets\/([^/?#]+)/);
+  const detailMatch = pathPart.match(/^#\/datasets\/([^/?#]+)$/);
   if (detailMatch) {
-    return { view: "detail", datasetId: decodeURIComponent(detailMatch[1]) };
+    return { view: "detail", datasetId: decodeURIComponent(detailMatch[1]), experimentId: null };
   }
-  return { view: "dashboard", datasetId: null };
+  return { view: "dashboard", datasetId: null, experimentId: null };
 }
 
 function App() {
@@ -41,6 +60,13 @@ function App() {
   return (
     <div className="app-shell">
       {route.view === "experiments" && <ExperimentManagementPage />}
+      {route.view === "experiment_wizard" && (
+        <ExperimentWizardPage
+          key={`wiz-${route.experimentId || "new"}-${route.datasetId || ""}`}
+          experimentId={route.experimentId}
+          initialDatasetId={route.datasetId}
+        />
+      )}
       {route.view === "preprocessing" && (
         <PreprocessingWorkspacePage
           key={`prep-${route.datasetId}`}
