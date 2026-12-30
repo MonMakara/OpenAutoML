@@ -88,6 +88,7 @@ class Settings:
     database_echo: bool = False
     sqlite_busy_timeout_ms: int = 5000
     max_upload_size_mb: int = 50
+    max_total_storage_mb: int = 1024
     max_dataset_rows: int = 200_000
     max_dataset_columns: int = 500
     max_xlsx_uncompressed_mb: int = 250
@@ -121,6 +122,10 @@ class Settings:
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
+
+    @property
+    def max_total_storage_bytes(self) -> int:
+        return self.max_total_storage_mb * 1024 * 1024
 
     @property
     def max_xlsx_uncompressed_bytes(self) -> int:
@@ -164,6 +169,7 @@ def load_settings() -> Settings:
         database_echo=database_echo,
         sqlite_busy_timeout_ms=sqlite_busy_timeout_ms,
         max_upload_size_mb=_parse_positive_int("OPENAUTOML_MAX_UPLOAD_SIZE_MB", 50),
+        max_total_storage_mb=_parse_positive_int("OPENAUTOML_MAX_TOTAL_STORAGE_MB", 1024),
         max_dataset_rows=_parse_positive_int("OPENAUTOML_MAX_DATASET_ROWS", 200_000),
         max_dataset_columns=_parse_positive_int("OPENAUTOML_MAX_DATASET_COLUMNS", 500),
         max_xlsx_uncompressed_mb=_parse_positive_int("OPENAUTOML_MAX_XLSX_UNCOMPRESSED_MB", 250),
@@ -189,6 +195,7 @@ REPORTS_DIR = _default_settings.reports_dir
 TEMPORARY_DIR = _default_settings.temporary_dir
 MAX_UPLOAD_SIZE_MB = _default_settings.max_upload_size_mb
 MAX_UPLOAD_SIZE_BYTES = _default_settings.max_upload_size_bytes
+MAX_TOTAL_STORAGE_BYTES = _default_settings.max_total_storage_bytes
 MAX_DATASET_ROWS = _default_settings.max_dataset_rows
 MAX_DATASET_COLUMNS = _default_settings.max_dataset_columns
 MAX_XLSX_UNCOMPRESSED_BYTES = _default_settings.max_xlsx_uncompressed_bytes
