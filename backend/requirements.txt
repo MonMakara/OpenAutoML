@@ -1,0 +1,17 @@
+# Runtime dependencies for OpenAutoML backend
+# Web framework and ASGI server
+fastapi>=0.115.0
+uvicorn>=0.32.0
+python-multipart>=0.0.12
+
+# Data handling and Excel support
+pandas>=2.2.0
+numpy>=2.0.0
+openpyxl>=3.1.5
+
+# Machine learning and model serialization
+scikit-learn>=1.5.0
+joblib>=1.4.0
+
+# Database
+sqlalchemy>=2.0.36

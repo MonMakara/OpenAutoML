@@ -1,0 +1,72 @@
+"""FastAPI entry point for the OpenAutoML backend."""
+
+from contextlib import asynccontextmanager
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.health import router as health_router
+from app.core.config import Settings, ensure_storage_directories, get_settings
+from app.core.logging import configure_logging
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    active_settings = settings or get_settings()
+    configure_logging(active_settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        ensure_storage_directories(active_settings)
+        logger.info(
+            "Starting %s v%s (env=%s)",
+            active_settings.app_name,
+            active_settings.app_version,
+            active_settings.environment,
+        )
+        yield
+
+    application = FastAPI(
+        title=active_settings.app_name,
+        version=active_settings.app_version,
+        description=active_settings.app_description,
+        debug=active_settings.debug,
+        lifespan=lifespan,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(active_settings.cors_origins),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Accept", "Content-Type", "Authorization"],
+    )
+
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error."},
+        )
+
+    application.include_router(health_router)
+
+    @application.get("/", tags=["root"])
+    def root() -> dict[str, str]:
+        """Basic root endpoint with links to API health and interactive docs."""
+        return {
+            "message": f"Welcome to {active_settings.app_name} API",
+            "version": active_settings.app_version,
+            "health": "/api/health",
+            "docs": "/docs",
+        }
+
+    return application
+
+
+app = create_app()

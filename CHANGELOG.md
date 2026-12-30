@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to OpenAutoML will be documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Milestone 1.1 — Foundation Hardening & Collaborative Setup
+- **Added** root `AGENTS.md`, `backend/AGENTS.md`, and `frontend/AGENTS.md` AI-agent governance manuals.
+- **Added** GitHub issue templates (development task, feature request, bug report), pull request template, and GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+- **Added** environment-driven backend `Settings` (`backend/app/core/config.py`), `.env.example`, and structured logging (`backend/app/core/logging.py`).
+- **Added** `LocalStorageService` (`backend/app/core/storage.py`) with UUID storage keys, display filename sanitization, and path-traversal containment.
+- **Hardened** dataset loading (`backend/app/ml_engine/dataset_loader.py`) with XLSX ZIP-slip/zip-bomb checks, CSV NUL-byte detection, row/column limits, duplicate/blank header normalization, and strict JSON float handling.
+- **Fixed** potential duplicate-column crash and non-finite (`inf`/`-inf`) JSON serialization issues in `dataset_analyzer.py`.
+- **Hardened** FastAPI CORS defaults and added generic HTTP 500 error redaction in `backend/app/main.py`.
+- **Improved** frontend API client (`frontend/src/services/api.js`) with `AbortController` timeouts/cancellation and added accessibility attributes to `StatusBadge`.
+- **Added** Ruff (`backend/pyproject.toml`), ESLint (`frontend/eslint.config.js`), `backend/requirements-dev.txt`, and 21 new config/storage/security regression tests.
+- **Added** structured documentation under `docs/` (architecture, security threat model, development workflow, project roadmap/status, and ADRs), plus `CONTRIBUTING.md`, `SECURITY.md`, and `CODE_OF_CONDUCT.md`.
+
+## [0.1.0-foundation] — Milestone 1
+- **Added** initial FastAPI application (`GET /`, `GET /api/health`).
+- **Added** initial CSV/XLSX dataset loader and basic dataset analyzer.
+- **Added** initial React + Vite frontend scaffold with backend health display.
+- **Added** initial 16 backend unit and health tests.
+- **Added** `.gitignore`, `LICENSE` (MIT), local `storage/` layout, and initial `README.md`.
