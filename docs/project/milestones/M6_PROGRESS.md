@@ -12,8 +12,8 @@
 
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 0 | Persistent milestone recovery tracking | Completed | _in this commit_ | Governance docs updated (`AGENTS.md`, `team-workflow.md`, `M6_PROGRESS.md`) |
-| 1 | Classification architecture audit & shared training architecture | Pending | — | — |
+| 0 | Persistent milestone recovery tracking | Completed | `70a687e` | Governance docs updated (`AGENTS.md`, `team-workflow.md`, `M6_PROGRESS.md`) |
+| 1 | Classification architecture audit & shared training architecture | Completed | _in this commit_ | ADR-008 + `training/` core & exceptions; Ruff + pytest verified |
 | 2 | Classification algorithm registry (11 core + 3 optional) | Pending | — | — |
 | 3 | Model configuration & validation schemas | Pending | — | — |
 | 4 | Safe estimator factory | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 1:** Audit existing M4/M5 interfaces, write `ADR-008-classification-training-architecture.md`, and establish `backend/app/ml_engine/training/` shared package skeleton and exceptions.
+- **Step 2:** Implement extensible classification algorithm registry (11 core scikit-learn classifiers + 3 optional dependency-checked classifiers) in `backend/app/ml_engine/training/registry.py` and `classification/models.py`.
