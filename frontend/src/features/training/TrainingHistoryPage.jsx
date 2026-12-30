@@ -12,6 +12,8 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
   const [runs, setRuns] = useState([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
+  const [problemTypeFilter, setProblemTypeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -20,7 +22,13 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
       setLoading(true);
       setError("");
       try {
-        const res = await api.listTrainingRuns({ limit: PAGE_SIZE, offset, signal });
+        const res = await api.listTrainingRuns({
+          problemType: problemTypeFilter || null,
+          status: statusFilter || null,
+          limit: PAGE_SIZE,
+          offset,
+          signal,
+        });
         if (!signal?.aborted) {
           setRuns(res.items || []);
           setTotal(res.pagination?.total ?? (res.items || []).length);
@@ -32,7 +40,7 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [api, offset]
+    [api, offset, problemTypeFilter, statusFilter]
   );
 
   useEffect(() => {
@@ -41,17 +49,22 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
     return () => controller.abort();
   }, [loadRuns]);
 
+  const distinctProblemTypes = new Set(runs.map((r) => r.problem_type).filter(Boolean));
   const distinctSplitIds = new Set(runs.map((r) => r.split_id).filter(Boolean));
+  const distinctMetrics = new Set(runs.map((r) => r.primary_metric).filter(Boolean));
+
+  const hasMixedProblemTypes = distinctProblemTypes.size > 1;
   const hasMixedSplits = distinctSplitIds.size > 1;
+  const hasMixedMetrics = !hasMixedProblemTypes && distinctMetrics.size > 1;
 
   return (
     <main>
       <header className="app-header">
         <div>
-          <h1 className="app-title">Classification Training History</h1>
+          <h1 className="app-title">Supervised Training History</h1>
           <p className="app-subtitle">
-            Review persisted classification training runs, inspect validation results, or launch a
-            new run without overwriting previous history.
+            Review persisted classification and regression training runs, inspect validation
+            results, or launch a new run without overwriting previous history.
           </p>
         </div>
         <div className="eda-header-actions">
@@ -73,6 +86,14 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
         </div>
       )}
 
+      {hasMixedProblemTypes && (
+        <div className="eda-warning-box" role="note">
+          These training runs span different problem types (classification and regression).
+          Classification scores and regression error metrics are not comparable and are never ranked
+          against each other. Filter by problem type to compare like-for-like runs.
+        </div>
+      )}
+
       {hasMixedSplits && (
         <div className="eda-warning-box" role="note">
           These training runs reference different dataset split IDs. Comparing validation metrics
@@ -80,24 +101,76 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
         </div>
       )}
 
+      {hasMixedMetrics && (
+        <div className="eda-note-box" role="note">
+          Visible runs optimize different primary validation metrics. Compare scores only when both
+          dataset split and primary metric match.
+        </div>
+      )}
+
       <section className="card stack">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+          }}
+        >
           <h2>Saved Runs ({total})</h2>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => loadRuns()}
-          >
-            Refresh
-          </button>
+          <div className="eda-controls">
+            <div className="eda-control-group">
+              <label htmlFor="hist-problem-filter">Problem Type</label>
+              <select
+                id="hist-problem-filter"
+                value={problemTypeFilter}
+                onChange={(e) => {
+                  setOffset(0);
+                  setProblemTypeFilter(e.target.value);
+                }}
+              >
+                <option value="">All problem types</option>
+                <option value="binary_classification">Binary classification</option>
+                <option value="multiclass_classification">Multiclass classification</option>
+                <option value="regression">Regression</option>
+              </select>
+            </div>
+            <div className="eda-control-group">
+              <label htmlFor="hist-status-filter">Status</label>
+              <select
+                id="hist-status-filter"
+                value={statusFilter}
+                onChange={(e) => {
+                  setOffset(0);
+                  setStatusFilter(e.target.value);
+                }}
+              >
+                <option value="">All statuses</option>
+                <option value="completed">Completed</option>
+                <option value="partially_completed">Partially completed</option>
+                <option value="running">Running</option>
+                <option value="failed">Failed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="interrupted">Interrupted</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => loadRuns()}
+            >
+              Refresh
+            </button>
+          </div>
         </div>
 
         {loading ? (
           <p className="muted">Loading training history…</p>
         ) : runs.length === 0 ? (
           <div className="eda-note-box">
-            No classification training runs recorded yet.{" "}
-            <a href="#/training/new">Start your first classification run</a>.
+            No matching training runs recorded yet.{" "}
+            <a href="#/training/new">Start a classification or regression run</a>.
           </div>
         ) : (
           <div className="table-scroll">
@@ -105,6 +178,7 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
               <thead>
                 <tr>
                   <th scope="col">Run Name</th>
+                  <th scope="col">Problem Type</th>
                   <th scope="col">Experiment / Dataset</th>
                   <th scope="col">Status</th>
                   <th scope="col">Models</th>
@@ -123,10 +197,14 @@ function TrainingHistoryPage({ api = DEFAULT_API }) {
                       <strong>{run.name}</strong>
                     </td>
                     <td>
+                      <span className="format-pill">
+                        {run.problem_type.replaceAll("_", " ")}
+                      </span>
+                    </td>
+                    <td>
                       <div>{run.experiment_name || run.experiment_id}</div>
                       <small className="muted">
-                        {run.dataset_display_name || run.dataset_id} ·{" "}
-                        {run.problem_type.replaceAll("_", " ")}
+                        {run.dataset_display_name || run.dataset_id}
                       </small>
                     </td>
                     <td>
