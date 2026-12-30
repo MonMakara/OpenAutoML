@@ -29,8 +29,8 @@
 | 15 | Optimization persistence & Alembic migration `0005` | Completed | `402f0fb` | `models/optimization.py`, `0005_create_optimization_tables.py`, `optimization_repository.py` |
 | 16 | Background subprocess execution, cancellation & recovery | Completed | `bac735c` | `optimization_worker.py`, `optimization_executor.py`, `main.py` lifespan recovery & resume verified |
 | 17 | Hyperparameter Optimization REST API endpoints | Completed | `803ef0f` | `schemas/optimization.py`, `optimization_service.py`, `api/optimization.py` (14 endpoints + export/import) |
-| 18 | Frontend optimization setup workspace (Standard vs Optimization) | Completed | _in this commit_ | `optimizationApi.js`, `OptimizationSetupPage.jsx`, routes & Standard/Optimization toggle, Vitest passed |
-| 19 | Frontend accessible Search Space Editor | Pending | — | — |
+| 18 | Frontend optimization setup workspace (Standard vs Optimization) | Completed | `1084896` | `optimizationApi.js`, `OptimizationSetupPage.jsx`, routes & Standard/Optimization toggle, Vitest passed |
+| 19 | Frontend accessible Search Space Editor | Completed | _in this commit_ | `SearchSpaceEditor.jsx` wired into `OptimizationSetupPage.jsx`, conditional-aware grid count & Vitest passed |
 | 20 | Frontend real-time Optimization Monitoring Dashboard | Pending | — | — |
 | 21 | Frontend Optimization Visualization charts (SVG) | Pending | — | — |
 | 22 | Frontend Optimization Results Workspace | Pending | — | — |
@@ -51,4 +51,4 @@
 - **ADR-010:** Build `backend/app/ml_engine/optimization/` as a pure, web/DB/pickle-free layer strictly above the existing shared `backend/app/ml_engine/training/` engine (reusing `DEFAULT_MODEL_REGISTRY`, `factory.py`, `cross_validation.py`, `comparison.py`, `SplitManifestStore`, `TrainingArtifactStore`, and isolated subprocess execution patterns). Persist optimization runs, trials, and artifacts in dedicated Alembic migration `0005` tables (`optimization_runs`, `optimization_trials`, `optimization_artifacts`) with OpenAutoML's SQLite database as the single authoritative state store.
 
 ## Next Implementation Action
-- **Step 19:** Build accessible `SearchSpaceEditor.jsx` backed by `/api/ml/models/{model_id}/search-space` with live Grid Search combination counting and conditional rule badges, wire it into `OptimizationSetupPage.jsx`, and add Vitest coverage.
+- **Step 20:** Build `OptimizationMonitorPage.jsx` with genuine live status polling (auto-stopping on terminal state), refresh recovery, Cancel & Resume actions, and Vitest tests; mount on `#/optimization/<run_id>` in `App.jsx`.

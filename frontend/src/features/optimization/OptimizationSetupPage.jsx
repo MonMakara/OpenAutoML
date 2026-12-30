@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { listExperiments } from "../../services/experimentsApi.js";
 import {
+  fetchModelSearchSpace,
   fetchOptimizationMethods,
   submitOptimizationRun,
   validateOptimizationImport,
@@ -10,6 +11,8 @@ import {
   fetchClassificationModels,
   fetchRegressionModels,
 } from "../../services/trainingApi.js";
+import SearchSpaceEditor from "./SearchSpaceEditor.jsx";
+import { REUSE_OPT_CONFIG_STORAGE_KEY } from "./optimizationUtils.js";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../experiments/experiments.css";
@@ -20,6 +23,7 @@ import "./optimization.css";
 const DEFAULT_API = {
   listExperiments,
   fetchOptimizationMethods,
+  fetchModelSearchSpace,
   fetchClassificationModels,
   fetchRegressionModels,
   submitOptimizationRun,
@@ -31,8 +35,6 @@ const SUPPORTED_PROBLEM_TYPES = new Set([
   "multiclass_classification",
   "regression",
 ]);
-
-export const REUSE_OPT_CONFIG_STORAGE_KEY = "openautoml_reuse_opt_config";
 
 function OptimizationSetupPage({
   initialExperimentId = null,
@@ -674,26 +676,44 @@ function OptimizationSetupPage({
             </div>
           </section>
 
-          {renderSearchSpaceSection && selectedModelIds.length > 0 && (
+          {selectedModelIds.length > 0 && (
             <section className="card stack">
               <h2>4. Hyperparameter Search Spaces</h2>
-              {renderSearchSpaceSection({
-                selectedModelIds,
-                method,
-                maxTrials,
-                maxTrialsPerModel,
-                maxGridCombinations,
-                searchSpacesByModel,
-                onChangeSearchSpaces: (next) => {
-                  setProfile("custom");
-                  setSearchSpacesByModel(next);
-                },
-              })}
+              {renderSearchSpaceSection ? (
+                renderSearchSpaceSection({
+                  selectedModelIds,
+                  method,
+                  maxTrials,
+                  maxTrialsPerModel,
+                  maxGridCombinations,
+                  searchSpacesByModel,
+                  onChangeSearchSpaces: (next) => {
+                    setProfile("custom");
+                    setSearchSpacesByModel(next);
+                  },
+                })
+              ) : api.fetchModelSearchSpace ? (
+                <SearchSpaceEditor
+                  selectedModelIds={selectedModelIds}
+                  method={method}
+                  maxTrials={maxTrials}
+                  maxTrialsPerModel={maxTrialsPerModel}
+                  maxGridCombinations={maxGridCombinations}
+                  searchSpacesByModel={searchSpacesByModel}
+                  onChangeSearchSpaces={(next) => {
+                    setProfile("custom");
+                    setSearchSpacesByModel(next);
+                  }}
+                  api={{ fetchModelSearchSpace: api.fetchModelSearchSpace }}
+                />
+              ) : (
+                <p className="muted">Default validated search spaces will be applied.</p>
+              )}
             </section>
           )}
 
           <section className="card stack">
-            <h2>{renderSearchSpaceSection ? "5" : "4"}. Budget, Baselines &amp; Safeguards</h2>
+            <h2>{selectedModelIds.length > 0 ? "5" : "4"}. Budget, Baselines &amp; Safeguards</h2>
             <div className="opt-budget-grid">
               <div className="eda-control-group">
                 <label htmlFor="opt-max-trials">Max Total Trials</label>
