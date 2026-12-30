@@ -29,8 +29,15 @@ from app.ml_engine.exceptions import (
     UnsupportedFileTypeError,
 )
 from app.models.dataset import Dataset, DatasetFormat, DatasetStatus
-from app.repositories.dataset_repository import DatasetCreateParams, DatasetRepository
+from app.repositories.dataset_repository import (
+    DEFAULT_PAGE_LIMIT,
+    DatasetCreateParams,
+    DatasetPage,
+    DatasetRepository,
+)
+from app.services.dataset_access import validate_dataset_id
 from app.services.exceptions import (
+    DatasetNotFoundError,
     DatasetSizeLimitError,
     DatasetUnsupportedFormatError,
     DatasetValidationError,
@@ -194,3 +201,39 @@ class DatasetManagementService:
             self._session.rollback()
             self._safe_cleanup_stored_file("datasets", storage_key)
             raise
+
+    def list_datasets(
+        self,
+        *,
+        limit: int = DEFAULT_PAGE_LIMIT,
+        offset: int = 0,
+        status: DatasetStatus | None = None,
+    ) -> DatasetPage:
+        """Return a bounded, deterministically ordered page of dataset metadata."""
+        try:
+            return self._repository.list_datasets(limit=limit, offset=offset, status=status)
+        except ValueError as exc:
+            raise DatasetValidationError(str(exc)) from exc
+        except DatabaseError as exc:
+            logger.exception("Database failure while listing datasets.")
+            raise ServiceError(
+                "Unable to list datasets.",
+                code="DATABASE_ERROR",
+                status_code=500,
+            ) from exc
+
+    def get_dataset(self, dataset_id: str) -> Dataset:
+        """Retrieve dataset metadata by UUID or raise 422/404 service error."""
+        normalized_id = validate_dataset_id(dataset_id)
+        try:
+            record = self._repository.get_by_id(normalized_id)
+        except DatabaseError as exc:
+            logger.exception("Database failure while retrieving dataset metadata.")
+            raise ServiceError(
+                "Unable to retrieve dataset metadata.",
+                code="DATABASE_ERROR",
+                status_code=500,
+            ) from exc
+        if record is None:
+            raise DatasetNotFoundError()
+        return record

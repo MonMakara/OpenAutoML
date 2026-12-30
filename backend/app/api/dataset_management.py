@@ -1,6 +1,8 @@
 """Dataset upload and lifecycle management routes (owned by task AML-021)."""
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import (
@@ -11,8 +13,19 @@ from app.api.dependencies import (
 )
 from app.core.config import Settings
 from app.core.storage import StorageService
-from app.repositories.dataset_repository import DatasetRepository
-from app.schemas import DatasetUploadResponse, ErrorResponse
+from app.models.dataset import DatasetStatus
+from app.repositories.dataset_repository import (
+    DEFAULT_PAGE_LIMIT,
+    MAX_PAGE_LIMIT,
+    DatasetRepository,
+)
+from app.schemas import (
+    DatasetListResponse,
+    DatasetMetadataResponse,
+    DatasetUploadResponse,
+    ErrorResponse,
+    PaginationMeta,
+)
 from app.services.dataset_management_service import DatasetManagementService
 from app.services.exceptions import DatasetValidationError
 
@@ -64,3 +77,47 @@ def upload_dataset(
         file.file.close()
 
     return DatasetUploadResponse.model_validate(record)
+
+
+@router.get(
+    "",
+    response_model=DatasetListResponse,
+    responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+)
+def list_datasets(
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    status_filter: Annotated[DatasetStatus | None, Query(alias="status")] = None,
+    service: DatasetManagementService = Depends(_get_management_service),  # noqa: B008
+) -> DatasetListResponse:
+    """List uploaded datasets with bounded pagination and newest-first ordering."""
+    page = service.list_datasets(limit=limit, offset=offset, status=status_filter)
+    items = [DatasetMetadataResponse.model_validate(item) for item in page.items]
+    has_more = (page.offset + len(items)) < page.total
+    return DatasetListResponse(
+        items=items,
+        pagination=PaginationMeta(
+            total=page.total,
+            limit=page.limit,
+            offset=page.offset,
+            has_more=has_more,
+        ),
+    )
+
+
+@router.get(
+    "/{dataset_id}",
+    response_model=DatasetMetadataResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def get_dataset_metadata(
+    dataset_id: str,
+    service: DatasetManagementService = Depends(_get_management_service),  # noqa: B008
+) -> DatasetMetadataResponse:
+    """Retrieve metadata for a single dataset by UUID."""
+    record = service.get_dataset(dataset_id)
+    return DatasetMetadataResponse.model_validate(record)

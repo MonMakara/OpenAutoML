@@ -174,3 +174,67 @@ def test_upload_handles_storage_database_and_unexpected_failures_safely(api_env,
     assert unexpected.status_code == 500
     assert unexpected.json() == {"detail": "Internal server error."}
     assert "unexpected private detail" not in unexpected.text
+
+
+def test_list_datasets_pagination_ordering_and_get_metadata(api_env):
+    _app, client, _settings = api_env
+
+    # Empty state
+    empty_list = client.get("/api/datasets")
+    assert empty_list.status_code == 200
+    assert empty_list.json() == {
+        "items": [],
+        "pagination": {"total": 0, "limit": 20, "offset": 0, "has_more": False},
+    }
+
+    uploaded_ids = []
+    for idx in range(3):
+        resp = client.post(
+            "/api/datasets/upload",
+            files={"file": (f"sample_{idx}.csv", f"a,b\n{idx},{idx + 1}\n".encode(), "text/csv")},
+            data={"display_name": f"Dataset {idx}"},
+        )
+        assert resp.status_code == 201
+        uploaded_ids.append(resp.json()["id"])
+
+    # Bounded pagination
+    page_1 = client.get("/api/datasets", params={"limit": 2, "offset": 0})
+    assert page_1.status_code == 200
+    body_1 = page_1.json()
+    assert body_1["pagination"] == {"total": 3, "limit": 2, "offset": 0, "has_more": True}
+    assert len(body_1["items"]) == 2
+    assert body_1["items"][0]["display_name"] == "Dataset 2"
+
+    page_2 = client.get("/api/datasets", params={"limit": 2, "offset": 2, "status": "ready"})
+    assert page_2.status_code == 200
+    body_2 = page_2.json()
+    assert body_2["pagination"] == {"total": 3, "limit": 2, "offset": 2, "has_more": False}
+    assert len(body_2["items"]) == 1
+    assert body_2["items"][0]["display_name"] == "Dataset 0"
+
+    # Invalid pagination bounds
+    assert client.get("/api/datasets", params={"limit": 0}).status_code == 422
+    assert client.get("/api/datasets", params={"limit": 101}).status_code == 422
+    assert client.get("/api/datasets", params={"offset": -1}).status_code == 422
+
+    # Get single metadata
+    single = client.get(f"/api/datasets/{uploaded_ids[1]}")
+    assert single.status_code == 200
+    meta = single.json()
+    assert meta["id"] == uploaded_ids[1]
+    assert meta["display_name"] == "Dataset 1"
+    assert meta["file_format"] == "csv"
+    assert meta["row_count"] == 1
+    assert meta["column_count"] == 2
+    assert meta["status"] == "ready"
+    assert "created_at" in meta and "updated_at" in meta
+    assert "storage_key" not in meta
+
+    # Missing UUID & invalid UUID
+    missing_resp = client.get("/api/datasets/00000000-0000-4000-8000-000000000000")
+    assert missing_resp.status_code == 404
+    assert missing_resp.json()["code"] == "DATASET_NOT_FOUND"
+
+    invalid_resp = client.get("/api/datasets/not-a-uuid")
+    assert invalid_resp.status_code == 422
+    assert invalid_resp.json()["code"] == "INVALID_DATASET_ID"
