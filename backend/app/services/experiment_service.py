@@ -1,5 +1,7 @@
 """Application service orchestrating ML experiments, splits, snapshots, and readiness."""
 
+from collections import OrderedDict
+import copy
 import json
 from typing import Any
 from uuid import UUID
@@ -53,6 +55,10 @@ class SplitNotFoundError(ServiceError):
         self, message: str = "No dataset split has been generated for this experiment yet."
     ) -> None:
         super().__init__(message, code="SPLIT_NOT_FOUND", status_code=404)
+
+
+_PROBLEM_REC_CACHE_MAX = 64
+_problem_rec_cache: OrderedDict[tuple[str, str, str], dict[str, Any]] = OrderedDict()
 
 
 def _validate_experiment_id(experiment_id: str) -> str:
@@ -176,11 +182,24 @@ class ExperimentService:
         return rec.id, rec.version, parsed
 
     def recommend_problem(self, dataset_id: str, target_column: str) -> dict[str, Any]:
-        _, df = self._access.load_ready_dataframe(dataset_id)
+        ds_rec = self._access.get_dataset_or_raise(dataset_id)
+        cache_key = (ds_rec.id, ds_rec.sha256_checksum, target_column)
+        cached = _problem_rec_cache.get(cache_key)
+        if cached is not None:
+            _problem_rec_cache.move_to_end(cache_key)
+            return copy.deepcopy(cached)
+
+        _, df = self._access.load_ready_dataframe(ds_rec.id)
         try:
-            return recommend_problem_type(df, target_column)
+            result = recommend_problem_type(df, target_column)
         except ExperimentError as exc:
             raise DatasetValidationError(str(exc)) from exc
+
+        _problem_rec_cache[cache_key] = copy.deepcopy(result)
+        _problem_rec_cache.move_to_end(cache_key)
+        while len(_problem_rec_cache) > _PROBLEM_REC_CACHE_MAX:
+            _problem_rec_cache.popitem(last=False)
+        return result
 
     def create_experiment(
         self, dataset_id: str, config: ExperimentConfig

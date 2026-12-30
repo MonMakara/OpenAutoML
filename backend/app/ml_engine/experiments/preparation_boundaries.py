@@ -128,8 +128,9 @@ def prepare_eligible_dataset(
         time_elig = parsed_time.iloc[eligible_ids].copy()
         time_elig.index = pd.Index(eligible_ids, name="row_id")
 
-    # Warn if exact duplicate rows exist across eligible observations without grouping.
-    dup_count = int(df.iloc[eligible_ids].duplicated().sum())
+    # Warn if exact duplicate rows exist across modeling columns without grouping.
+    dup_cols = list(dict.fromkeys([*selected_features, target_column]))
+    dup_count = int(df.iloc[eligible_ids][dup_cols].duplicated().sum())
     if dup_count > 0 and group_column is None:
         warnings.append(
             f"{dup_count:,} exact duplicate row(s) detected among eligible observations. "
