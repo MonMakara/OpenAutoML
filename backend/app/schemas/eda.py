@@ -1,8 +1,9 @@
 """Pydantic request and response schemas for Exploratory Data Analysis (EDA) API endpoints."""
 
+import math
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.ml_engine.eda import (
     DEFAULT_CORRELATION_THRESHOLD,
@@ -42,6 +43,16 @@ class UnivariateRequest(_StrictRequest):
     top_n: int = Field(default=DEFAULT_TOP_CATEGORIES, ge=MIN_TOP_CATEGORIES, le=MAX_TOP_CATEGORIES)
     time_interval: Literal["auto", "day", "week", "month", "year"] = "auto"
     percentiles: list[float] | None = Field(default=None, max_length=MAX_PERCENTILES)
+
+    @field_validator("percentiles")
+    @classmethod
+    def validate_percentiles(cls, value: list[float] | None) -> list[float] | None:
+        if value is None:
+            return None
+        for p in value:
+            if not math.isfinite(p) or p < 0.0 or p > 100.0:
+                raise ValueError("Each percentile must be a finite number between 0 and 100.")
+        return value
 
 
 class BivariateRequest(_StrictRequest):

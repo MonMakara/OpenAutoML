@@ -26,7 +26,7 @@ from app.ml_engine.eda.outliers import (
 from app.ml_engine.eda.target import compute_target_exploration
 
 SUPPORTED_EXPORT_FORMATS = frozenset({"json", "csv"})
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 _SAFE_SLUG_PATTERN = re.compile(r"[^a-zA-Z0-9_-]+")
 
 
