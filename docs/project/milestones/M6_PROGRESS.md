@@ -30,8 +30,8 @@
 | 15 | Bounded background execution & cancellation/recovery | Completed | `6f2c632` | `training_worker.py`, `training_executor.py`, subprocess + recovery tests passed |
 | 16 | Trusted internal classification artifact management | Completed | `ab930b6` | `training_artifact_store.py` (SHA-256 verify, tamper block, reload) passed |
 | 17 | Classification training REST API (10 endpoints) | Completed | `2eeba0b` | `schemas/training.py`, `training_service.py`, `api/training.py` + API tests passed |
-| 18 | Frontend classification model selection UI | Completed | _in this commit_ | `trainingApi.js`, `ModelSelectionPage.jsx`, Vitest/ESLint/build passed |
-| 19 | Frontend training monitoring dashboard | Pending | — | — |
+| 18 | Frontend classification model selection UI | Completed | `ce1a827` | `trainingApi.js`, `ModelSelectionPage.jsx`, Vitest/ESLint/build passed |
+| 19 | Frontend training monitoring dashboard | Completed | _in this commit_ | `TrainingRunMonitorPage.jsx` + polling/cancel tests passed |
 | 20 | Frontend classification results workspace | Pending | — | — |
 | 21 | Frontend training run history | Pending | — | — |
 | 22 | Performance & resource management audit + benchmarks | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 19:** Implement Frontend Training Monitoring Dashboard (`TrainingRunMonitorPanel.jsx` + `TrainingRunPage.jsx`) with real polling, stage/model/fold display, elapsed time, safe cancellation, and auto-stop on terminal status.
+- **Step 20:** Implement Frontend Classification Results Workspace (`ClassificationResultsPanel.jsx`) with sortable comparison table, model comparison bar chart (`BarHistogramChart`), CV fold visualization, candidate detail drawer, refit action, and explicit evaluation-source labels.
