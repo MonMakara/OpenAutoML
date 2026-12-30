@@ -7,6 +7,7 @@ import {
   fetchTrainingRunStatus,
   refitTrainingCandidate,
 } from "../../services/trainingApi.js";
+import ClassificationResultsPanel from "./ClassificationResultsPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "./training.css";
@@ -329,13 +330,11 @@ function TrainingRunMonitorPage({
                   onRefreshResults: () => loadFullResults(),
                 })
               ) : (
-                <section className="card">
-                  <h2>Training Complete</h2>
-                  <p className="muted">
-                    {resultsData.candidates?.length || 0} candidate(s) recorded under evaluation
-                    source: {resultsData.evaluation_source || "validation"}.
-                  </p>
-                </section>
+                <ClassificationResultsPanel
+                  resultsData={resultsData}
+                  api={api}
+                  onRefreshResults={() => loadFullResults()}
+                />
               ))}
           </div>
         )

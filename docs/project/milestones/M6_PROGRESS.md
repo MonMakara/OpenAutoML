@@ -31,8 +31,8 @@
 | 16 | Trusted internal classification artifact management | Completed | `ab930b6` | `training_artifact_store.py` (SHA-256 verify, tamper block, reload) passed |
 | 17 | Classification training REST API (10 endpoints) | Completed | `2eeba0b` | `schemas/training.py`, `training_service.py`, `api/training.py` + API tests passed |
 | 18 | Frontend classification model selection UI | Completed | `ce1a827` | `trainingApi.js`, `ModelSelectionPage.jsx`, Vitest/ESLint/build passed |
-| 19 | Frontend training monitoring dashboard | Completed | _in this commit_ | `TrainingRunMonitorPage.jsx` + polling/cancel tests passed |
-| 20 | Frontend classification results workspace | Pending | — | — |
+| 19 | Frontend training monitoring dashboard | Completed | `0e85bf0` | `TrainingRunMonitorPage.jsx` + polling/cancel tests passed |
+| 20 | Frontend classification results workspace | Completed | _in this commit_ | `ClassificationResultsPanel.jsx` (table, charts, fold details, refit) passed |
 | 21 | Frontend training run history | Pending | — | — |
 | 22 | Performance & resource management audit + benchmarks | Pending | — | — |
 | 23 | Security audit & regression tests | Pending | — | — |
@@ -50,4 +50,4 @@
 - `ADR-008` (to be recorded in Step 1): Reusable `backend/app/ml_engine/training/` core + `classification/` specialization, isolated subprocess worker for background training execution, and integrity-checked internal pipeline artifacts under `LocalStorageService("models")`.
 
 ## Next Implementation Action
-- **Step 20:** Implement Frontend Classification Results Workspace (`ClassificationResultsPanel.jsx`) with sortable comparison table, model comparison bar chart (`BarHistogramChart`), CV fold visualization, candidate detail drawer, refit action, and explicit evaluation-source labels.
+- **Step 21:** Implement Frontend Training Run History (`TrainingHistoryPage.jsx` routed at `#/training`) with run filtering, split compatibility warnings, quick inspect, and reuse configuration into a new run.
