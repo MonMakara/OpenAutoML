@@ -65,3 +65,26 @@ class TrainingProfile(StrEnum):
     BALANCED = "balanced"
     THOROUGH = "thorough"
     CUSTOM = "custom"
+
+
+CLASSIFICATION_PROBLEM_TYPES: frozenset[str] = frozenset(
+    {"binary_classification", "multiclass_classification"}
+)
+REGRESSION_PROBLEM_TYPES: frozenset[str] = frozenset({"regression"})
+
+
+def is_classification_problem(problem_type: str) -> bool:
+    return problem_type in CLASSIFICATION_PROBLEM_TYPES
+
+
+def is_regression_problem(problem_type: str) -> bool:
+    return problem_type in REGRESSION_PROBLEM_TYPES
+
+
+def task_family_for_problem_type(problem_type: str) -> str:
+    """Map an ExperimentConfig problem_type string to its shared training task_family."""
+    if is_classification_problem(problem_type):
+        return "classification"
+    if is_regression_problem(problem_type):
+        return "regression"
+    raise ValueError(f"Unsupported supervised problem type '{problem_type}'.")

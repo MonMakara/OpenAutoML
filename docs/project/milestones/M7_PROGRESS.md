@@ -1,0 +1,52 @@
+# Milestone 7 Progress Tracker (`AML-070`)
+
+- **Milestone ID:** M7
+- **Task ID:** AML-070 — Regression Training Engine
+- **Current Branch:** `feature/aml-070-regression-training`
+- **Base Commit:** `766ce38` (`feature/aml-060-classification-training`, 237 backend tests + 38 frontend tests verified)
+- **Status Legend:** `Pending` | `In Progress` | `Completed` | `Blocked`
+
+---
+
+## Implementation Steps
+
+| Step | Title | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Existing training architecture audit & task-aware supervised architecture | Completed | _in this commit_ | ADR-009, task helpers in `common.py`, `regression/` package, M7 tracker |
+| 2 | Regression algorithm registry (14 core + 3 optional regressors) | Pending | — | — |
+| 3 | Regression model configuration & parameter validation | Pending | — | — |
+| 4 | Shared task-aware model factory (classification + regression) | Pending | — | — |
+| 5 | Numerical target validation | Pending | — | — |
+| 6 | Leakage-safe regression pipeline integration | Pending | — | — |
+| 7 | Optional numerical target transformations | Pending | — | — |
+| 8 | Regression metrics engine (10 metrics + conventions) | Pending | — | — |
+| 9 | Regression baseline models (`DummyRegressor`) | Pending | — | — |
+| 10 | Regression training service | Pending | — | — |
+| 11 | Shared cross-validation extended for regression | Pending | — | — |
+| 12 | Multi-model regression profiles & runner | Pending | — | — |
+| 13 | Direction-aware candidate ranking & development-only refit | Pending | — | — |
+| 14 | Basic validation residual diagnostics & chart payloads | Pending | — | — |
+| 15 | Training persistence & artifact integration for regression | Pending | — | — |
+| 16 | Shared background execution integration (mixed cls + reg) | Pending | — | — |
+| 17 | Task-aware training API + `GET /api/ml/regression/models` | Pending | — | — |
+| 18 | Frontend task-aware model selection (classification + regression) | Pending | — | — |
+| 19 | Frontend regression results dashboard | Pending | — | — |
+| 20 | Frontend regression diagnostic visualizations | Pending | — | — |
+| 21 | Unified classification & regression training history | Pending | — | — |
+| 22 | Performance & resource management audit + regression benchmarks | Pending | — | — |
+| 23 | Security audit & regression security tests | Pending | — | — |
+| 24 | ML reliability, leakage & numerical correctness audit | Pending | — | — |
+| 25 | Complete backend & frontend quality gates | Pending | — | — |
+| 26 | End-to-end verification (regression + classification backward compat) | Pending | — | — |
+| 27 | Documentation & Milestone 7 final report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. Note: Optional third-party libraries (`xgboost`, `lightgbm`, `catboost`) remain uninstalled in the base Python 3.14.4 environment; all 14 core scikit-learn regressors are fully available and optional regressors degrade gracefully with clear availability metadata.
+
+## Important Architecture Decisions
+- **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
+
+## Next Implementation Action
+- **Step 2:** Implement the 14 core + 3 optional regression algorithm registry (`backend/app/ml_engine/training/regression/models.py`) registered into the shared authoritative `ModelRegistry`.
