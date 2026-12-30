@@ -165,6 +165,63 @@ def generate_random_train_test_split(
     return result
 
 
+def generate_random_three_way_split(
+    view: EligibleDatasetView,
+    split_config: SplitConfig,
+) -> SplitResult:
+    """Generate a reproducible three-way random train/validation/test split."""
+    eligible_ids = list(view.eligible_row_ids)
+    n = len(eligible_ids)
+    if n < 3:
+        raise SplitInfeasibleError(
+            "At least 3 eligible observations are required for train-validation-test splitting."
+        )
+
+    test_count = max(1, int(round(n * split_config.test_size)))
+    val_count = max(1, int(round(n * split_config.validation_size)))
+    if test_count + val_count >= n:
+        raise SplitInfeasibleError(
+            f"Dataset ({n} eligible rows) is too small for requested three-way split "
+            f"(train={split_config.train_size}, val={split_config.validation_size}, test={split_config.test_size})."
+        )
+
+    seed = split_config.random_state if split_config.shuffle else None
+    try:
+        train_val_ids, test_ids = train_test_split(
+            eligible_ids,
+            test_size=test_count,
+            shuffle=split_config.shuffle,
+            random_state=seed,
+        )
+        train_ids, val_ids = train_test_split(
+            train_val_ids,
+            test_size=val_count,
+            shuffle=split_config.shuffle,
+            random_state=(seed + 1) if seed is not None else None,
+        )
+    except ValueError as exc:
+        raise SplitInfeasibleError(f"Three-way split failed: {exc}") from exc
+
+    result = SplitResult(
+        mode="train_validation_test",
+        strategy="random",
+        train_indices=[int(i) for i in train_ids],
+        validation_indices=[int(i) for i in val_ids],
+        test_indices=[int(i) for i in test_ids],
+        excluded_rows=list(view.excluded_rows),
+        random_state=seed,
+        parameters=split_config.model_dump(mode="json"),
+        warnings=list(view.warnings),
+        notes=[
+            "Training partition is used to fit models and preprocessing pipelines.",
+            "Validation partition is used for model development and configuration decisions.",
+            "Test partition is strictly reserved for final evaluation and must not be used for model selection.",
+        ],
+    )
+    result.verify_integrity(eligible_ids)
+    return result
+
+
 def generate_dataset_split(
     view: EligibleDatasetView,
     split_config: SplitConfig,
@@ -173,8 +230,10 @@ def generate_dataset_split(
 ) -> SplitResult:
     """Entry point dispatching to the requested splitting mode and strategy."""
     del problem_type
-    if split_config.mode == "train_test" and split_config.strategy == "random":
-        return generate_random_train_test_split(view, split_config)
+    if split_config.strategy == "random":
+        if split_config.mode == "train_test":
+            return generate_random_train_test_split(view, split_config)
+        return generate_random_three_way_split(view, split_config)
     raise SplitInfeasibleError(
         f"Split mode '{split_config.mode}' with strategy '{split_config.strategy}' is not yet implemented."
     )
