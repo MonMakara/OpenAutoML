@@ -24,9 +24,11 @@ OpenAutoML is built incrementally in verified milestones:
   - Shared `training/` core + classification specialization (11 core + 3 optional classifiers, strict hyperparameter validation, allowlisted factory, leakage-safe M4 pipeline integration, label management, training-only imbalance resampling, classification metrics, `DummyClassifier` baselines, shared-fold CV, multi-model runner, direction-aware ranking & dev-only refit)
   - SQLite persistence (`training_runs`, `training_candidates`, `training_artifacts`, Alembic migration `0004`), isolated local subprocess execution with cancellation & startup recovery, SHA-256-verified internal artifacts, and 10 Classification Training REST API endpoints
   - Frontend Model Selection (`#/training/new`), Live Monitoring & Classification Results (`#/training/<run_id>`), and Training Run History (`#/training`)
-- **Milestone 7 (Next — Regression Training Engine):**
-  - Regression algorithm registry, configuration, factory, metrics (MAE, MSE, RMSE, R², Adjusted R², MAPE, Median AE), baselines, and regression training integration into the shared execution & UI architecture
-- **Milestone 8+ (Tuning, Final Evaluation, Export, Prediction & v1.0):**
+- **Milestone 7 (Completed Locally — Regression Training Engine):**
+  - Task-aware supervised training engine + regression specialization (14 core + 3 optional regressors, validated regressor hyperparameters & optional training-only target transforms, unified allowlisted factory, numerical target validation, leakage-safe `RegressionTrainingPipeline`, 10 regression metrics including SMAPE/MSLE/RMSLE, `DummyRegressor` baselines, non-stratified CV, multi-model runner & dispatcher, direction-aware ranking & dev-only refit, bounded validation residual diagnostics)
+  - Shared persistence (reusing Migration `0004`) with `problem_type`/`status` filtering, task-aware subprocess worker, SHA-256-verified regression artifacts, and `GET /api/ml/regression/models`
+  - Frontend task-aware Model Selection, Regression Results Dashboard, Regression Validation Residual Diagnostic Charts, and Unified Supervised Training History
+- **Milestone 8+ (Next — Tuning, Final Evaluation, Export, Prediction & v1.0):**
   - Hyperparameter search, comprehensive held-out final test evaluation, integrity-checked model export (`GET /api/models/{id}/download`), validated predictions (`POST /api/models/{id}/predict`), UI/UX polish, full browser E2E tests, and Docker Compose support
 - **Post-v1.0 (Only When Justified):**
   - PostgreSQL migration, object storage backend, dedicated background job queue, and authenticated multi-user support.

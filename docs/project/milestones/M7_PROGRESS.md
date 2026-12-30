@@ -36,9 +36,9 @@
 | 22 | Performance & resource management audit + regression benchmarks | Completed | `d7c8b00` | `test_ml_regression_performance.py` (500-row fast + 2,000-row balanced + bounded 500-pt diagnostics + RF artifact) |
 | 23 | Security audit & regression security tests | Completed | `9ee15b5` | `test_ml_regression_security.py` + `app/main.py` non-finite 422 JSON sanitizer |
 | 24 | ML reliability, leakage & numerical correctness audit | Completed | `720e658` | `test_ml_regression_reliability_audit.py` (test invariance, original units, exact edge cases, group/TS, cls compat) |
-| 25 | Complete backend & frontend quality gates | Completed | _in this commit_ | Full backend `pytest` + `ruff` + `pip check` & frontend `vitest` + `eslint` + `vite build` |
-| 26 | End-to-end verification (regression + classification backward compat) | Completed | _in this commit_ | `test_ml_regression_e2e.py` (upload -> prep -> exp -> split -> train -> diagnostics -> refit -> restart -> SHA-256 unchanged) |
-| 27 | Documentation & Milestone 7 final report | Pending | — | — |
+| 25 | Complete backend & frontend quality gates | Completed | `cbb4528` | 278 backend tests + 43 frontend tests + Ruff + ESLint + Vite build + `pip check` + 0 new deps |
+| 26 | End-to-end verification (regression + classification backward compat) | Completed | `cbb4528` | `test_ml_regression_e2e.py` (upload -> prep -> exp -> split -> train -> diagnostics -> refit -> restart -> SHA-256 unchanged) |
+| 27 | Documentation & Milestone 7 final report | Completed | _in this commit_ | `docs/features/regression-training.md`, `README.md`, `CHANGELOG.md`, architecture/security/milestone docs |
 
 ---
 
@@ -49,4 +49,4 @@
 - **ADR-009:** Reuse `training_runs`, `training_candidates`, `training_artifacts`, `TrainingJobManager`, `TrainingArtifactStore`, `ModelRegistry`, and REST `/api/training/runs/*` endpoints across both classification and regression without duplicating infrastructure or breaking M6 contracts.
 
 ## Next Implementation Action
-- **Step 27:** Write `docs/features/regression-training.md`, update `README.md`, `CHANGELOG.md`, architecture/security/milestone docs, commit, and deliver the 30-section Milestone 7 Final Report.
+- **Milestone 7 (`AML-070`) Complete — Ready for Human Review & Merge Authorization.** Do not push, merge, or start Milestone 8 without explicit developer authorization.

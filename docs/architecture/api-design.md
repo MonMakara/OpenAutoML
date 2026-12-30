@@ -159,3 +159,23 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 - Regression training catalog & execution endpoints (Milestone 7)
 - Held-out final test evaluation & explainability endpoints (Milestone 9)
 - `GET /api/models/{id}/download`, `POST /api/models/{id}/predict`
+
+---
+
+## Supervised Training API (Milestones 6–7 — `AML-060` & `AML-070`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/ml/classification/models` | Authoritative registry of 11 core + 3 optional classifiers, profiles, and baseline strategies |
+| `GET` | `/api/ml/regression/models` | Authoritative registry of 14 core + 3 optional regressors, profiles, baseline strategies, and optional target transforms |
+| `POST` | `/api/training/runs` | Validate and submit a non-blocking classification or regression training run (`201`) |
+| `GET` | `/api/training/runs` | List training runs with bounded pagination (`limit`, `offset`) and optional filters (`experiment_id`, `dataset_id`, `problem_type`, `status`) |
+| `GET` | `/api/training/runs/{run_id}` | Retrieve full training run metadata, config, candidates, and artifacts |
+| `GET` | `/api/training/runs/{run_id}/status` | Poll genuine live execution stage, active candidate/fold, and elapsed time |
+| `GET` | `/api/training/runs/{run_id}/results` | Retrieve ranked validation/CV candidate results, regression residual diagnostics (`diagnostics`), target metadata, and artifacts |
+| `POST` | `/api/training/runs/{run_id}/cancel` | Safely request cooperative/signal-escalated cancellation |
+| `GET` | `/api/training/runs/{run_id}/candidates` | List candidate executions for a run |
+| `GET` | `/api/training/runs/{run_id}/candidates/{candidate_id}` | Retrieve per-fold metrics, effective hyperparameters, adjustments, and diagnostics |
+| `POST` | `/api/training/runs/{run_id}/refit` | Refit selected candidate on permitted development partitions only and save SHA-256-verified internal artifact (`201`) |
+
+All validation error responses (`422`) sanitize non-finite floats (`NaN`/`Inf`) into valid RFC 8259 JSON before serialization.

@@ -30,3 +30,16 @@
 - **Classification (M3–M4):** Logistic Regression, Decision Tree, Random Forest, K-Nearest Neighbors, Gradient Boosting.
 - **Regression (M3–M4):** Linear Regression, Ridge Regression, Decision Tree, Random Forest, Gradient Boosting.
 - **Preprocessing (M3):** Numerical median imputation + optional scaling; categorical most-frequent imputation + `OneHotEncoder(handle_unknown="ignore")`.
+
+---
+
+## Task-Aware Supervised Training Standards (Milestones 6–7)
+
+- **Shared Core (`backend/app/ml_engine/training/`):** Unified `ModelRegistry`, `TrainingRunConfig`, `factory.py`, `cross_validation.py`, `runner.py` (`execute_training_run`), and `comparison.py` (`rank_candidates`, `refit_selected_candidate`) remain strictly free of FastAPI, Starlette, SQLAlchemy, pickle/joblib, and subprocess imports.
+- **Classification (`training/classification/`):** Uses `TargetLabelManager`, training-only class imbalance strategies (`none`, `class_weight`, `random_oversampling`, `random_undersampling`, pure-NumPy `smote`), stratified/group/time-series CV, and 10 classification metrics.
+- **Regression (`training/regression/`):**
+  - Preserves continuous `float64` targets without class label encoding or silent binning (`regression/target.py`).
+  - Rejects class-imbalance resampling and stratified CV strategies on regression experiments.
+  - Fits preprocessing (`RegressionTrainingPipeline`) and optional numerical target transformations (`none`, `log`, `log1p`, `standard_scale`, `yeo_johnson`, `box_cox` via `TransformedTargetRegressor`) strictly on training folds only; automatically inverse-transforms predictions back to original units before computing metrics or residuals.
+  - Computes 10 regression metrics (`mae`, `mse`, `rmse`, `r2`, `explained_variance`, `median_ae`, `mape`, `smape`, `msle`, `rmsle`), preserves negative $R^2$ visibly, returns explicit `None` + reasons for undefined domain metrics (`mape` at 0, `msle`/`rmsle` on negative values), and generates bounded validation residual diagnostics (`<= 500` scatter points, repeated-CV de-duplicated per unique observation).
+  - Never accesses held-out `test_indices` during CV, candidate ranking, residual diagnostics, or final development refit.

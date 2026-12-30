@@ -82,3 +82,10 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [ ] Per-user authorization checks on every dataset, experiment, and model ID (prevent IDOR).
 - [ ] HTTPS/TLS termination, CSRF protection if cookies are introduced, and API rate limiting.
 - [ ] Explicit data retention and deletion policies.
+
+## Supervised Training & Numerical Execution Hardening (Milestones 6–7)
+
+- [x] Pure `ml_engine/training/**` (including `classification/` and `regression/`) statically audited via AST for zero `eval`/`exec`/`pickle`/`joblib`/`subprocess`/web/DB imports.
+- [x] Strict allowlist-only estimator instantiation (`factory.py`) and cross-task / parameter-range / target-transform validation (`configuration.py`).
+- [x] Non-finite JSON inputs (`NaN`, `Infinity`, `1e500`) sanitized in FastAPI's `RequestValidationError` handler to return RFC 8259-compliant HTTP 422 without HTTP 500 crashes or tracebacks.
+- [x] Internal refitted pipeline artifacts (`TrainingArtifactStore`) verified by SHA-256 BEFORE any `joblib.load()`, with `storage_key` and filesystem paths excluded from API responses; no arbitrary model upload/import endpoint exists.

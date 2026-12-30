@@ -116,3 +116,11 @@ alembic current
 - Never commit `.db` or `.sqlite3` files to Git (enforced by `.gitignore`).
 - **Upload consistency:** Stream upload to `LocalStorageService` -> validate -> insert DB record -> if DB commit fails, delete stored file in cleanup.
 - **Delete consistency:** Transition/delete inside transaction and remove stored file via `LocalStorageService.delete_file()`; never leave active `ready` records pointing at deleted files.
+
+---
+
+## Supervised Training Tables (Migration `0004` — Reused Across Milestones 6–7)
+
+- `training_runs`: Persists both classification and regression runs via task-agnostic `problem_type`, `primary_metric`, `profile`, `status`, `run_config_json`, `snapshot_json`, and `comparison_json`. Supports indexed filtering by `experiment_id`, `dataset_id`, `problem_type`, and `status`.
+- `training_candidates`: Persists per-candidate execution metadata, ranking (`rank`, `eligible_for_ranking`), fold results (`fold_results_json`), and `metrics_json` (which stores classification `label_mapping` or regression `target_metadata`, `target_transform_method`, and bounded `diagnostics` payloads without requiring a breaking schema migration).
+- `training_artifacts`: Persists metadata and SHA-256 checksums for refitted classification and regression pipeline artifacts stored inside `LocalStorageService("models")` (internal `storage_key` is never exposed in API responses).
