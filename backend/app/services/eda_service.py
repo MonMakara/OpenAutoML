@@ -15,6 +15,7 @@ from app.ml_engine.eda import (
     EDAColumnNotFoundError,
     EDACompatibilityError,
     EDAParameterError,
+    build_eda_export,
     compute_bivariate_analysis,
     compute_column_descriptive,
     compute_correlation_analysis,
@@ -29,6 +30,7 @@ from app.schemas.eda import (
     CorrelationRequest,
     EdaColumnCatalogItem,
     EdaEnvelopeResponse,
+    EdaExportRequest,
     EdaOverviewResponse,
     InsightsRequest,
     MissingValuesRequest,
@@ -235,3 +237,22 @@ class EDAService:
             analyzed_at=_utc_now_iso(),
             result=result,
         )
+
+    def export_report(self, dataset_id: str, payload: EdaExportRequest) -> tuple[bytes, str, str]:
+        record, df = self._access.load_ready_dataframe(dataset_id)
+        try:
+            return build_eda_export(
+                df,
+                export_format=payload.format,
+                dataset_id=record.id,
+                display_name=record.display_name,
+                file_format=record.file_format,
+                file_size_bytes=record.file_size_bytes,
+                target_column=payload.target_column,
+                correlation_method=payload.correlation_method,
+                correlation_threshold=payload.correlation_threshold,
+                iqr_multiplier=payload.iqr_multiplier,
+                z_threshold=payload.z_threshold,
+            )
+        except (EDAColumnNotFoundError, EDACompatibilityError, EDAParameterError) as exc:
+            raise DatasetValidationError(str(exc)) from exc

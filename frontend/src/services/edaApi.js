@@ -50,3 +50,31 @@ export function fetchEdaTarget(datasetId, payload, options = {}) {
 export function fetchEdaInsights(datasetId, payload = {}, options = {}) {
   return postEda(datasetId, "insights", payload, options);
 }
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+export async function downloadEdaReport(datasetId, format = "json", extraParams = {}) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/datasets/${encodeURIComponent(datasetId)}/eda/export`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format, ...extraParams }),
+    }
+  );
+  if (!response.ok) {
+    let detail = `Export failed with status ${response.status}`;
+    try {
+      const err = await response.json();
+      if (typeof err?.detail === "string") detail = err.detail;
+    } catch {
+      // ignore non-JSON errors
+    }
+    throw new Error(detail);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="([^"]+)"/);
+  const filename = match ? match[1] : `eda-report.${format}`;
+  return { blob, filename };
+}

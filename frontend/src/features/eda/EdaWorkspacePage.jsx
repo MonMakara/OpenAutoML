@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { fetchEdaOverview } from "../../services/edaApi.js";
+import { downloadEdaReport, fetchEdaOverview } from "../../services/edaApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
 import CorrelationPanel from "./CorrelationPanel.jsx";
 import DistributionsPanel from "./DistributionsPanel.jsx";
@@ -26,6 +26,7 @@ const EDA_SECTIONS = [
 
 const DEFAULT_EDA_API = {
   fetchEdaOverview,
+  downloadEdaReport,
 };
 
 function formatStatNumber(value) {
@@ -223,6 +224,28 @@ function EdaWorkspacePage({
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [exportingFormat, setExportingFormat] = useState("");
+  const [exportError, setExportError] = useState("");
+
+  async function handleExport(format) {
+    setExportingFormat(format);
+    setExportError("");
+    try {
+      const { blob, filename } = await api.downloadEdaReport(datasetId, format);
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err?.message || "Failed to export EDA summary.");
+    } finally {
+      setExportingFormat("");
+    }
+  }
 
   const loadOverview = useCallback(
     async (signal) => {
@@ -285,6 +308,26 @@ function EdaWorkspacePage({
 
         <div className="eda-header-actions">
           {headerExtraActions}
+          {overview && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleExport("json")}
+                disabled={Boolean(exportingFormat)}
+              >
+                {exportingFormat === "json" ? "Exporting..." : "Export JSON"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleExport("csv")}
+                disabled={Boolean(exportingFormat)}
+              >
+                {exportingFormat === "csv" ? "Exporting..." : "Export CSV"}
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -295,6 +338,12 @@ function EdaWorkspacePage({
           </button>
         </div>
       </header>
+
+      {exportError && (
+        <div className="alert alert-error" role="alert">
+          <span>{exportError}</span>
+        </div>
+      )}
 
       {loading && (
         <section className="card" role="status" aria-live="polite">

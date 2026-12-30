@@ -43,6 +43,11 @@ from app.ml_engine.eda.descriptive import (
     compute_datetime_descriptive,
     compute_numerical_descriptive,
 )
+from app.ml_engine.eda.exporter import (
+    build_eda_export,
+    build_safe_export_filename,
+    sanitize_csv_cell,
+)
 from app.ml_engine.eda.insights import compute_statistical_insights
 from app.ml_engine.eda.missing_values import (
     DEFAULT_MAX_PATTERNS,
@@ -92,6 +97,8 @@ __all__ = [
     "MIN_TOP_CATEGORIES",
     "MIN_Z_THRESHOLD",
     "SamplingMetadata",
+    "build_eda_export",
+    "build_safe_export_filename",
     "compute_bivariate_analysis",
     "compute_boolean_descriptive",
     "compute_categorical_descriptive",
@@ -107,4 +114,5 @@ __all__ = [
     "deterministic_sample_df",
     "ensure_columns_exist",
     "round_or_none",
+    "sanitize_csv_cell",
 ]

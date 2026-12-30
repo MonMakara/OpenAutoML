@@ -93,6 +93,17 @@ class InsightsRequest(_StrictRequest):
     skewness_threshold: float = Field(default=1.0, ge=0.5, le=10.0)
 
 
+class EdaExportRequest(_StrictRequest):
+    format: Literal["json", "csv"] = "json"
+    target_column: str | None = Field(default=None, min_length=1, max_length=256)
+    correlation_method: Literal["pearson", "spearman"] = "pearson"
+    correlation_threshold: float = Field(default=DEFAULT_CORRELATION_THRESHOLD, ge=0.1, le=0.99)
+    iqr_multiplier: float = Field(
+        default=DEFAULT_IQR_MULTIPLIER, ge=MIN_IQR_MULTIPLIER, le=MAX_IQR_MULTIPLIER
+    )
+    z_threshold: float = Field(default=DEFAULT_Z_THRESHOLD, ge=MIN_Z_THRESHOLD, le=MAX_Z_THRESHOLD)
+
+
 class EdaColumnCatalogItem(BaseModel):
     name: str
     dtype: str

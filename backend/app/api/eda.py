@@ -1,6 +1,6 @@
 """Exploratory Data Analysis (EDA) REST API routes (Milestone 3 / AML-030)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.api.dependencies import get_dataset_access_service
 from app.schemas import ErrorResponse
@@ -8,6 +8,7 @@ from app.schemas.eda import (
     BivariateRequest,
     CorrelationRequest,
     EdaEnvelopeResponse,
+    EdaExportRequest,
     EdaOverviewResponse,
     InsightsRequest,
     MissingValuesRequest,
@@ -143,3 +144,25 @@ def post_eda_insights_endpoint(
 ) -> EdaEnvelopeResponse:
     """Generate deterministic rule-based statistical insights for the dataset."""
     return service.run_insights(dataset_id, payload or InsightsRequest())
+
+
+@router.post(
+    "/{dataset_id}/eda/export",
+    responses=_COMMON_ERRORS,
+)
+def post_eda_export_endpoint(
+    dataset_id: str,
+    payload: EdaExportRequest | None = None,
+    service: EDAService = Depends(_get_eda_service),  # noqa: B008
+) -> Response:
+    """Download a JSON analysis report or formula-safe CSV statistical summary."""
+    content, media_type, filename = service.export_report(dataset_id, payload or EdaExportRequest())
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
