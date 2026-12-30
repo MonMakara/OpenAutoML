@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import (
@@ -141,3 +142,36 @@ def rename_dataset(
     """Update a dataset's display name while preserving original filename and storage key."""
     updated = service.rename_dataset(dataset_id, payload.display_name)
     return DatasetMetadataResponse.model_validate(updated)
+
+
+@router.get(
+    "/{dataset_id}/download",
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def download_dataset(
+    dataset_id: str,
+    service: DatasetManagementService = Depends(_get_management_service),  # noqa: B008
+) -> StreamingResponse:
+    """Stream the original uploaded dataset file with safe attachment headers.
+
+    Security note: The original file bytes are returned unmodified rather than
+    silently rewriting user data. Opening untrusted spreadsheets directly in
+    Excel/Calc carries formula-execution risk if the original file contained formulas.
+    """
+    info = service.prepare_download(dataset_id)
+    headers = {
+        "Content-Disposition": f'attachment; filename="{info.download_filename}"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "Content-Length": str(info.file_size_bytes),
+    }
+    return StreamingResponse(
+        service.stream_dataset_file(info.storage_key),
+        media_type=info.media_type,
+        headers=headers,
+    )

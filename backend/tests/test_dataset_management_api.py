@@ -295,3 +295,42 @@ def test_rename_dataset_preserves_storage_key_and_rejects_unsafe_names(api_env):
         ).status_code
         == 422
     )
+
+
+def test_download_dataset_streams_original_bytes_and_handles_errors(api_env):
+    app, client, settings = api_env
+    original_csv = b"item,formula_col\nwidget,=1+1\n"
+
+    upload = client.post(
+        "/api/datasets/upload",
+        files={"file": ("../dir/original_data.csv", original_csv, "text/csv")},
+    )
+    assert upload.status_code == 201
+    dataset_id = upload.json()["id"]
+
+    download = client.get(f"/api/datasets/{dataset_id}/download")
+    assert download.status_code == 200
+    assert download.content == original_csv
+    assert download.headers["content-disposition"] == 'attachment; filename="original_data.csv"'
+    assert download.headers["x-content-type-options"] == "nosniff"
+    assert download.headers["cache-control"] == "no-store"
+    assert download.headers["content-type"].startswith("text/csv")
+    assert str(settings.storage_dir) not in str(download.headers)
+
+    # Missing UUID & invalid UUID
+    assert (
+        client.get("/api/datasets/00000000-0000-4000-8000-000000000000/download").status_code == 404
+    )
+    assert client.get("/api/datasets/not-a-uuid/download").status_code == 422
+
+    # Missing backing file -> 500 DATASET_STORAGE_MISSING with no OS path leaked
+    with app.state.db_manager.session_scope() as session:
+        from app.models.dataset import Dataset
+
+        storage_key = session.get(Dataset, dataset_id).storage_key
+    app.state.storage_service.delete_file("datasets", storage_key)
+
+    missing_file_resp = client.get(f"/api/datasets/{dataset_id}/download")
+    assert missing_file_resp.status_code == 500
+    assert missing_file_resp.json()["code"] == "DATASET_STORAGE_MISSING"
+    assert str(settings.storage_dir) not in missing_file_resp.text

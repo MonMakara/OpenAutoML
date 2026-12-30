@@ -8,6 +8,8 @@ Transaction & Storage Consistency:
   the stored file so no orphaned files or dangling DB records remain.
 """
 
+from collections.abc import Iterator
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 from typing import BinaryIO
@@ -36,7 +38,7 @@ from app.repositories.dataset_repository import (
     DatasetRepository,
     DatasetUpdateParams,
 )
-from app.services.dataset_access import validate_dataset_id
+from app.services.dataset_access import DatasetAccessService, validate_dataset_id
 from app.services.exceptions import (
     DatasetNotFoundError,
     DatasetSizeLimitError,
@@ -48,6 +50,21 @@ from app.services.exceptions import (
 logger = logging.getLogger(__name__)
 
 MAX_DISPLAY_NAME_LENGTH = 120
+_DOWNLOAD_CHUNK_SIZE = 64 * 1024
+_MEDIA_TYPES: dict[str, str] = {
+    DatasetFormat.CSV.value: "text/csv; charset=utf-8",
+    DatasetFormat.XLSX.value: ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+}
+
+
+@dataclass(frozen=True)
+class DatasetDownloadInfo:
+    """Validated metadata required to stream an original dataset file safely."""
+
+    storage_key: str
+    download_filename: str
+    media_type: str
+    file_size_bytes: int
 
 
 def _validate_display_name(raw_name: str) -> str:
@@ -263,3 +280,30 @@ class DatasetManagementService:
                 code="DATABASE_ERROR",
                 status_code=500,
             ) from exc
+
+    def prepare_download(self, dataset_id: str) -> DatasetDownloadInfo:
+        """Validate dataset access and return safe streaming metadata for download.
+
+        Original uploaded bytes are preserved untouched. Callers should be aware
+        that original CSV/XLSX files may contain user-supplied spreadsheet formulas.
+        """
+        access = DatasetAccessService(
+            repository=self._repository,
+            storage=self._storage,
+            settings=self._settings,
+        )
+        record, _safe_path = access.get_ready_dataset_path(dataset_id)
+        safe_filename = sanitize_filename(record.original_filename)
+        media_type = _MEDIA_TYPES.get(record.file_format, "application/octet-stream")
+        return DatasetDownloadInfo(
+            storage_key=record.storage_key,
+            download_filename=safe_filename,
+            media_type=media_type,
+            file_size_bytes=record.file_size_bytes,
+        )
+
+    def stream_dataset_file(self, storage_key: str) -> Iterator[bytes]:
+        """Yield original dataset bytes in chunks via containment-checked storage."""
+        with self._storage.open_file("datasets", storage_key) as handle:
+            while chunk := handle.read(_DOWNLOAD_CHUNK_SIZE):
+                yield chunk
