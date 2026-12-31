@@ -34,8 +34,8 @@
 | 20 | Evaluation persistence & Alembic migration `0006` | Completed | `83ed098` | `models/evaluation.py`, `0006_create_evaluation_tables.py`, `evaluation_repository.py` (immutability, idempotency, reuse lookup) |
 | 21 | Bounded background evaluation worker & recovery | Completed | `6786f37` | `evaluation_worker.py`, `evaluation_executor.py`, `main.py` lifespan recovery & subprocess test passed |
 | 22 | Model Evaluation REST API endpoints | Completed | `278efcb` | `schemas/evaluation.py`, `evaluation_service.py`, `api/evaluation.py` (17 endpoints, idempotency, compare, 4 report formats) |
-| 23 | Frontend unified Model Evaluation Workspace | Completed | _in this commit_ | `evaluationApi.js`, `EvaluationWorkspacePage.jsx`, routes & Dashboard link, Vitest + ESLint + build passed |
-| 24 | Frontend Classification Evaluation Dashboard | Pending | — | — |
+| 23 | Frontend unified Model Evaluation Workspace | Completed | `fbbf3ba` | `evaluationApi.js`, `EvaluationWorkspacePage.jsx`, routes & Dashboard link, Vitest + ESLint + build passed |
+| 24 | Frontend Classification Evaluation Dashboard | Completed | _in this commit_ | `ClassificationEvaluationDashboard.jsx` (metrics, per-class report, CM heatmap, ROC/PR/Cal/Threshold SVGs, errors) & Vitest passed |
 | 25 | Frontend Regression Evaluation Dashboard | Pending | — | — |
 | 26 | Frontend Comprehensive Model Comparison Dashboard | Pending | — | — |
 | 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 24:** Implement `ClassificationEvaluationDashboard.jsx` (metric summary, per-class report & averages selector, interactive Confusion Matrix heatmap with raw/true/pred/all normalization, accessible SVG ROC, PR, Calibration & Threshold curves, and bounded misclassification table), wire into `EvaluationWorkspacePage.jsx`, and add Vitest tests.
+- **Step 25:** Implement `RegressionEvaluationDashboard.jsx` (all 10 regression metrics with original units & visible negative R², Actual vs. Predicted, Residual vs. Predicted, Residual & Absolute Error histograms, Normal Q-Q SVG with non-OLS caveat, target-range error breakdown, and largest prediction errors), wire into `EvaluationWorkspacePage.jsx`, and add Vitest tests.

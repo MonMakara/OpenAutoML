@@ -8,6 +8,7 @@ import {
   fetchEvaluationStatus,
   fetchModelEvaluation,
 } from "../../services/evaluationApi.js";
+import ClassificationEvaluationDashboard from "./ClassificationEvaluationDashboard.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../optimization/optimization.css";
@@ -333,13 +334,20 @@ function EvaluationWorkspacePage({
 
           {detail.status === "completed" && activeTab === "diagnostics" && (
             <div className="stack">
-              {!isRegression && renderClassificationDashboard ? (
-                renderClassificationDashboard({ detail, metricsData, diagnosticsData })
-              ) : isRegression && renderRegressionDashboard ? (
+              {!isRegression ? (
+                renderClassificationDashboard ? (
+                  renderClassificationDashboard({ detail, metricsData, diagnosticsData })
+                ) : (
+                  <ClassificationEvaluationDashboard
+                    metricsData={metricsData}
+                    diagnosticsData={diagnosticsData}
+                  />
+                )
+              ) : renderRegressionDashboard ? (
                 renderRegressionDashboard({ detail, metricsData, diagnosticsData })
               ) : (
                 <section className="card">
-                  <h2>{isRegression ? "Regression Metrics" : "Classification Metrics"}</h2>
+                  <h2>Regression Metrics</h2>
                   <p className="muted">
                     Detailed metrics loaded for {detail.n_observations} observations.
                   </p>
