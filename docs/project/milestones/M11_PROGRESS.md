@@ -24,8 +24,8 @@
 | 10 | Worker heartbeat tracking & execution ownership fencing | Completed | `008e3d5` | `app/jobs/heartbeat.py` (`HeartbeatOwnershipService`, fencing-token guards, `heartbeat_stale_process_alive` vs `process_dead`, `test_jobs_heartbeat.py` passed) |
 | 11 | Safe unified cancellation & process-group PID reuse protection | Completed | `9cd4d4a` | `app/jobs/cancellation.py` (`Running -> Cancelling -> Cancelled`, domain hook, bounded SIGTERM/SIGKILL process-group cleanup, `test_jobs_cancellation.py` passed) |
 | 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Completed | `7c9e82e` | `app/jobs/timeouts.py` (`TimeoutEnforcer`, verified real subprocess termination + reservation release, `test_jobs_timeouts.py` passed) |
-| 13 | Workload-aware retry policies & held-out idempotency guard | Completed | _in this commit_ | `app/jobs/retry.py` (`RetryPolicyEngine`, failure classification, backoff, held-out auto-retry block, `test_jobs_retry.py` passed) |
-| 14 | Capability-aware checkpoint & resume registry | Pending | — | — |
+| 13 | Workload-aware retry policies & held-out idempotency guard | Completed | `bb240bc` | `app/jobs/retry.py` (`RetryPolicyEngine`, failure classification, backoff, held-out auto-retry block, `test_jobs_retry.py` passed) |
+| 14 | Capability-aware checkpoint & resume registry | Completed | _in this commit_ | `app/jobs/resume.py` (`RESUME_CAPABILITY_REGISTRY`, continuation vs restart honesty, checksum & immutability guards, `test_jobs_resume.py` passed) |
 | 15 | Idempotent application startup reconciliation & restart recovery | Pending | — | — |
 | 16 | Controlled graceful shutdown coordinator | Pending | — | — |
 | 17 | Validated job dependency DAG (cycle & prerequisite checks) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 14:** Implement capability-aware checkpoint & resume registry (`backend/app/jobs/resume.py`) explicitly distinguishing exact checkpoint resume, continuation from completed units (M8 optimization), restart-from-beginning, and no-resume (`backend/tests/test_jobs_resume.py`).
+- **Step 15:** Implement idempotent application startup reconciliation & restart recovery (`backend/app/jobs/recovery.py`) inspecting queued/running/cancelling/interrupted jobs, PID+start-tick liveness, incomplete attempts, and abandoned worker temp logs without ever starting duplicate workers (`backend/tests/test_jobs_recovery.py`).
