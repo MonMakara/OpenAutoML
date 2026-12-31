@@ -26,8 +26,8 @@
 | 12 | Comprehensive regression metrics envelope | Completed | `2bb9a59` | `regression_metrics.py` (10 metrics in original units, negative R² preserved, percentage/constant/non-finite guards) |
 | 13 | Comprehensive regression residual diagnostics | Completed | `0a0517f` | `regression_residuals.py` (exact full-data residual/AE stats, box plot, histograms, deterministic sampled scatters) |
 | 14 | Advanced regression diagnostics (Q-Q, order, range, feature groups) | Completed | `337fe3d` | `regression_advanced.py` (Q-Q with non-OLS caveat, order/chronological residuals, target ranges, feature groups, top errors) |
-| 15 | Overfitting & generalization diagnostics | Completed | _in this commit_ | `generalization.py` (direction-aware train/CV/val/test gaps, fold stats & cautious measurement-backed warnings) |
-| 16 | Uncertainty & statistical comparison summaries | Pending | — | — |
+| 15 | Overfitting & generalization diagnostics | Completed | `8ada530` | `generalization.py` (direction-aware train/CV/val/test gaps, fold stats & cautious measurement-backed warnings) |
+| 16 | Uncertainty & statistical comparison summaries | Completed | _in this commit_ | `uncertainty.py` (CV dispersion without naive CIs, independent bootstrap CIs, paired Wilcoxon with assumptions) |
 | 17 | Baseline performance analysis (`DummyClassifier`/`DummyRegressor`) | Pending | — | — |
 | 18 | Unified compatible model comparison engine | Pending | — | — |
 | 19 | Deterministic evidence-based evaluation insights | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 16:** Implement `backend/app/ml_engine/evaluation/uncertainty.py` (CV fold dispersion accounting for fold/repeated-CV dependence—never naive normal CIs on overlapping folds; optional bootstrap percentile CIs strictly for independent non-grouped/non-chronological partitions with `n >= 20`; paired Wilcoxon/sign comparison) plus unit tests.
+- **Step 17:** Implement `backend/app/ml_engine/evaluation/baseline.py` (baseline performance comparison against `DummyClassifier`/`DummyRegressor`, absolute delta, mathematically valid relative improvement suppressed for signed/zero baselines, duration ratio, honest deployment caveat) plus unit tests.
