@@ -27,8 +27,8 @@
 | 13 | Workload-aware retry policies & held-out idempotency guard | Completed | `bb240bc` | `app/jobs/retry.py` (`RetryPolicyEngine`, failure classification, backoff, held-out auto-retry block, `test_jobs_retry.py` passed) |
 | 14 | Capability-aware checkpoint & resume registry | Completed | `3ae0727` | `app/jobs/resume.py` (`RESUME_CAPABILITY_REGISTRY`, continuation vs restart honesty, checksum & immutability guards, `test_jobs_resume.py` passed) |
 | 15 | Idempotent application startup reconciliation & restart recovery | Completed | `9f2e2be` | `app/jobs/recovery.py` (`StartupRecoveryCoordinator`, dead/cancelling/live/queued reconciliation + temp log cleanup, `test_jobs_recovery.py` passed) |
-| 16 | Controlled graceful shutdown coordinator | Completed | _in this commit_ | `app/jobs/shutdown.py` (`GracefulShutdownCoordinator`, stops intake, preserves queued, marks interrupted, releases lease/reservations, `test_jobs_shutdown.py` passed) |
-| 17 | Validated job dependency DAG (cycle & prerequisite checks) | Pending | — | — |
+| 16 | Controlled graceful shutdown coordinator | Completed | `28dbde0` | `app/jobs/shutdown.py` (`GracefulShutdownCoordinator`, stops intake, preserves queued, marks interrupted, releases lease/reservations, `test_jobs_shutdown.py` passed) |
+| 17 | Validated job dependency DAG (cycle & prerequisite checks) | Completed | _in this commit_ | `app/jobs/dependencies.py` (`JobDependencyManager`, compatibility matrix, DFS cycle rejection, blocked reasons, held-out confirmation guard, `test_jobs_dependencies.py` passed) |
 | 18 | Bounded structured job events & redacted logs | Pending | — | — |
 | 19 | Integrate existing training workloads into unified job manager | Pending | — | — |
 | 20 | Integrate existing optimization workloads into unified scheduling | Pending | — | — |
