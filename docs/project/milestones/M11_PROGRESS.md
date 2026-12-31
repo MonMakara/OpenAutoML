@@ -18,8 +18,8 @@
 | 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Completed | `514bc21` | `models/job.py` (5 tables), Alembic `0008` (revises `0007`), `repositories/job_repository.py`, `test_jobs_persistence.py` (upgrade/downgrade/WAL concurrency passed) |
 | 5 | Durable local SQLite job queue with atomic claiming & lease | Completed | `62ee31c` | `app/jobs/queue.py` (`PersistentJobQueue`, `BEGIN IMMEDIATE` CAS claiming, single-scheduler lease, restart preservation, `test_jobs_queue.py` passed) |
 | 6 | Resource-aware priority & anti-starvation job scheduler | Completed | `f232c8e` | `app/jobs/scheduler.py` (global + per-type caps, non-preemptive, linear aging, dependency promotion, `test_jobs_scheduler.py` passed) |
-| 7 | Unified allowlisted subprocess worker manager | Completed | _in this commit_ | `app/jobs/worker_manager.py` (fixed module allowlist, POSIX process groups, `/proc` start-tick PID guard, 256 KiB redacted logs, `test_jobs_worker_manager.py` passed) |
-| 8 | Centralized resource limits & anti-nested-parallelism config | Pending | — | — |
+| 7 | Unified allowlisted subprocess worker manager | Completed | `f49ffb4` | `app/jobs/worker_manager.py` (fixed module allowlist, POSIX process groups, `/proc` start-tick PID guard, 256 KiB redacted logs, `test_jobs_worker_manager.py` passed) |
+| 8 | Centralized resource limits & anti-nested-parallelism config | Completed | _in this commit_ | `app/jobs/resources.py` (`ExecutionResourceLimits`, `ResourceManager`, hard vs soft advisory distinction, BLAS thread cap, `test_jobs_resources.py` passed) |
 | 9 | Genuine system & worker resource monitoring telemetry | Pending | — | — |
 | 10 | Worker heartbeat tracking & execution ownership fencing | Pending | — | — |
 | 11 | Safe unified cancellation & process-group PID reuse protection | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 8:** Implement centralized execution limits & anti-nested-parallelism resource manager (`backend/app/jobs/resources.py`) distinguishing reservations vs measured usage and hard vs soft limits (`backend/tests/test_jobs_resources.py`).
+- **Step 9:** Implement genuine system & worker resource monitoring telemetry (`backend/app/jobs/monitoring.py`) using optional `psutil` with native Linux `/proc` + stdlib fallbacks, explicit measurement scopes, and bounded in-memory ring history (`backend/tests/test_jobs_monitoring.py`).
