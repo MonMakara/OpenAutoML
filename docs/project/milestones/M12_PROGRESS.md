@@ -22,8 +22,8 @@
 | 8 | Centralized model registry architecture | Completed | `a6d8cf3` | `app/lifecycle/model_registry.py` (`RegisteredModel`, zero-copy immutable `ModelVersion`, SHA-256 verification; `test_lifecycle_model_registry.py` passed) |
 | 9 | Model version management & schema compatibility | Completed | `a6d8cf3` | Strict problem-type, target & input feature schema compatibility guards, atomic sequential version numbering |
 | 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Completed | `a6d8cf3` | Evidence-gated `validated` transitions, atomic preferred alias swap, full `ModelLifecycleEvent` history, non-deployment disclosure |
-| 11 | Structured model cards (auto facts vs user fields + export) | Completed | _in this commit_ | `app/lifecycle/model_cards.py` (auto facts vs user descriptions, non-fabrication of missing env/fairness, high-stakes disclaimer, Markdown renderer; `test_lifecycle_model_cards.py` passed) |
-| 12 | Complete forward & backward artifact lineage | Pending | — | — |
+| 11 | Structured model cards (auto facts vs user fields + export) | Completed | `00c14b9` | `app/lifecycle/model_cards.py` (auto facts vs user descriptions, non-fabrication of missing env/fairness, high-stakes disclaimer, Markdown renderer; `test_lifecycle_model_cards.py` passed) |
+| 12 | Complete forward & backward artifact lineage | Completed | _in this commit_ | `app/lifecycle/lineage.py` (bounded acyclic DAG across datasets, splits, runs, artifacts, registry, evals, XAI, reproductions + missing-reference reporting; `test_lifecycle_lineage.py` passed) |
 | 13 | Execution environment snapshots | Pending | — | — |
 | 14 | Portable deterministic reproduction manifests | Pending | — | — |
 | 15 | Controlled experiment reproduction engine (M11 job integration) | Pending | — | — |
