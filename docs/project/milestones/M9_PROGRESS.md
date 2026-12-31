@@ -1,0 +1,60 @@
+# Milestone 9 Progress Tracker (`AML-090`)
+
+- **Milestone:** 9 — Comprehensive Model Evaluation and Comparison
+- **Task ID:** `AML-090`
+- **Branch:** `feature/aml-090-model-evaluation`
+- **Base Commit (`main`):** `8f6d91b` (Milestones 1–8 verified & merged)
+- **Progress Policy:** Updated inside the same commit as every validated implementation step (no progress-only commits).
+
+---
+
+## Implementation Steps
+
+| Step | Description | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Repository audit & unified evaluation architecture (`ADR-011`) | Completed | _in this commit_ | `ml_engine/evaluation/{__init__,common,exceptions}.py`, `ADR-011`, `test_ml_evaluation_architecture.py` |
+| 2 | Evaluation source management & provenance tracking | Pending | — | — |
+| 3 | Trusted pipeline prediction & artifact integration | Pending | — | — |
+| 4 | Controlled final held-out test evaluation & reuse tracking | Pending | — | — |
+| 5 | Classification confusion matrices (raw & normalized) | Pending | — | — |
+| 6 | Detailed classification reports (per-class & averages) | Pending | — | — |
+| 7 | ROC curves & AUC analysis (binary & multiclass OvR) | Pending | — | — |
+| 8 | Precision-Recall curves & Average Precision analysis | Pending | — | — |
+| 9 | Probability calibration analysis & dev-only calibrator fitting | Pending | — | — |
+| 10 | Development-only binary threshold analysis & selection | Pending | — | — |
+| 11 | Bounded classification error & misclassification diagnostics | Pending | — | — |
+| 12 | Comprehensive regression metrics envelope | Pending | — | — |
+| 13 | Comprehensive regression residual diagnostics | Pending | — | — |
+| 14 | Advanced regression diagnostics (Q-Q, order, range, feature groups) | Pending | — | — |
+| 15 | Overfitting & generalization diagnostics | Pending | — | — |
+| 16 | Uncertainty & statistical comparison summaries | Pending | — | — |
+| 17 | Baseline performance analysis (`DummyClassifier`/`DummyRegressor`) | Pending | — | — |
+| 18 | Unified compatible model comparison engine | Pending | — | — |
+| 19 | Deterministic evidence-based evaluation insights | Pending | — | — |
+| 20 | Evaluation persistence & Alembic migration `0006` | Pending | — | — |
+| 21 | Bounded background evaluation worker & recovery | Pending | — | — |
+| 22 | Model Evaluation REST API endpoints | Pending | — | — |
+| 23 | Frontend unified Model Evaluation Workspace | Pending | — | — |
+| 24 | Frontend Classification Evaluation Dashboard | Pending | — | — |
+| 25 | Frontend Regression Evaluation Dashboard | Pending | — | — |
+| 26 | Frontend Comprehensive Model Comparison Dashboard | Pending | — | — |
+| 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Pending | — | — |
+| 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Pending | — | — |
+| 29 | Frontend Evaluation History Workspace | Pending | — | — |
+| 30 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
+| 31 | Security review & hardening regression tests | Pending | — | — |
+| 32 | ML reliability & statistical boundary audit tests | Pending | — | — |
+| 33 | Complete backend & frontend quality gates | Pending | — | — |
+| 34 | End-to-end verification (classification, regression, edge cases, restart) | Pending | — | — |
+| 35 | Documentation & Milestone 9 final report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. All Milestone 1–8 components verified on `main` (`8f6d91b`). Zero new mandatory Python or npm dependencies required.
+
+## Important Architecture Decisions
+- **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
+
+## Next Implementation Action
+- **Step 2:** Implement `backend/app/ml_engine/evaluation/sources.py` (evaluation source enum, provenance tracking, compatibility validation, repeated-CV dependence handling) and unit tests.
