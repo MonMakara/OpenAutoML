@@ -1,17 +1,17 @@
-"""Bounded local subprocess manager for non-blocking background training execution."""
+"""Unified background job manager adapter for supervised training runs (Step 19 / AML-110)."""
 
 import logging
 import os
-from pathlib import Path
-import subprocess
-import sys
-import threading
-import time
 
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
 from app.core.database import DatabaseError, DatabaseManager
+from app.jobs.exceptions import JobQueueFullError
+from app.jobs.models import JobResourceSpec, JobStatus, JobSubmissionSpec, JobType
+from app.jobs.resources import ExecutionResourceLimits
+from app.jobs.resume import ResumeCapability
+from app.jobs.worker_manager import WorkerExitResult
 from app.ml_engine.training.common import (
     MAX_CONCURRENT_TRAINING_RUNS,
     TERMINAL_RUN_STATUSES,
@@ -22,9 +22,9 @@ from app.ml_engine.training.common import (
 from app.models.dataset import utc_now
 from app.repositories.training_repository import SQLAlchemyTrainingRepository
 from app.services.exceptions import ServiceError
+from app.services.unified_job_runtime import DomainExitOutcome, DomainJobHooks, UnifiedJobRuntime
 
 logger = logging.getLogger(__name__)
-BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 class TrainingConcurrencyError(ServiceError):
@@ -46,8 +46,19 @@ def _pid_is_alive(pid: int | None) -> bool:
         return False
 
 
+def _map_training_status(domain_status: str | None) -> JobStatus:
+    mapping = {
+        TrainingRunStatus.COMPLETED.value: JobStatus.COMPLETED,
+        TrainingRunStatus.PARTIALLY_COMPLETED.value: JobStatus.PARTIALLY_COMPLETED,
+        TrainingRunStatus.FAILED.value: JobStatus.FAILED,
+        TrainingRunStatus.CANCELLED.value: JobStatus.CANCELLED,
+        TrainingRunStatus.INTERRUPTED.value: JobStatus.INTERRUPTED,
+    }
+    return mapping.get(str(domain_status or ""), JobStatus.FAILED)
+
+
 class TrainingJobManager:
-    """Spawns isolated worker subprocesses with bounded concurrency and safe cancellation."""
+    """Routes training runs through UnifiedJobRuntime while preserving domain semantics."""
 
     def __init__(
         self,
@@ -55,26 +66,154 @@ class TrainingJobManager:
         db_manager: DatabaseManager,
         settings: Settings,
         max_concurrent_runs: int = MAX_CONCURRENT_TRAINING_RUNS,
+        unified_runtime: UnifiedJobRuntime | None = None,
     ) -> None:
         self._db = db_manager
         self._settings = settings
         self._max_concurrent = max(1, int(max_concurrent_runs))
-        self._lock = threading.Lock()
-        self._procs: dict[str, subprocess.Popen[bytes]] = {}
+        self._owns_runtime = unified_runtime is None
+        self._runtime = unified_runtime or UnifiedJobRuntime(
+            db_manager=db_manager,
+            settings=settings,
+            limits=ExecutionResourceLimits(
+                max_concurrent_jobs=self._max_concurrent,
+                max_cpu_workers=self._max_concurrent,
+            ),
+        )
+        self._runtime.register_domain_hooks(
+            JobType.TRAINING,
+            DomainJobHooks(
+                on_cancel=self._on_domain_cancel,
+                on_exit=self._on_domain_exit,
+                get_domain_status=self._get_domain_status,
+                prepare_retry=self._prepare_domain_retry,
+            ),
+        )
 
-    def _reap_finished(self) -> None:
-        finished = [rid for rid, proc in self._procs.items() if proc.poll() is not None]
-        for rid in finished:
-            self._procs.pop(rid, None)
+    @property
+    def runtime(self) -> UnifiedJobRuntime:
+        return self._runtime
+
+    def _get_domain_status(self, run_id: str) -> str | None:
+        try:
+            with self._db.session_scope() as session:
+                run = SQLAlchemyTrainingRepository(session).get_run(run_id)
+                return run.status if run is not None else None
+        except (OperationalError, DatabaseError):
+            return None
+
+    def _on_domain_cancel(self, run_id: str) -> None:
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyTrainingRepository(session)
+            run = repo.get_run(run_id)
+            if run is None or run.status in TERMINAL_RUN_STATUSES:
+                return
+            repo.update_run_fields(
+                run,
+                cancel_requested=True,
+                status=TrainingRunStatus.CANCELLING.value,
+            )
+
+    def _on_domain_exit(self, result: WorkerExitResult) -> DomainExitOutcome:
+        run_id = result.entity_id
+        try:
+            with self._db.session_scope() as session:
+                repo = SQLAlchemyTrainingRepository(session)
+                run = repo.get_run(run_id)
+                if run is None:
+                    return DomainExitOutcome(
+                        status=JobStatus.FAILED,
+                        error_code="training_run_missing",
+                        error_message="Training run record not found after worker exit.",
+                    )
+                if run.status not in TERMINAL_RUN_STATUSES:
+                    now = utc_now()
+                    if run.cancel_requested:
+                        repo.update_run_fields(
+                            run,
+                            status=TrainingRunStatus.CANCELLED.value,
+                            current_stage=TrainingStage.CANCELLED.value,
+                            completed_at=now,
+                        )
+                        for cand in repo.list_candidates(run_id):
+                            if cand.status in (
+                                CandidateStatus.PENDING.value,
+                                CandidateStatus.RUNNING.value,
+                            ):
+                                repo.update_candidate_fields(
+                                    cand,
+                                    status=CandidateStatus.CANCELLED.value,
+                                    error_code="Cancelled",
+                                    error_message="Training run was cancelled.",
+                                )
+                    else:
+                        repo.update_run_fields(
+                            run,
+                            status=TrainingRunStatus.FAILED.value,
+                            current_stage=TrainingStage.FAILED.value,
+                            error_message=(
+                                f"Training worker exited unexpectedly (code {result.exit_code})."
+                            ),
+                            completed_at=now,
+                        )
+                return DomainExitOutcome(
+                    status=_map_training_status(run.status),
+                    error_code=None
+                    if run.status in ("completed", "partially_completed")
+                    else run.status,
+                    error_message=run.error_message,
+                    execution_summary={
+                        "training_run_id": run.id,
+                        "completed_candidates": run.completed_candidates,
+                        "failed_candidates": run.failed_candidates,
+                        "total_candidates": run.total_candidates,
+                    },
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed reconciling training run %s after worker exit", run_id)
+            return DomainExitOutcome(
+                status=JobStatus.FAILED,
+                error_code="reconciliation_error",
+                error_message="Failed reconciling training run after worker exit.",
+            )
+
+    def _prepare_domain_retry(self, run_id: str) -> None:
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyTrainingRepository(session)
+            run = repo.get_run(run_id)
+            if run is None:
+                return
+            repo.update_run_fields(
+                run,
+                status=TrainingRunStatus.PENDING.value,
+                current_stage=TrainingStage.QUEUED.value,
+                cancel_requested=False,
+                error_message=None,
+                completed_at=None,
+                completed_candidates=0,
+                failed_candidates=0,
+            )
+            for cand in repo.list_candidates(run_id):
+                repo.update_candidate_fields(
+                    cand,
+                    status=CandidateStatus.PENDING.value,
+                    error_code=None,
+                    error_message=None,
+                )
 
     def recover_interrupted_runs(self) -> int:
-        """Mark stale active runs whose worker process no longer exists as `interrupted`."""
+        """Mark stale active training runs whose worker process no longer exists as `interrupted`."""
         recovered = 0
         try:
             with self._db.session_scope() as session:
                 repo = SQLAlchemyTrainingRepository(session)
                 for run in repo.list_active_runs():
-                    if run.id in self._procs and self._procs[run.id].poll() is None:
+                    if (
+                        self._runtime.worker_manager.get_handle(
+                            self._runtime.get_job_id_by_entity(JobType.TRAINING, run.id) or ""
+                        )
+                        is not None
+                    ):
                         continue
                     if _pid_is_alive(run.worker_pid):
                         continue
@@ -85,150 +224,60 @@ class TrainingJobManager:
                     )
                     recovered += 1
         except (OperationalError, DatabaseError):
-            # Database tables may not be migrated yet in minimal test fixtures.
             return 0
         return recovered
 
-    def _wait_for_exiting_terminal_runs(self, *, timeout_seconds: float = 2.0) -> None:
-        """If a worker already wrote a terminal DB status and is exiting Python, reap it cleanly."""
-        with self._lock:
-            candidates = list(self._procs.items())
-        if not candidates:
-            return
-        terminal_procs: list[subprocess.Popen[bytes]] = []
-        try:
-            with self._db.session_scope() as session:
-                repo = SQLAlchemyTrainingRepository(session)
-                for rid, proc in candidates:
-                    rec = repo.get_run(rid)
-                    if rec is not None and rec.status in TERMINAL_RUN_STATUSES:
-                        terminal_procs.append(proc)
-        except (OperationalError, DatabaseError):
-            return
-        for proc in terminal_procs:
-            try:
-                proc.wait(timeout=timeout_seconds)
-            except subprocess.TimeoutExpired:
-                pass
+    def get_job_id_for_run(self, run_id: str) -> str | None:
+        return self._runtime.get_job_id_by_entity(JobType.TRAINING, run_id)
 
     def submit_run(self, run_id: str) -> int:
-        """Launch an isolated worker subprocess for a persisted `TrainingRun`."""
-        with self._lock:
-            self._reap_finished()
-            at_capacity = len(self._procs) >= self._max_concurrent
-        if at_capacity:
-            self._wait_for_exiting_terminal_runs()
-
-        with self._lock:
-            self._reap_finished()
-            if run_id in self._procs:
-                raise TrainingConcurrencyError("This training run is already executing.")
-            if len(self._procs) >= self._max_concurrent:
-                raise TrainingConcurrencyError(
-                    f"Maximum concurrent training runs ({self._max_concurrent}) already active. "
-                    "Wait for the active run to finish or cancel it first."
-                )
-
-            env = dict(os.environ)
-            # Prevent nested OpenMP/BLAS thread oversubscription inside worker processes.
-            env["OMP_NUM_THREADS"] = "1"
-            env["OPENBLAS_NUM_THREADS"] = "1"
-            env["MKL_NUM_THREADS"] = "1"
-            env["NUMEXPR_NUM_THREADS"] = "1"
-            env["PYTHONUNBUFFERED"] = "1"
-
-            cmd = [
-                sys.executable,
-                "-m",
-                "app.services.training_worker",
-                "--run-id",
-                run_id,
-                "--database-url",
-                self._settings.resolved_database_url,
-                "--storage-dir",
-                str(self._settings.storage_dir.resolve()),
-            ]
-            proc = subprocess.Popen(  # noqa: S603 — fixed internal python module invocation
-                cmd,
-                cwd=str(BACKEND_ROOT),
-                env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            self._procs[run_id] = proc
-            pid = int(proc.pid)
-
-        # Watcher thread cleans up process handle & catches unexpected worker crashes.
-        watcher = threading.Thread(
-            target=self._watch_process,
-            args=(run_id, proc),
-            daemon=True,
-            name=f"train-watch-{run_id[:8]}",
-        )
-        watcher.start()
-        return pid
-
-    def _watch_process(self, run_id: str, proc: subprocess.Popen[bytes]) -> None:
-        rc = proc.wait()
-        with self._lock:
-            self._procs.pop(run_id, None)
-
+        """Enqueue a persisted TrainingRun into UnifiedJobRuntime and dispatch when capacity allows."""
+        display_name = f"Training Run {run_id[:8]}"
+        dataset_id: str | None = None
+        experiment_id: str | None = None
+        request_cfg: dict[str, str] = {}
         try:
             with self._db.session_scope() as session:
-                repo = SQLAlchemyTrainingRepository(session)
-                run = repo.get_run(run_id)
-                if run is None or run.status in TERMINAL_RUN_STATUSES:
-                    return
-                now = utc_now()
-                if run.cancel_requested:
-                    repo.update_run_fields(
-                        run,
-                        status=TrainingRunStatus.CANCELLED.value,
-                        current_stage=TrainingStage.CANCELLED.value,
-                        completed_at=now,
-                    )
-                    for cand in repo.list_candidates(run_id):
-                        if cand.status in (
-                            CandidateStatus.PENDING.value,
-                            CandidateStatus.RUNNING.value,
-                        ):
-                            repo.update_candidate_fields(
-                                cand,
-                                status=CandidateStatus.CANCELLED.value,
-                                error_code="Cancelled",
-                                error_message="Training run was cancelled.",
-                            )
-                else:
-                    repo.update_run_fields(
-                        run,
-                        status=TrainingRunStatus.FAILED.value,
-                        current_stage=TrainingStage.FAILED.value,
-                        error_message=f"Training worker exited unexpectedly (code {rc}).",
-                        completed_at=now,
-                    )
-        except Exception:  # noqa: BLE001
-            logger.exception("Failed updating run %s after worker exit", run_id)
+                run = SQLAlchemyTrainingRepository(session).get_run(run_id)
+                if run is not None:
+                    display_name = run.name or display_name
+                    dataset_id = run.dataset_id
+                    experiment_id = run.experiment_id
+                    request_cfg = {
+                        "problem_type": run.problem_type,
+                        "profile": run.profile,
+                        "primary_metric": run.primary_metric,
+                    }
+        except (OperationalError, DatabaseError):
+            pass
+
+        spec = JobSubmissionSpec(
+            job_type=JobType.TRAINING,
+            display_name=display_name,
+            entity_id=run_id,
+            dataset_id=dataset_id,
+            experiment_id=experiment_id,
+            request_config=request_cfg,
+            resource_spec=JobResourceSpec(cpu_workers=1, blas_threads=1),
+        )
+        try:
+            _job_id, pid = self._runtime.submit_job(
+                spec, resume_capability=ResumeCapability.RESTART_FROM_BEGINNING.value
+            )
+            return pid
+        except JobQueueFullError as exc:
+            raise TrainingConcurrencyError(str(exc)) from exc
 
     def request_cancel(self, run_id: str, *, grace_seconds: float = 2.0) -> str:
-        """Request safe cancellation; transitions to `cancelled` only after execution stops."""
-        with self._db.session_scope() as session:
-            repo = SQLAlchemyTrainingRepository(session)
-            run = repo.get_run(run_id)
-            if run is None:
-                return TrainingRunStatus.FAILED.value
-            if run.status in TERMINAL_RUN_STATUSES:
-                return run.status
-            repo.update_run_fields(
-                run,
-                cancel_requested=True,
-                status=TrainingRunStatus.CANCELLING.value,
-            )
-
-        with self._lock:
-            proc = self._procs.get(run_id)
-
-        if proc is None or proc.poll() is not None:
-            # No live worker remains — safe to finalize as cancelled immediately.
+        """Request safe cancellation across both UnifiedJobRuntime and TrainingRun."""
+        self._on_domain_cancel(run_id)
+        outcome = self._runtime.cancel_by_entity(
+            JobType.TRAINING,
+            run_id,
+            reason="Training run cancellation requested by user.",
+            grace_seconds=grace_seconds,
+        )
+        if outcome is not None and outcome.status == JobStatus.CANCELLED.value:
             with self._db.session_scope() as session:
                 repo = SQLAlchemyTrainingRepository(session)
                 run = repo.get_run(run_id)
@@ -252,43 +301,24 @@ class TrainingJobManager:
                                 error_message="Training run was cancelled.",
                             )
             return TrainingRunStatus.CANCELLED.value
+        if outcome is not None:
+            return outcome.status
 
-        # Escalate to SIGTERM if cooperative cancel does not stop within grace period.
-        def _enforce_stop() -> None:
-            deadline = time.monotonic() + max(0.2, grace_seconds)
-            while time.monotonic() < deadline:
-                if proc.poll() is not None:
-                    return
-                time.sleep(0.1)
-            if proc.poll() is None:
-                try:
-                    proc.terminate()
-                except OSError:
-                    return
-                try:
-                    proc.wait(timeout=2.0)
-                except subprocess.TimeoutExpired:
-                    try:
-                        proc.kill()
-                    except OSError:
-                        pass
-
-        threading.Thread(target=_enforce_stop, daemon=True).start()
-        return TrainingRunStatus.CANCELLING.value
+        # Fallback if training run predates unified background_jobs table
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyTrainingRepository(session)
+            run = repo.get_run(run_id)
+            if run is None:
+                return TrainingRunStatus.FAILED.value
+            if run.status not in TERMINAL_RUN_STATUSES:
+                repo.update_run_fields(
+                    run,
+                    status=TrainingRunStatus.CANCELLED.value,
+                    current_stage=TrainingStage.CANCELLED.value,
+                    completed_at=utc_now(),
+                )
+            return TrainingRunStatus.CANCELLED.value
 
     def shutdown(self) -> None:
-        """Terminate any active worker subprocesses cleanly on application shutdown."""
-        with self._lock:
-            active = list(self._procs.items())
-        for _rid, proc in active:
-            if proc.poll() is None:
-                try:
-                    proc.terminate()
-                    proc.wait(timeout=3.0)
-                except Exception:  # noqa: BLE001
-                    try:
-                        proc.kill()
-                    except OSError:
-                        pass
-        with self._lock:
-            self._procs.clear()
+        if self._owns_runtime:
+            self._runtime.shutdown()

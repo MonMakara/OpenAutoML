@@ -21,6 +21,7 @@ from app.services.exceptions import ServiceError
 from app.services.explainability_executor import ExplainabilityJobManager
 from app.services.optimization_executor import OptimizationJobManager
 from app.services.training_executor import TrainingJobManager
+from app.services.unified_job_runtime import UnifiedJobRuntime
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +43,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(active_settings.log_level)
     db_manager = DatabaseManager.from_settings(active_settings)
     storage_service = create_default_storage_service(active_settings)
+    unified_job_runtime = UnifiedJobRuntime(
+        db_manager=db_manager,
+        settings=active_settings,
+        storage_service=storage_service,
+    )
     training_executor = TrainingJobManager(
         db_manager=db_manager,
         settings=active_settings,
+        unified_runtime=unified_job_runtime,
     )
     optimization_executor = OptimizationJobManager(
         db_manager=db_manager,
@@ -62,6 +69,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         ensure_storage_directories(active_settings)
+        unified_report = unified_job_runtime.start()
+        if unified_report is not None and unified_report.total_reconciled > 0:
+            logger.warning(
+                "Unified startup recovery reconciled %d interrupted, %d cancelled, %d completed job(s).",
+                len(unified_report.marked_interrupted),
+                len(unified_report.finalized_cancelled),
+                len(unified_report.reconciled_completed),
+            )
         recovered = training_executor.recover_interrupted_runs()
         if recovered > 0:
             logger.warning("Recovered %d interrupted training run(s) on startup.", recovered)
@@ -89,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         evaluation_executor.shutdown()
         optimization_executor.shutdown()
         training_executor.shutdown()
+        unified_job_runtime.shutdown()
         db_manager.dispose()
 
     application = FastAPI(
@@ -101,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = active_settings
     application.state.db_manager = db_manager
     application.state.storage_service = storage_service
+    application.state.unified_job_runtime = unified_job_runtime
     application.state.training_executor = training_executor
     application.state.optimization_executor = optimization_executor
     application.state.evaluation_executor = evaluation_executor

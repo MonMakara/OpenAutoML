@@ -29,8 +29,8 @@
 | 15 | Idempotent application startup reconciliation & restart recovery | Completed | `9f2e2be` | `app/jobs/recovery.py` (`StartupRecoveryCoordinator`, dead/cancelling/live/queued reconciliation + temp log cleanup, `test_jobs_recovery.py` passed) |
 | 16 | Controlled graceful shutdown coordinator | Completed | `28dbde0` | `app/jobs/shutdown.py` (`GracefulShutdownCoordinator`, stops intake, preserves queued, marks interrupted, releases lease/reservations, `test_jobs_shutdown.py` passed) |
 | 17 | Validated job dependency DAG (cycle & prerequisite checks) | Completed | `12962b8` | `app/jobs/dependencies.py` (`JobDependencyManager`, compatibility matrix, DFS cycle rejection, blocked reasons, held-out confirmation guard, `test_jobs_dependencies.py` passed) |
-| 18 | Bounded structured job events & redacted logs | Completed | _in this commit_ | `app/jobs/events.py` (`JobObservabilityService`, secret/path/row redaction, paginated events, bounded attempt logs, retention pruning, `test_jobs_events.py` passed) |
-| 19 | Integrate existing training workloads into unified job manager | Pending | — | — |
+| 18 | Bounded structured job events & redacted logs | Completed | `8c22cd5` | `app/jobs/events.py` (`JobObservabilityService`, secret/path/row redaction, paginated events, bounded attempt logs, retention pruning, `test_jobs_events.py` passed) |
+| 19 | Integrate existing training workloads into unified job manager | Completed | _in this commit_ | `services/unified_job_runtime.py`, `services/job_task_worker.py`, `services/training_executor.py`, `main.py`, `test_jobs_training_integration.py` + M6/M7 background & API tests passed |
 | 20 | Integrate existing optimization workloads into unified scheduling | Pending | — | — |
 | 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Pending | — | — |
 | 22 | Integrate existing explainability workloads into unified execution | Pending | — | — |
