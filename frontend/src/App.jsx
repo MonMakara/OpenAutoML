@@ -10,6 +10,7 @@ import ExperimentManagementPage from "./features/experiments/ExperimentManagemen
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import ExplainabilityWorkspacePage from "./features/explainability/ExplainabilityWorkspacePage.jsx";
 import JobCenterPage from "./features/jobs/JobCenterPage.jsx";
+import JobDetailPage from "./features/jobs/JobDetailPage.jsx";
 import SystemResourcesPage from "./features/jobs/SystemResourcesPage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
@@ -31,6 +32,15 @@ function parseRouteFromHash(hash) {
   }
   if (pathPart === "#/jobs") {
     return { view: "jobs_center", experimentId: null, datasetId: null, runId: null };
+  }
+  const jobDetailMatch = pathPart.match(/^#\/jobs\/([^/?#]+)$/);
+  if (jobDetailMatch) {
+    return {
+      view: "job_detail",
+      experimentId: null,
+      datasetId: null,
+      runId: decodeURIComponent(jobDetailMatch[1]),
+    };
   }
   if (pathPart === "#/explainability") {
     return {
@@ -151,6 +161,9 @@ function App() {
     <div className="app-shell">
       {route.view === "system_resources" && <SystemResourcesPage />}
       {route.view === "jobs_center" && <JobCenterPage />}
+      {route.view === "job_detail" && (
+        <JobDetailPage key={`job-${route.runId}`} jobId={route.runId} />
+      )}
       {route.view === "explainability" && (
         <ExplainabilityWorkspacePage
           key={`xai-${route.runId || ""}-${route.experimentId || ""}`}
