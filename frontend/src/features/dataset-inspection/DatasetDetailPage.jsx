@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchDatasetAnalysis } from "../../services/datasetInspectionApi.js";
 import { formatFileSize } from "../dataset-management/formatters.js";
+import DatasetVersionsPanel from "../lifecycle/DatasetVersionsPanel.jsx";
 import DatasetPreviewTable from "./DatasetPreviewTable.jsx";
 import DatasetQualityView from "./DatasetQualityView.jsx";
 import DatasetStatisticsView from "./DatasetStatisticsView.jsx";
@@ -14,6 +15,7 @@ const TABS = [
   { id: "columns", label: "Columns" },
   { id: "quality", label: "Data Quality" },
   { id: "statistics", label: "Statistics" },
+  { id: "versions", label: "Versions" },
 ];
 
 const DEFAULT_INSPECTION_API = {
@@ -350,6 +352,20 @@ function DatasetDetailPage({
               ) : (
                 <DatasetStatisticsView analysis={analysis} />
               )}
+            </section>
+          )}
+
+          {activeTab === "versions" && (
+            <section
+              id="panel-versions"
+              role="tabpanel"
+              aria-labelledby="tab-versions"
+              className="card"
+            >
+              <DatasetVersionsPanel
+                datasetId={datasetId}
+                onVersionRestored={() => loadAnalysis()}
+              />
             </section>
           )}
         </>
