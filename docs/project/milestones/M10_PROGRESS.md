@@ -17,9 +17,9 @@
 | 1 | Repository & explainability architecture audit (`ADR-011`, `ml_engine/explainability/`) | Completed | `649ed1d` | `ADR-011`, `ml_engine/explainability/`, `test_ml_explainability_architecture.py` (2 passed) |
 | 2 | Explainability capability registry | Completed | `7831458` | `registry.py`, `test_ml_explainability_registry.py` (3 passed, 5 total) |
 | 3 | Trusted fitted model artifact integration | Completed | `01796c3` | `artifact_context.py`, `test_ml_explainability_artifact_context.py` (7 passed total) |
-| 4 | Reproducible explanation data selection | Completed | _in this commit_ | `data_selection.py`, `test_ml_explainability_data_selection.py` (9 passed total) |
-| 5 | Feature lineage & explanation mapping | In Progress | — | — |
-| 6 | Model-native feature importance | Pending | — | — |
+| 4 | Reproducible explanation data selection | Completed | `2bd43b4` | `data_selection.py`, `test_ml_explainability_data_selection.py` (9 passed total) |
+| 5 | Feature lineage & explanation mapping | Completed | _in this commit_ | `feature_mapping.py`, `test_ml_explainability_feature_mapping.py` (10 passed total) |
+| 6 | Model-native feature importance | In Progress | — | — |
 | 7 | Linear model coefficient explanations | Pending | — | — |
 | 8 | Leakage-safe permutation importance | Pending | — | — |
 | 9 | Optional SHAP integration | Pending | — | — |
