@@ -184,9 +184,12 @@ def explain_local_prediction(
                     return dec if dec.ndim == 1 else dec[:, class_idx]
             return ctx.predict_original(df_in).astype(float)
 
-        if ctx.task_family == "classification" and ctx.model_spec.supports_predict_proba:
+        if ctx.task_family == "classification" and probabilities is not None:
             output_space = ExplanationOutputSpace.PROBABILITY.value
-        elif ctx.task_family == "classification" and ctx.model_spec.supports_decision_function:
+        elif (
+            ctx.task_family == "classification"
+            and ctx.decision_function_original(observation_X) is not None
+        ):
             output_space = ExplanationOutputSpace.DECISION_FUNCTION.value
         else:
             output_space = ExplanationOutputSpace.RAW_PREDICTION.value

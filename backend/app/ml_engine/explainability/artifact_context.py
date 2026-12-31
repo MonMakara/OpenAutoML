@@ -108,7 +108,8 @@ class ExplainedArtifactContext:
         if not hasattr(self.fitted_pipeline, "predict_proba"):
             return None
         X_in = X[list(self.input_features)].copy()
-        return np.asarray(self.fitted_pipeline.predict_proba(X_in))
+        res = self.fitted_pipeline.predict_proba(X_in)
+        return np.asarray(res) if res is not None else None
 
     def decision_function_original(self, X: pd.DataFrame) -> np.ndarray | None:
         """Return decision scores if supported by the fitted pipeline."""
@@ -117,7 +118,8 @@ class ExplainedArtifactContext:
         if not hasattr(self.fitted_pipeline, "decision_function"):
             return None
         X_in = X[list(self.input_features)].copy()
-        return np.asarray(self.fitted_pipeline.decision_function(X_in))
+        res = self.fitted_pipeline.decision_function(X_in)
+        return np.asarray(res) if res is not None else None
 
 
 def build_artifact_context(

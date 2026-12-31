@@ -44,10 +44,10 @@
 | 23 | Explainability persistence & Alembic migration | Completed | `c65bb86` | `models/explainability.py`, `0007_create_explainability_tables`, `explainability_repository.py`, `router.py`, `test_ml_explainability_persistence.py` |
 | 24 | Background execution integration | Completed | `311a529` | `explainability_executor.py`, `explainability_worker.py`, `main.py` lifespan recovery, `test_ml_explainability_background.py` |
 | 25 | Final frontend navigation & workflow integration | Completed | `d4c4e33` | `App.jsx`, `DashboardPage.jsx`, `EvaluationWorkspacePage.jsx`, `ExplainabilityWorkspacePage.jsx`, Vitest (62 passed) |
-| 26 | Combined evaluation + explanation reporting | Completed | _in this commit_ | `reports.py`, `/combined-report` route, `test_ml_explainability_combined_reports.py` |
-| 27 | Performance & security audit | In Progress | — | — |
-| 28 | ML reliability & validation boundary audit | Blocked (Waiting for M9) | — | — |
-| 29 | End-to-end testing | Blocked (Waiting for M9) | — | — |
+| 26 | Combined evaluation + explanation reporting | Completed | `a1e3988` | `reports.py`, `/combined-report` route, `test_ml_explainability_combined_reports.py` |
+| 27 | Performance & security audit | Completed | _in this commit_ | `test_ml_explainability_security_and_performance.py` (AST, bounds, `[M10 BENCH]`) |
+| 28 | ML reliability & validation boundary audit | Completed | _in this commit_ | `test_ml_explainability_reliability_audit.py` (no-refit, leakage, output-space, no-proba-fab) |
+| 29 | End-to-end testing | In Progress | — | — |
 | 30 | Final documentation & Milestone 10 report | Blocked (Waiting for M9) | — | — |
 
 ---
