@@ -1,6 +1,6 @@
 # Machine Learning Architecture & Engineering Standards
 
-> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, `backend/app/ml_engine/experiments/`, the **Task-Aware Supervised Training Engine (Classification & Regression)** (`backend/app/ml_engine/training/`), and the **Automated Hyperparameter Optimization Engine** (`backend/app/ml_engine/optimization/`) are **Implemented**. Comprehensive held-out final test evaluation, explainability, external model export, and prediction endpoints are **Planned (Milestones 9+)** and must strictly obey the standards below.
+> **Status:** `dataset_loader.py`, `dataset_analyzer.py`, `backend/app/ml_engine/eda/`, `backend/app/ml_engine/preprocessing/`, `backend/app/ml_engine/experiments/`, the **Task-Aware Supervised Training Engine (Classification & Regression)** (`backend/app/ml_engine/training/`), the **Automated Hyperparameter Optimization Engine** (`backend/app/ml_engine/optimization/`), and the **Unified Model Evaluation & Comparison Engine** (`backend/app/ml_engine/evaluation/`) are **Implemented**. Model explainability (SHAP/permutation importance/PDP/ICE), external model export, and prediction endpoints are **Planned (Milestones 10+)** and must strictly obey the standards below.
 
 ---
 
@@ -52,3 +52,12 @@
 - **Leakage-Safe Search:** Every trial shares the exact locked CV folds (cached once per run in `prepared_folds`); preprocessing, imbalance resampling, and target transforms fit strictly inside each training fold; held-out test rows are never accessed during search, early stopping, pruning, ranking, or refit.
 - **Safe Early Stopping & Genuine Pruning:** Estimator early stopping uses an inner split strictly inside the training fold (auto-disabled for `group`/`chronological` splits and folds `< 40` rows). Intermediate fold pruning (`median`/`percentile`) compares identical fold depths after warmup, respects metric direction, marks pruned trials ineligible for ranking, and auto-disables on non-CV or `time_series_split`.
 - **Selection-Bias Governance & Non-Causal Importance:** All optimization results emit explicit `selection_bias_note` and `significance_note` disclosures; associative parameter importance (Spearman/eta-squared) requires `>= 6` completed trials per model and explicitly warns it is non-causal.
+
+---
+
+## Unified Model Evaluation & Comparison Standards (Milestone 9 / `AML-090`)
+
+- **Pure Evaluation Package (`backend/app/ml_engine/evaluation/`):** Reuses M6/M7 metric engines, `METRICS_REGISTRY`, `SplitManifestStore`, and `TrainingArtifactStore` without duplicating metrics or adding mandatory dependencies. Statically AST-audited for zero `eval`/`exec`/`compile`/`__import__`/`pickle`/`joblib`/`subprocess`/web/DB/network imports or calls.
+- **Zero-Refit Evaluation & Partition Governance:** Every evaluation carries explicit `EvaluationProvenance` and `evaluation_source`. Partition indices are verified disjoint; `.fit()` is never called during evaluation; `held_out_test` and `training_diagnostics` are strictly blocked (`EvaluationSourceError`) from model selection, threshold optimization, and probability calibrator fitting.
+- **Controlled Immutable Held-Out Testing:** Held-out evaluation requires explicit user confirmation (`confirmed_final_evaluation=True`), persists as immutable (`is_immutable=True`) upon completion, deduplicates identical requests idempotently, and tracks/warns on prior held-out test usage across all runs on the same `(dataset_id, split_id)`.
+- **Honest Statistical Reporting:** Distinguishes Average Precision from reversed-recall trapezoidal PR-AUC; restricts probability calibration and log loss strictly to genuine `predict_proba` outputs; evaluates regression metrics strictly in original target units (preserving negative $R^2$); computes residual summary statistics on 100% of evaluated rows while labeling bounded scatter samples transparently; omits naive normal CIs on correlated CV folds; and partitions incompatible comparison runs into separate groups rather than ranking them together.

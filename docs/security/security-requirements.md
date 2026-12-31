@@ -98,3 +98,11 @@ This checklist tracks concrete security requirements across OpenAutoML milestone
 - [x] Portable JSON configuration import (`POST /api/optimization/configs/validate-import`) parses declarative JSON strictly with zero code execution.
 - [x] Exported CSV optimization reports neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) and set `X-Content-Type-Options: nosniff`; JSON exports and all API responses omit `storage_key` and OS filesystem paths.
 - [x] Single-DB state policy (ADR-010): optional Optuna TPE studies execute strictly in-memory inside the isolated subprocess worker; individual trials never persist `.joblib` binaries, and development-only refit artifacts undergo SHA-256 verification before any `joblib.load()`.
+
+## Implemented in Milestone 9 (`AML-090` — Comprehensive Model Evaluation & Comparison)
+
+- [x] Pure `ml_engine/evaluation/**` statically AST-audited for zero `eval`, `exec`, `compile`, `__import__`, `pickle`, `joblib`, `subprocess`, `fastapi`, `starlette`, `sqlalchemy`, `requests`, `urllib`, `socket`, or `http` imports/calls.
+- [x] Trusted internal artifacts undergo SHA-256 verification BEFORE any `joblib.load()`; tampered artifacts transition evaluations cleanly to `failed` with host filesystem paths redacted via `_redact_paths()` (covering both `storage_dir` and arbitrary OS path regex scrubbing).
+- [x] Invalid, path-traversal, and SQL-injection-shaped evaluation/artifact/dataset/split identifiers return safe HTTP `404`/`422` without stack traces or internal paths; incompatible task diagnostic endpoints return HTTP `422`.
+- [x] `diagnostics_storage_key`, `storage_key`, and OS filesystem paths are strictly omitted from all API responses and generated reports; bounded diagnostic payloads (`<= 10 MiB`) live inside `LocalStorageService("reports")`.
+- [x] Downloadable reports (`GET /api/evaluations/{id}/report`) enforce `MAX_REPORT_BYTES`, neutralize CSV formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`), escape all untrusted strings in HTML reports, exclude raw dataset rows, redact sensitive feature columns in error examples, and set `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'` on HTML downloads.
