@@ -17,8 +17,8 @@
 | 3 | Experiment lifecycle management (archive/restore/pin/notes/search/filter) | Completed | `93e4893` | `app/lifecycle/experiment_lifecycle.py` (archive, restore, pin, metadata/notes, search/filter/sort, snapshot immutability; `test_lifecycle_experiments.py` passed) |
 | 4 | Immutable dataset version tracking | Completed | `143b92b` | `app/lifecycle/dataset_versions.py` (lazy v1 backfill, atomic versioned upload, schema fingerprint, restore access, experiment binding; `test_lifecycle_dataset_versions.py` passed) |
 | 5 | Dataset version comparison | Completed | `43821f1` | `app/lifecycle/dataset_comparison.py` (schema/type/missing/duplicate/numerical deltas, compatibility impact, honest no-row-diff disclosure; `test_lifecycle_dataset_comparison.py` passed) |
-| 6 | Configuration version tracking & structured diffing | Completed | _in this commit_ | `app/lifecycle/config_versions.py` (immutable versions across 6 config types + M5 snapshot integration + structured categorized diffs; `test_lifecycle_config_versions.py` passed) |
-| 7 | Unified experiment activity timeline | Pending | — | — |
+| 6 | Configuration version tracking & structured diffing | Completed | `55a60da` | `app/lifecycle/config_versions.py` (immutable versions across 6 config types + M5 snapshot integration + structured categorized diffs; `test_lifecycle_config_versions.py` passed) |
+| 7 | Unified experiment activity timeline | Completed | _in this commit_ | `app/lifecycle/timeline.py` (chronological user vs system timeline across splits, snapshots, runs, refits, registry, evals, XAI, reproductions; `test_lifecycle_timeline.py` passed) |
 | 8 | Centralized model registry architecture | Pending | — | — |
 | 9 | Model version management & schema compatibility | Pending | — | — |
 | 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Pending | — | — |
