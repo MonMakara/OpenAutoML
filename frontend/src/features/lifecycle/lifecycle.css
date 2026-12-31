@@ -1,0 +1,204 @@
+/* Milestone 12: Experiment Lifecycle, Dataset Versions, Model Registry, Lineage & Reproducibility */
+
+.lifecycle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.lifecycle-kpi {
+  background: var(--surface-alt, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+
+.lifecycle-kpi-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #64748b);
+}
+
+.lifecycle-kpi-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
+}
+
+.lifecycle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.lifecycle-pill-candidate {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.lifecycle-pill-validated {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.lifecycle-pill-preferred {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.lifecycle-pill-archived,
+.lifecycle-pill-missing {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.lifecycle-pill-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.lifecycle-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.lifecycle-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #eef2ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.lifecycle-tag button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-weight: 700;
+  padding: 0;
+  line-height: 1;
+}
+
+.lifecycle-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.lifecycle-timeline-item {
+  border-left: 3px solid #3b82f6;
+  padding: 0.5rem 0.85rem;
+  background: var(--surface-alt, #f8fafc);
+  border-radius: 0 8px 8px 0;
+}
+
+.lifecycle-timeline-item.actor-user {
+  border-left-color: #8b5cf6;
+}
+
+.lifecycle-note-card {
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.6rem;
+  background: #ffffff;
+}
+
+.lifecycle-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.lifecycle-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 180px;
+  flex: 1;
+}
+
+.lifecycle-form-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.lifecycle-form-field input,
+.lifecycle-form-field select,
+.lifecycle-form-field textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.lifecycle-notice {
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 0.88rem;
+  margin: 0.65rem 0;
+}
+
+.lineage-svg-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 0.75rem;
+}
+
+.lineage-node-rect {
+  cursor: pointer;
+  transition: stroke-width 0.15s ease;
+}
+
+.lineage-node-rect:hover,
+.lineage-node-rect:focus {
+  stroke-width: 2.5;
+  outline: none;
+}
+
+.lifecycle-split-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.lifecycle-pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 0.85rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.8rem;
+  max-height: 320px;
+}

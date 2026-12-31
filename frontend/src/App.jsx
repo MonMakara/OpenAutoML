@@ -12,6 +12,7 @@ import ExplainabilityWorkspacePage from "./features/explainability/Explainabilit
 import JobCenterPage from "./features/jobs/JobCenterPage.jsx";
 import JobDetailPage from "./features/jobs/JobDetailPage.jsx";
 import SystemResourcesPage from "./features/jobs/SystemResourcesPage.jsx";
+import ExperimentLifecyclePage from "./features/lifecycle/ExperimentLifecyclePage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
@@ -120,6 +121,14 @@ function parseRouteFromHash(hash) {
       datasetId: params.get("datasetId") || null,
     };
   }
+  const expHubMatch = pathPart.match(/^#\/experiments\/([^/?#]+)\/hub$/);
+  if (expHubMatch) {
+    return {
+      view: "experiment_hub",
+      experimentId: decodeURIComponent(expHubMatch[1]),
+      datasetId: null,
+    };
+  }
   const expEditMatch = pathPart.match(/^#\/experiments\/([^/?#]+)$/);
   if (expEditMatch) {
     return {
@@ -203,6 +212,12 @@ function App() {
         <TrainingRunMonitorPage key={`train-run-${route.runId}`} runId={route.runId} />
       )}
       {route.view === "experiments" && <ExperimentManagementPage />}
+      {route.view === "experiment_hub" && (
+        <ExperimentLifecyclePage
+          key={`hub-${route.experimentId}`}
+          experimentId={route.experimentId}
+        />
+      )}
       {route.view === "experiment_wizard" && (
         <ExperimentWizardPage
           key={`wiz-${route.experimentId || "new"}-${route.datasetId || ""}`}

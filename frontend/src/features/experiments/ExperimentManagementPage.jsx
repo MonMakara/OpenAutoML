@@ -100,6 +100,12 @@ function ExperimentManagementPage({ api = DEFAULT_API }) {
         <a href="#/" className="btn btn-secondary btn-sm">
           ← Back to Datasets
         </a>
+        <a href="#/models" className="btn btn-secondary btn-sm">
+          Model Registry
+        </a>
+        <a href="#/reproducibility" className="btn btn-secondary btn-sm">
+          Reproducibility
+        </a>
       </nav>
 
       <header className="detail-header">
@@ -204,8 +210,14 @@ function ExperimentManagementPage({ api = DEFAULT_API }) {
                       <td>
                         <div className="prep-step-actions">
                           <a
-                            href={`#/experiments/${encodeURIComponent(exp.id)}`}
+                            href={`#/experiments/${encodeURIComponent(exp.id)}/hub`}
                             className="btn btn-primary btn-sm"
+                          >
+                            Hub
+                          </a>
+                          <a
+                            href={`#/experiments/${encodeURIComponent(exp.id)}`}
+                            className="btn btn-secondary btn-sm"
                           >
                             Open
                           </a>
