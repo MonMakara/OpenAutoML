@@ -1,0 +1,60 @@
+# Milestone 11 Progress Tracker (`AML-110`)
+
+- **Milestone:** 11 — Advanced Background Execution and Unified Job Management
+- **Task ID:** `AML-110`
+- **Branch:** `feature/aml-110-job-management`
+- **Base Commit (`main`):** `65c10b4` (Milestones 1–10 verified & merged; 392 backend tests + 62 frontend tests across 36 files; Alembic head `0007_create_explainability_tables`)
+- **Progress Policy:** Updated inside the same commit as every validated implementation step (no progress-only commits).
+
+---
+
+## Implementation Steps
+
+| Step | Description | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Background infrastructure audit & unified architecture (`ADR-013`) | Completed | _in this commit_ | Audited all 4 executors, created `ADR-013`, `app/jobs/{__init__,exceptions}.py`, `test_jobs_architecture.py` |
+| 2 | Unified job models (`JobType`, `JobStatus`, `JobPriority`, metadata) | Pending | — | — |
+| 3 | Explicit transactional job state machine & fencing tokens | Pending | — | — |
+| 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Pending | — | — |
+| 5 | Durable local SQLite job queue with atomic claiming & lease | Pending | — | — |
+| 6 | Resource-aware priority & anti-starvation job scheduler | Pending | — | — |
+| 7 | Unified allowlisted subprocess worker manager | Pending | — | — |
+| 8 | Centralized resource limits & anti-nested-parallelism config | Pending | — | — |
+| 9 | Genuine system & worker resource monitoring telemetry | Pending | — | — |
+| 10 | Worker heartbeat tracking & execution ownership fencing | Pending | — | — |
+| 11 | Safe unified cancellation & process-group PID reuse protection | Pending | — | — |
+| 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Pending | — | — |
+| 13 | Workload-aware retry policies & held-out idempotency guard | Pending | — | — |
+| 14 | Capability-aware checkpoint & resume registry | Pending | — | — |
+| 15 | Idempotent application startup reconciliation & restart recovery | Pending | — | — |
+| 16 | Controlled graceful shutdown coordinator | Pending | — | — |
+| 17 | Validated job dependency DAG (cycle & prerequisite checks) | Pending | — | — |
+| 18 | Bounded structured job events & redacted logs | Pending | — | — |
+| 19 | Integrate existing training workloads into unified job manager | Pending | — | — |
+| 20 | Integrate existing optimization workloads into unified scheduling | Pending | — | — |
+| 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Pending | — | — |
+| 22 | Integrate existing explainability workloads into unified execution | Pending | — | — |
+| 23 | Unified Job Management & System Telemetry REST APIs | Pending | — | — |
+| 24 | Frontend centralized Job Center (`#/jobs`) | Pending | — | — |
+| 25 | Frontend System Resource Monitoring Dashboard (`#/system/resources`) | Pending | — | — |
+| 26 | Frontend Job Detail & Progress Monitoring page (`#/jobs/<id>`) | Pending | — | — |
+| 27 | Validated local execution settings | Pending | — | — |
+| 28 | Reference-aware storage & lifecycle maintenance | Pending | — | — |
+| 29 | Performance & scalability benchmarks under concurrent workloads | Pending | — | — |
+| 30 | Security audit & hardening regression tests | Pending | — | — |
+| 31 | Failure injection & lifecycle reliability tests | Pending | — | — |
+| 32 | Forward scalability architecture documentation (`ADR-014`) | Pending | — | — |
+| 33 | Complete backend & frontend quality gates | Pending | — | — |
+| 34 | End-to-end verification (classification, regression, cancel/retry/resume/restart) | Pending | — | — |
+| 35 | Final documentation & Milestone 11 report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. All Milestone 1–10 components verified on `main` (`65c10b4`). Zero new mandatory dependencies required (`psutil` optional; native Linux `/proc` + stdlib fallbacks provide genuine telemetry).
+
+## Important Architecture Decisions
+- **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
+
+## Next Implementation Action
+- **Step 2:** Implement unified job models (`backend/app/jobs/models.py`) defining `JobType`, `JobStatus`, `JobPriority`, `JobResourceConfig`, `JobDefinition`, `JobAttemptInfo`, and `JobSummary`, with unit tests (`backend/tests/test_jobs_models.py`).
