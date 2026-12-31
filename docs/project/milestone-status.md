@@ -64,8 +64,14 @@ This document records **only verified implementation state**—never planned fea
 - Verified test & quality gates: **358 backend tests**, **60 frontend tests (34 files)**, Ruff (`check` & `format`), ESLint, Vite production build (779ms), `pip check`, zero new mandatory dependencies, and real 10k-row CPU benchmarks: 146.8ms binary classification full suite (incl. 200-sample bootstrap), 125.4ms 10-class multiclass suite, 9.2ms regression full diagnostics, and 0.1ms 4-format report render.
 - See [model-evaluation.md](../features/model-evaluation.md), [ADR-011](../decisions/ADR-011-unified-model-evaluation-architecture.md), and [M9_PROGRESS.md](milestones/M9_PROGRESS.md).
 
+## Milestone 10 (`AML-100`) — Explainable Artificial Intelligence (XAI) (Verified on `feature/aml-100-explainable-ai`)
+
+- Pure `ml_engine/explainability/` engine covering 7 methods (`native_importance`, `linear_coefficients`, `permutation_importance`, optional `shap`, optional `lime`, `partial_dependence`, `ice`), dual feature lineage, leakage-safe `SplitManifestStore` data selection, zero-refit `TrainingArtifactStore` integration, M9 calibration/threshold disclosures, and standalone + combined reports — **Verified on branch**
+- SQLAlchemy `ExplainabilityRun`, Alembic migration `0007_create_explainability_tables`, `SQLAlchemyExplainabilityRepository`, isolated subprocess worker (`ExplainabilityJobManager`, `explainability_worker.py`) with startup recovery, 12 REST API endpoints, and React `ExplainabilityWorkspacePage` + 6 accessible SVG charts (`#/explainability`) — **Verified on branch**
+- See [explainable-ai.md](../features/explainable-ai.md), [ADR-012](../decisions/ADR-012-explainable-ai-architecture.md), and [M10_PROGRESS.md](milestones/M10_PROGRESS.md).
+
 ## Not Yet Implemented (Future Milestones & Human Actions)
 
-- Merging `feature/aml-090-model-evaluation` into `main`, pushing to `origin/main`, and configuring GitHub branch protection rules (human action).
-- Milestone 10+: Model explainability (SHAP / permutation importance / PDP / ICE), external model export (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging.
+- Merging `feature/aml-100-explainable-ai` into `main`, pushing to `origin/main`, and configuring GitHub branch protection rules (human action).
+- Milestone 11+: External model export (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging.
 - Post-v1.0: Multi-user authentication, authorization, rate limiting, PostgreSQL migration, and object storage backend.
