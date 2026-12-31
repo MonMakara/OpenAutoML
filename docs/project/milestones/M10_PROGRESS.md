@@ -15,9 +15,9 @@
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
 | 1 | Repository & explainability architecture audit (`ADR-011`, `ml_engine/explainability/`) | Completed | `649ed1d` | `ADR-011`, `ml_engine/explainability/`, `test_ml_explainability_architecture.py` (2 passed) |
-| 2 | Explainability capability registry | Completed | _in this commit_ | `registry.py`, `test_ml_explainability_registry.py` (3 passed, 5 total) |
-| 3 | Trusted fitted model artifact integration | In Progress | — | — |
-| 4 | Reproducible explanation data selection | Pending | — | — |
+| 2 | Explainability capability registry | Completed | `7831458` | `registry.py`, `test_ml_explainability_registry.py` (3 passed, 5 total) |
+| 3 | Trusted fitted model artifact integration | Completed | _in this commit_ | `artifact_context.py`, `test_ml_explainability_artifact_context.py` (7 passed total) |
+| 4 | Reproducible explanation data selection | In Progress | — | — |
 | 5 | Feature lineage & explanation mapping | Pending | — | — |
 | 6 | Model-native feature importance | Pending | — | — |
 | 7 | Linear model coefficient explanations | Pending | — | — |
