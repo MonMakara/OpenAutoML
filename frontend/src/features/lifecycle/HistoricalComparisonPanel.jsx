@@ -155,8 +155,8 @@ function HistoricalComparisonPanel({
           <div className="lifecycle-notice" role="status">
             <strong>
               Mode:{" "}
-              {result.strictly_comparable
-                ? "Strictly Comparable (Ranked)"
+              {result.ranking_allowed
+                ? "Directly Comparable (Ranked)"
                 : "Descriptive Only (Incompatible — Ranking Disabled)"}
             </strong>
             {(result.incompatibility_reasons || []).length > 0 && (
@@ -172,7 +172,7 @@ function HistoricalComparisonPanel({
             <table className="data-table">
               <thead>
                 <tr>
-                  {result.strictly_comparable && <th scope="col">Rank</th>}
+                  {result.ranking_allowed && <th scope="col">Rank</th>}
                   <th scope="col">Entry</th>
                   <th scope="col">Type</th>
                   <th scope="col">Task</th>
@@ -184,7 +184,7 @@ function HistoricalComparisonPanel({
               <tbody>
                 {(result.entries || []).map((entry, idx) => (
                   <tr key={`${entry.entry_type}-${entry.entry_id}-${idx}`}>
-                    {result.strictly_comparable && <td>{entry.rank ?? "—"}</td>}
+                    {result.ranking_allowed && <td>{entry.rank ?? "—"}</td>}
                     <td>{entry.label || entry.entry_id}</td>
                     <td>{entry.entry_type}</td>
                     <td>{entry.problem_type}</td>

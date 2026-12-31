@@ -603,9 +603,9 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
                       Save User Descriptions
                     </button>
                   </form>
-                  {modelCard.suitability_disclaimer && (
+                  {(modelCard.disclaimers?.suitability || modelCard.suitability_disclaimer) && (
                     <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.82rem" }}>
-                      {modelCard.suitability_disclaimer}
+                      {modelCard.disclaimers?.suitability || modelCard.suitability_disclaimer}
                     </p>
                   )}
                 </div>

@@ -18,7 +18,8 @@ describe("HistoricalComparisonPanel", () => {
         ],
       }),
       compareHistoricalEntries: vi.fn().mockResolvedValue({
-        strictly_comparable: false,
+        directly_comparable: false,
+        ranking_allowed: false,
         incompatibility_reasons: ["Dataset checksums differ across compared entries."],
         entries: [
           {

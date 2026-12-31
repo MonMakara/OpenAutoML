@@ -42,8 +42,8 @@
 | 28 | Frontend Historical Comparison extension | Completed | `091180c` | `HistoricalComparisonPanel.jsx` integrated into `ModelComparisonPage.jsx` (runs + registered model versions, strict compatibility gating, descriptive non-ranked mode), `HistoricalComparisonPanel.test.jsx` + ESLint + Vite build passed |
 | 29 | Frontend Safe Import & Export Portability tools | Completed | `f85bb97` | `PortabilityPanel.jsx` integrated into `ExperimentLifecyclePage.jsx` (JSON/manifest/CSV/Markdown exports + review-gated untrusted JSON import blocking binary uploads), `PortabilityPanel.test.jsx` + full frontend suite (46/46 files, 72/72 tests) + ESLint + Vite build passed |
 | 30 | Performance & scalability benchmarks | Completed | `b3df731` | `tests/test_lifecycle_performance.py` passed (`dataset_versions(30)=10.81ms`, `experiment_search(120)=19.00ms`, `config_diff=1.00ms`, `timeline(80+runs)=9.51ms`, `lineage_dag(62 nodes)=8.06ms`, `manifest_build=3.84ms`, `registry_list(30)=14.62ms`) |
-| 31 | Security & privacy audit regression tests | Completed | _in this commit_ | `tests/test_lifecycle_security.py` (AST import purity, malicious imports, CSV formula injection, XSS sanitization, zero secret/path/PII leaks, SHA-256 tamper rejection, reference-locked deletion) |
-| 32 | Machine learning reliability & lineage integrity audit | Pending | — | — |
+| 31 | Security & privacy audit regression tests | Completed | `fb46183` | `tests/test_lifecycle_security.py` (4 passed: AST import purity, malicious imports, CSV formula injection, XSS sanitization, zero secret/path/PII leaks, SHA-256 tamper rejection, reference-locked deletion) |
+| 32 | Machine learning reliability & lineage integrity audit | Completed | _in this commit_ | `tests/test_lifecycle_ml_reliability.py` (immutable versions/snapshots, schema & evidence-gated registry, honest model cards, acyclic lineage DAG, incompatible non-ranked comparison, reproducibility disclosure) |
 | 33 | Complete backend & frontend quality gates | Pending | — | — |
 | 34 | End-to-end verification (classification, regression, versions, registry, repro, restart) | Pending | — | — |
 | 35 | Final documentation & Milestone 12 report | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 32 (Machine Learning Reliability & Lineage Integrity Audit):** Add `backend/tests/test_lifecycle_ml_reliability.py` verifying immutable snapshots, dataset checksums, lineage accuracy, honest missing metadata, reproduction reference preservation & held-out guard, non-ranked incompatible comparison, and non-deployment lifecycle notices.
+- **Steps 33–34 (End-to-End Verification & Full Quality Gates):** Add `backend/tests/test_lifecycle_e2e.py` exercising full classification & regression lifecycle + real reproduction + restart persistence + edge cases, and run all backend & frontend quality gates across Milestones 1–12.
