@@ -27,9 +27,9 @@
 | 11 | Local prediction explanations | Completed | `629c897` | `local_explanations.py`, `test_ml_explainability_local.py` (17 passed total) |
 | 12 | Optional LIME integration | Completed | `052fd9e` | `lime_explainer.py`, `test_ml_explainability_lime.py` (19 passed total) |
 | 13 | Partial dependence analysis | Completed | `b22aa65` | `partial_dependence.py`, `test_ml_explainability_pdp.py` (20 passed total) |
-| 14 | Individual conditional expectation (ICE) analysis | Completed | _in this commit_ | `ice.py`, `test_ml_explainability_ice.py` (21 passed total) |
-| 15 | Evidence-based explanation insights | In Progress | — | — |
-| 16 | Explainability API schemas, service & independent router | Pending | — | — |
+| 14 | Individual conditional expectation (ICE) analysis | Completed | `68547f2` | `ice.py`, `test_ml_explainability_ice.py` (21 passed total) |
+| 15 | Evidence-based explanation insights | Completed | _in this commit_ | `insights.py`, `test_ml_explainability_insights.py` (22 passed total) |
+| 16 | Explainability API schemas, service & independent router | In Progress | — | — |
 | 17 | Independent frontend explainability workspace | Pending | — | — |
 | 18 | Interactive explanation SVG visualizations | Pending | — | — |
 | 19 | Explainability report generation (JSON/CSV/HTML/MD) | Pending | — | — |
