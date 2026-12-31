@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+from pathlib import Path
+import re
 import sys
 import time
 
@@ -15,6 +17,17 @@ from app.repositories.explainability_repository import SQLAlchemyExplainabilityR
 from app.schemas.explainability import ExplainabilityRunCreateRequest
 from app.services.dataset_access import DatasetAccessService
 from app.services.explainability_service import ExplainabilityService
+
+_ABS_PATH_RE = re.compile(
+    r"(?:/[A-Za-z0-9._-]+){2,}|[A-Za-z]:\\(?:[A-Za-z0-9._ -]+\\)+[A-Za-z0-9._ -]*"
+)
+
+
+def _redact_paths(message: str, storage_dir: Path) -> str:
+    cleaned = message.replace(str(storage_dir), "<storage>")
+    cleaned = cleaned.replace(str(storage_dir.resolve()), "<storage>")
+    cleaned = _ABS_PATH_RE.sub("<path>", cleaned)
+    return cleaned[:1000]
 
 
 def run_worker(run_id: str) -> int:
@@ -59,7 +72,7 @@ def run_worker(run_id: str) -> int:
                 repo.update_fields(
                     rec,
                     status="failed",
-                    error_message=str(exc),
+                    error_message=_redact_paths(str(exc), Path(settings.storage_dir)),
                     completed_at=utc_now(),
                     duration_seconds=round(time.monotonic() - start, 4),
                 )

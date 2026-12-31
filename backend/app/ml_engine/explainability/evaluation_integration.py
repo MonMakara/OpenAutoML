@@ -34,7 +34,9 @@ def build_evaluation_alignment(
     threshold_val = (threshold_config or {}).get("decision_threshold")
     if threshold_val is None:
         threshold_val = (threshold_config or {}).get("threshold")
-    score_type = (threshold_config or {}).get("score_type")
+    score_type = (threshold_config or {}).get("threshold_score_type") or (
+        threshold_config or {}
+    ).get("score_type")
     custom_threshold_active = threshold_val is not None and abs(float(threshold_val) - 0.5) > 1e-9
     threshold_disclosure: str | None = None
     if custom_threshold_active:

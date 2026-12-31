@@ -37,7 +37,10 @@ def _evaluate_pipeline_scalar(
             return proba[:, class_idx].astype(float), ExplanationOutputSpace.PROBABILITY.value
         dec = ctx.decision_function_original(X_df)
         if dec is not None:
-            arr = dec if dec.ndim == 1 else dec[:, class_idx]
+            if dec.ndim == 1:
+                arr = dec if class_idx == 1 else -dec
+            else:
+                arr = dec[:, class_idx]
             return arr.astype(float), ExplanationOutputSpace.DECISION_FUNCTION.value
         return ctx.predict_original(X_df).astype(float), ExplanationOutputSpace.RAW_PREDICTION.value
     return ctx.predict_original(X_df).astype(float), ExplanationOutputSpace.RAW_PREDICTION.value

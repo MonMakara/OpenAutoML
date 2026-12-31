@@ -168,7 +168,10 @@ def compute_shap_values(
             or output_space == ExplanationOutputSpace.DECISION_FUNCTION.value
         ):
             dec = ctx.fitted_estimator.decision_function(X_ex)
-            model_out = dec if dec.ndim == 1 else dec[:, class_idx]
+            if dec.ndim == 1:
+                model_out = dec if class_idx == 1 else -dec
+            else:
+                model_out = dec[:, class_idx]
         else:
             model_out = ctx.fitted_estimator.predict(X_ex)
         max_err = sanitize_float(np.max(np.abs(reconstructed - np.asarray(model_out, dtype=float))))

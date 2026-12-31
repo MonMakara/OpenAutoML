@@ -99,6 +99,7 @@ class ExplainabilityRunSummaryResponse(BaseModel):
     requested_methods: list[str]
     available_sections: list[str]
     data_selection: dict[str, Any]
+    feature_lineage: list[dict[str, Any]] = Field(default_factory=list)
     insights: list[dict[str, Any]]
     warnings: list[str]
     error_message: str | None = None

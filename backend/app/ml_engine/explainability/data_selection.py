@@ -76,6 +76,12 @@ def _resolve_partition_indices(
         )
     train_idx = [int(i) for i in (manifest.get("train_indices") or [])]
     val_idx = [int(i) for i in (manifest.get("validation_indices") or [])]
+    test_set = {int(i) for i in (manifest.get("test_indices") or [])}
+    if (set(train_idx) & test_set) or (set(val_idx) & test_set):
+        raise ExplainabilityDataError(
+            "Split manifest contains overlapping development and held-out test indices; "
+            "aborted to prevent held-out test leakage."
+        )
     if partition == "train":
         return train_idx
     if partition == "validation":

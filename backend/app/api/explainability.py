@@ -170,6 +170,19 @@ def explain_local_prediction_endpoint(
     return service.explain_local(payload)
 
 
+def _build_report_headers(filename: str, media_type: str) -> dict[str, str]:
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+    if media_type.startswith("text/html"):
+        headers["Content-Security-Policy"] = (
+            "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+        )
+    return headers
+
+
 @router.get("/api/explainability/runs/{run_id}/export", responses=_COMMON_ERRORS)
 def export_explainability_report_endpoint(
     run_id: str,
@@ -179,7 +192,7 @@ def export_explainability_report_endpoint(
     """Export an explainability report as JSON, formula-safe CSV, HTML, or Markdown."""
     content, media_type, ext = service.export_run_report(run_id, fmt=report_format)
     safe_id = "".join(c for c in run_id if c.isalnum() or c == "-")[:16] or "report"
-    headers = {"Content-Disposition": f'attachment; filename="xai-report-{safe_id}.{ext}"'}
+    headers = _build_report_headers(f"xai-report-{safe_id}.{ext}", media_type)
     return Response(content=content, media_type=media_type, headers=headers)
 
 
@@ -192,5 +205,5 @@ def export_combined_report_endpoint(
     """Export a combined Milestone 9 evaluation + Milestone 10 explainability report."""
     content, media_type, ext = service.export_combined_report(run_id, fmt=report_format)
     safe_id = "".join(c for c in run_id if c.isalnum() or c == "-")[:16] or "combined"
-    headers = {"Content-Disposition": f'attachment; filename="combined-report-{safe_id}.{ext}"'}
+    headers = _build_report_headers(f"combined-report-{safe_id}.{ext}", media_type)
     return Response(content=content, media_type=media_type, headers=headers)

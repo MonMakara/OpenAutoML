@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import platform
+import re
 import time
 from typing import Any
 from uuid import uuid4
@@ -72,6 +73,15 @@ def _collect_dependency_versions() -> dict[str, str]:
         "pandas": pd.__version__,
         "numpy": np.__version__,
     }
+
+
+_ABS_PATH_RE = re.compile(
+    r"(?:/[A-Za-z0-9._-]+){2,}|[A-Za-z]:\\(?:[A-Za-z0-9._ -]+\\)+[A-Za-z0-9._ -]*"
+)
+
+
+def _redact_error_paths(message: str) -> str:
+    return _ABS_PATH_RE.sub("<path>", message)[:1000]
 
 
 def _json_loads(raw: str | None, default: Any) -> Any:
@@ -168,7 +178,7 @@ class ExplainabilityService:
             ) from exc
         except Exception as exc:
             raise ServiceError(
-                f"Failed to verify artifact or split integrity: {exc}",
+                f"Failed to verify artifact or split integrity: {_redact_error_paths(str(exc))}",
                 code="INTEGRITY_ERROR",
                 status_code=409,
             ) from exc
@@ -274,7 +284,20 @@ class ExplainabilityService:
             )
             with self._db.session_scope() as session:
                 SQLAlchemyExplainabilityRepository(session).create(record)
-            pid = self._job_manager.submit_run(run_id)
+            try:
+                pid = self._job_manager.submit_run(run_id)
+            except Exception as exc:
+                with self._db.session_scope() as session:
+                    repo = SQLAlchemyExplainabilityRepository(session)
+                    failed_rec = repo.get(run_id)
+                    if failed_rec is not None:
+                        repo.update_fields(
+                            failed_rec,
+                            status="failed",
+                            error_message=_redact_error_paths(str(exc)),
+                            completed_at=utc_now(),
+                        )
+                raise
             with self._db.session_scope() as session:
                 repo = SQLAlchemyExplainabilityRepository(session)
                 persisted = repo.get(run_id)
@@ -428,8 +451,6 @@ class ExplainabilityService:
             ice=sections.get("ice"),
         )
 
-        run_id = str(uuid4())
-        now = utc_now()
         dep_versions = _collect_dependency_versions()
         lineage_list = lineage.to_list()
         sel_meta = sel.to_metadata()
@@ -452,64 +473,68 @@ class ExplainabilityService:
         duration = round(max(0.0, time.monotonic() - elapsed_start), 4)
         completed_at = utc_now()
 
-        if existing_record_id is not None:
+        try:
+            if existing_record_id is not None:
+                with self._db.session_scope() as session:
+                    repo = SQLAlchemyExplainabilityRepository(session)
+                    rec = repo.get(existing_record_id)
+                    if rec is None:
+                        raise ServiceError(
+                            f"Explainability run '{existing_record_id}' not found.",
+                            code="EXPLAINABILITY_RUN_NOT_FOUND",
+                            status_code=404,
+                        )
+                    repo.update_fields(
+                        rec,
+                        status="completed",
+                        available_sections_json=json.dumps(sorted(sections.keys())),
+                        data_selection_json=json.dumps(sel_meta),
+                        feature_lineage_json=json.dumps(lineage_list),
+                        insights_json=json.dumps(insights),
+                        evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
+                        warnings_json=json.dumps(warnings),
+                        dependency_versions_json=json.dumps(dep_versions),
+                        results_storage_key=stored_blob.storage_key,
+                        results_sha256=stored_blob.sha256_checksum,
+                        duration_seconds=duration,
+                        completed_at=completed_at,
+                    )
+                    return self._record_to_summary(rec)
+
+            record = ExplainabilityRun(
+                id=run_id,
+                dataset_id=ctx.dataset_id,
+                experiment_id=ctx.experiment_id,
+                evaluation_id=payload.evaluation_id,
+                artifact_id=resolved_art_id,
+                artifact_source=resolved_art_src,
+                model_id=ctx.model_id,
+                model_display_name=ctx.display_name,
+                problem_type=ctx.problem_type,
+                split_id=ctx.split_id,
+                status="completed",
+                requested_methods_json=json.dumps(list(payload.methods)),
+                available_sections_json=json.dumps(sorted(sections.keys())),
+                data_selection_json=json.dumps(sel_meta),
+                parameters_json=json.dumps(params_dict),
+                feature_lineage_json=json.dumps(lineage_list),
+                insights_json=json.dumps(insights),
+                evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
+                warnings_json=json.dumps(warnings),
+                dependency_versions_json=json.dumps(dep_versions),
+                results_storage_key=stored_blob.storage_key,
+                results_sha256=stored_blob.sha256_checksum,
+                duration_seconds=duration,
+                started_at=now,
+                completed_at=completed_at,
+            )
             with self._db.session_scope() as session:
                 repo = SQLAlchemyExplainabilityRepository(session)
-                rec = repo.get(existing_record_id)
-                if rec is None:
-                    raise ServiceError(
-                        f"Explainability run '{existing_record_id}' not found.",
-                        code="EXPLAINABILITY_RUN_NOT_FOUND",
-                        status_code=404,
-                    )
-                repo.update_fields(
-                    rec,
-                    status="completed",
-                    available_sections_json=json.dumps(sorted(sections.keys())),
-                    data_selection_json=json.dumps(sel_meta),
-                    feature_lineage_json=json.dumps(lineage_list),
-                    insights_json=json.dumps(insights),
-                    evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
-                    warnings_json=json.dumps(warnings),
-                    dependency_versions_json=json.dumps(dep_versions),
-                    results_storage_key=stored_blob.storage_key,
-                    results_sha256=stored_blob.sha256_checksum,
-                    duration_seconds=duration,
-                    completed_at=completed_at,
-                )
-                return self._record_to_summary(rec)
-
-        record = ExplainabilityRun(
-            id=run_id,
-            dataset_id=ctx.dataset_id,
-            experiment_id=ctx.experiment_id,
-            evaluation_id=payload.evaluation_id,
-            artifact_id=resolved_art_id,
-            artifact_source=resolved_art_src,
-            model_id=ctx.model_id,
-            model_display_name=ctx.display_name,
-            problem_type=ctx.problem_type,
-            split_id=ctx.split_id,
-            status="completed",
-            requested_methods_json=json.dumps(list(payload.methods)),
-            available_sections_json=json.dumps(sorted(sections.keys())),
-            data_selection_json=json.dumps(sel_meta),
-            parameters_json=json.dumps(params_dict),
-            feature_lineage_json=json.dumps(lineage_list),
-            insights_json=json.dumps(insights),
-            evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
-            warnings_json=json.dumps(warnings),
-            dependency_versions_json=json.dumps(dep_versions),
-            results_storage_key=stored_blob.storage_key,
-            results_sha256=stored_blob.sha256_checksum,
-            duration_seconds=duration,
-            started_at=now,
-            completed_at=completed_at,
-        )
-        with self._db.session_scope() as session:
-            repo = SQLAlchemyExplainabilityRepository(session)
-            repo.create(record)
-            return self._record_to_summary(record)
+                repo.create(record)
+                return self._record_to_summary(record)
+        except Exception:
+            self._storage.delete_file(self.RESULTS_STORAGE_CATEGORY, stored_blob.storage_key)
+            raise
 
     def get_run_status(self, run_id: str) -> dict[str, Any]:
         with self._db.session_scope() as session:
