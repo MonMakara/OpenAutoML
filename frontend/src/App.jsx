@@ -14,6 +14,7 @@ import JobDetailPage from "./features/jobs/JobDetailPage.jsx";
 import SystemResourcesPage from "./features/jobs/SystemResourcesPage.jsx";
 import ExperimentLifecyclePage from "./features/lifecycle/ExperimentLifecyclePage.jsx";
 import ModelRegistryPage from "./features/lifecycle/ModelRegistryPage.jsx";
+import ReproducibilityWorkspacePage from "./features/lifecycle/ReproducibilityWorkspacePage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
@@ -29,6 +30,9 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/reproducibility") {
+    return { view: "reproducibility", experimentId: null, datasetId: null, runId: null };
+  }
   if (pathPart === "#/models") {
     return { view: "model_registry", experimentId: null, datasetId: null, runId: null };
   }
@@ -172,6 +176,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "reproducibility" && <ReproducibilityWorkspacePage />}
       {route.view === "model_registry" && <ModelRegistryPage />}
       {route.view === "system_resources" && <SystemResourcesPage />}
       {route.view === "jobs_center" && <JobCenterPage />}

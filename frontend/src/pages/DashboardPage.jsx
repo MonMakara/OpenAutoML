@@ -51,6 +51,9 @@ function DashboardPage() {
           </p>
         </div>
         <div className="eda-header-actions">
+          <a href="#/reproducibility" className="btn btn-secondary btn-sm">
+            Reproducibility
+          </a>
           <a href="#/models" className="btn btn-secondary btn-sm">
             Model Registry
           </a>

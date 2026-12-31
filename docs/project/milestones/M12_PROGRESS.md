@@ -37,8 +37,8 @@
 | 23 | Frontend Enhanced Experiment Workspace | Completed | `e7a039a` | `services/lifecycleApi.js`, `features/lifecycle/{lifecycle.css,ExperimentLifecyclePage.jsx}`, `App.jsx` (`#/experiments/:id/hub`), `ExperimentManagementPage.jsx`, Vitest + ESLint + Vite build passed |
 | 24 | Frontend Dataset Version Management interface | Completed | `22eb6f1` | `DatasetVersionsPanel.jsx` integrated into `DatasetDetailPage.jsx` (list, upload, compare, restore, dependency inspection), `DatasetVersionsPanel.test.jsx` + ESLint + Vite build passed |
 | 25 | Frontend Centralized Model Registry (`#/models`) | Completed | `9dfac5d` | `ModelRegistryPage.jsx` (`#/models`, Dashboard link, zero external uploads, lifecycle states + non-deployment disclosure, SHA-256 verification, Model Card viewer/export), `ModelRegistryPage.test.jsx` + ESLint + Vite build passed |
-| 26 | Frontend Interactive Accessible SVG Lineage Visualization | Completed | _in this commit_ | `LineageGraphPanel.jsx` (zero-dependency SVG DAG + table fallback + missing-reference warnings embedded in Experiment Hub & Model Registry), `LineageGraphPanel.test.jsx` + ESLint + Vite build passed |
-| 27 | Frontend Reproducibility Workspace | Pending | — | — |
+| 26 | Frontend Interactive Accessible SVG Lineage Visualization | Completed | `11ab34a` | `LineageGraphPanel.jsx` (zero-dependency SVG DAG + table fallback + missing-reference warnings embedded in Experiment Hub & Model Registry), `LineageGraphPanel.test.jsx` + ESLint + Vite build passed |
+| 27 | Frontend Reproducibility Workspace | Completed | _in this commit_ | `ReproducibilityWorkspacePage.jsx` (`#/reproducibility`, Dashboard link, preflight check, Job Center routing, tolerance-aware verification & honest scope notice), `ReproducibilityWorkspacePage.test.jsx` + ESLint + Vite build passed |
 | 28 | Frontend Historical Comparison extension | Pending | — | — |
 | 29 | Frontend Safe Import & Export Portability tools | Pending | — | — |
 | 30 | Performance & scalability benchmarks | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 27 (Frontend Reproducibility Workspace):** Implement `ReproducibilityWorkspacePage.jsx` (`#/reproducibility`) with preflight checks, reproduction mode selector, Job Center execution routing, and tolerance-aware verification results with honest non-guarantee disclosure.
+- **Step 28 (Frontend Historical Comparison Extension):** Build `HistoricalComparisonPanel.jsx` integrated into `ModelComparisonPage.jsx` to compare historical training runs, optimization runs, and registered model versions with strict compatibility gating and configuration diffs.
