@@ -21,8 +21,8 @@
 | 7 | Unified allowlisted subprocess worker manager | Completed | `f49ffb4` | `app/jobs/worker_manager.py` (fixed module allowlist, POSIX process groups, `/proc` start-tick PID guard, 256 KiB redacted logs, `test_jobs_worker_manager.py` passed) |
 | 8 | Centralized resource limits & anti-nested-parallelism config | Completed | `e59476d` | `app/jobs/resources.py` (`ExecutionResourceLimits`, `ResourceManager`, hard vs soft advisory distinction, BLAS thread cap, `test_jobs_resources.py` passed) |
 | 9 | Genuine system & worker resource monitoring telemetry | Completed | `9184dbf` | `app/jobs/monitoring.py` (`SystemTelemetryCollector`, optional psutil + `/proc` + stdlib fallback, explicit scopes, bounded history ring, `test_jobs_monitoring.py` passed) |
-| 10 | Worker heartbeat tracking & execution ownership fencing | Completed | _in this commit_ | `app/jobs/heartbeat.py` (`HeartbeatOwnershipService`, fencing-token guards, `heartbeat_stale_process_alive` vs `process_dead`, `test_jobs_heartbeat.py` passed) |
-| 11 | Safe unified cancellation & process-group PID reuse protection | Pending | — | — |
+| 10 | Worker heartbeat tracking & execution ownership fencing | Completed | `008e3d5` | `app/jobs/heartbeat.py` (`HeartbeatOwnershipService`, fencing-token guards, `heartbeat_stale_process_alive` vs `process_dead`, `test_jobs_heartbeat.py` passed) |
+| 11 | Safe unified cancellation & process-group PID reuse protection | Completed | _in this commit_ | `app/jobs/cancellation.py` (`Running -> Cancelling -> Cancelled`, domain hook, bounded SIGTERM/SIGKILL process-group cleanup, `test_jobs_cancellation.py` passed) |
 | 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Pending | — | — |
 | 13 | Workload-aware retry policies & held-out idempotency guard | Pending | — | — |
 | 14 | Capability-aware checkpoint & resume registry | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 11:** Implement unified safe cancellation (`backend/app/jobs/cancellation.py`) handling queued cancellation, `Running -> Cancelling -> Cancelled` transitions, cooperative + bounded SIGTERM/SIGKILL process-group cleanup, PID reuse protection, and cancellation reasons (`backend/tests/test_jobs_cancellation.py`).
+- **Step 12:** Implement execution timeout policies (`backend/app/jobs/timeouts.py`) enforcing queue wait, execution, per-trial, heartbeat, and graceful shutdown timeouts, verifying active worker termination (`backend/tests/test_jobs_timeouts.py`).
