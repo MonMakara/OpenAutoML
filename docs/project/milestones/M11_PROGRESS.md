@@ -12,8 +12,8 @@
 
 | Step | Description | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 1 | Background infrastructure audit & unified architecture (`ADR-013`) | Completed | _in this commit_ | Audited all 4 executors, created `ADR-013`, `app/jobs/{__init__,exceptions}.py`, `test_jobs_architecture.py` |
-| 2 | Unified job models (`JobType`, `JobStatus`, `JobPriority`, metadata) | Pending | — | — |
+| 1 | Background infrastructure audit & unified architecture (`ADR-013`) | Completed | `908811f` | Audited all 4 executors, created `ADR-013`, `app/jobs/{__init__,exceptions}.py`, `test_jobs_architecture.py` (2 passed) |
+| 2 | Unified job models (`JobType`, `JobStatus`, `JobPriority`, metadata) | Completed | _in this commit_ | `app/jobs/models.py` (6 job types, 11 statuses, priority weights, strict `JobSubmissionSpec` & `JobResourceSpec`, `test_jobs_models.py` passed) |
 | 3 | Explicit transactional job state machine & fencing tokens | Pending | — | — |
 | 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Pending | — | — |
 | 5 | Durable local SQLite job queue with atomic claiming & lease | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 2:** Implement unified job models (`backend/app/jobs/models.py`) defining `JobType`, `JobStatus`, `JobPriority`, `JobResourceConfig`, `JobDefinition`, `JobAttemptInfo`, and `JobSummary`, with unit tests (`backend/tests/test_jobs_models.py`).
+- **Step 3:** Implement explicit transactional job lifecycle state machine (`backend/app/jobs/state_machine.py`) enforcing permitted transitions, fencing token ownership checks, and partial completion semantics, with concurrency/lifecycle tests (`backend/tests/test_jobs_state_machine.py`).
