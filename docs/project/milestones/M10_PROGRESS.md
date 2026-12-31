@@ -2,7 +2,7 @@
 
 - **Milestone ID:** M10 (Phase 10A: Independent Explainability Engine & Workspace; Phase 10B: Evaluation Integration)
 - **Task ID:** AML-100 — Explainable Artificial Intelligence (XAI)
-- **Current Phase:** Phase 10B (Milestone 9 merged on `origin/main` @ `0eeaf3f`)
+- **Current Phase:** `M10 COMPLETE — READY FOR HUMAN REVIEW`
 - **Current Branch:** `feature/aml-100-explainable-ai`
 - **Base Commit:** `8f6d91b` (`main`, Milestones 1–8 verified; 316 backend tests + 54 frontend tests)
 - **Milestone 9 Status:** Not yet merged on `main` (Phase 10B blocked until M9 merges)
@@ -47,8 +47,8 @@
 | 26 | Combined evaluation + explanation reporting | Completed | `a1e3988` | `reports.py`, `/combined-report` route, `test_ml_explainability_combined_reports.py` |
 | 27 | Performance & security audit | Completed | _in this commit_ | `test_ml_explainability_security_and_performance.py` (AST, bounds, `[M10 BENCH]`) |
 | 28 | ML reliability & validation boundary audit | Completed | `642369f` | `test_ml_explainability_reliability_audit.py` (no-refit, leakage, output-space, no-proba-fab) |
-| 29 | End-to-end testing | Completed | _in this commit_ | `test_ml_explainability_e2e.py` (multiclass Cls + OHE + M9 eval + restart; Reg + `log1p`) |
-| 30 | Final documentation & Milestone 10 report | In Progress | — | — |
+| 29 | End-to-end testing | Completed | `5708101` | `test_ml_explainability_e2e.py` (multiclass Cls + OHE + M9 eval + restart; Reg + `log1p`) |
+| 30 | Final documentation & Milestone 10 report | Completed | _in this commit_ | `docs/features/explainable-ai.md`, `CHANGELOG.md`, `milestone-status.md`, full backend & frontend gates passed |
 
 ---
 
