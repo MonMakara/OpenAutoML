@@ -40,8 +40,8 @@
 | 26 | Frontend Comprehensive Model Comparison Dashboard | Completed | `b095a5d` | `ModelComparisonPage.jsx` on `#/evaluations/compare` (compatible groups, charts, separate held-out reports) & Vitest passed |
 | 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Completed | `70fa5d8` | `FinalEvaluationReviewPage.jsx` on `#/evaluations/final` (prior test usage check, confirmation checkbox gate) & Vitest passed |
 | 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Completed | `7db9502` | `reports.py` (16-section JSON, formula-safe CSV, HTML-escaped printable HTML, Markdown) |
-| 29 | Frontend Evaluation History Workspace | Completed | _in this commit_ | `EvaluationHistoryPage.jsx` on `#/evaluations` (filters, pagination, immutable badges, report links) & Vitest passed |
-| 30 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
+| 29 | Frontend Evaluation History Workspace | Completed | `574fed4` | `EvaluationHistoryPage.jsx` on `#/evaluations` (filters, pagination, immutable badges, report links) & Vitest passed |
+| 30 | Performance & scalability review + real CPU benchmarks | Completed | _in this commit_ | Vectorized $O(N \log N)$ threshold sweep; 10k cls=146.8ms, 10k 10-cls=125.4ms, 10k reg=9.2ms, 4-fmt report=0.1ms (5 passed) |
 | 31 | Security review & hardening regression tests | Pending | — | — |
 | 32 | ML reliability & statistical boundary audit tests | Pending | — | — |
 | 33 | Complete backend & frontend quality gates | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 30:** Run performance & scalability benchmarks (`backend/tests/test_ml_evaluation_performance.py`) measuring exact `[M9 BENCH]` CPU timings for 10,000-row classification & regression evaluation, multiclass OvR curves, bounded visual sampling, and report rendering.
+- **Step 31:** Run security review & hardening regression tests (`backend/tests/test_ml_evaluation_security.py`) covering static AST audit, invalid/SQLi/traversal IDs, tampered `.joblib` rejection, incompatible endpoint guards, CSV formula neutralization, HTML XSS escaping, and zero path/storage-key leakage.

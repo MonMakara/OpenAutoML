@@ -19,13 +19,10 @@ THRESHOLD_GOVERNANCE_NOTE = (
 )
 
 
-def _metrics_at_threshold(y_bin: np.ndarray, scores: np.ndarray, thr: float) -> dict[str, Any]:
-    pred_pos = scores >= thr
-    tp = int(np.sum(pred_pos & (y_bin == 1)))
-    fp = int(np.sum(pred_pos & (y_bin == 0)))
-    fn = int(np.sum((~pred_pos) & (y_bin == 1)))
-    tn = int(np.sum((~pred_pos) & (y_bin == 0)))
-    n = max(len(y_bin), 1)
+def _metrics_from_counts(
+    *, tp: int, fp: int, fn: int, tn: int, thr: float, total: int
+) -> dict[str, Any]:
+    n = max(total, 1)
 
     precision = round(tp / (tp + fp), 6) if (tp + fp) > 0 else None
     recall = round(tp / (tp + fn), 6) if (tp + fn) > 0 else None
@@ -64,6 +61,33 @@ def _metrics_at_threshold(y_bin: np.ndarray, scores: np.ndarray, thr: float) -> 
         "predicted_positive_count": int(tp + fp),
         "predicted_positive_rate": round(float((tp + fp) / n), 6),
     }
+
+
+def _sweep_thresholds_vectorized(
+    y_bin: np.ndarray, scores: np.ndarray, thresholds: np.ndarray
+) -> list[dict[str, Any]]:
+    """Compute exact threshold trade-offs in O(N log N + G log N) using prefix sums."""
+    n = int(len(y_bin))
+    order = np.argsort(scores, kind="mergesort")
+    sorted_scores = scores[order]
+    sorted_y = y_bin[order]
+
+    pos_before = np.empty(n + 1, dtype=np.int64)
+    pos_before[0] = 0
+    np.cumsum(sorted_y, out=pos_before[1:])
+    total_pos = int(pos_before[n])
+
+    indices = np.searchsorted(sorted_scores, thresholds, side="left")
+    out: list[dict[str, Any]] = []
+    for thr_val, idx_val in zip(thresholds.tolist(), indices.tolist(), strict=True):
+        idx = int(idx_val)
+        fn = int(pos_before[idx])
+        tp = total_pos - fn
+        pred_pos_cnt = n - idx
+        fp = pred_pos_cnt - tp
+        tn = idx - fn
+        out.append(_metrics_from_counts(tp=tp, fp=fp, fn=fn, tn=tn, thr=float(thr_val), total=n))
+    return out
 
 
 def _resolve_binary_scores(
@@ -149,8 +173,10 @@ def compute_threshold_analysis(
         else:
             grid = np.linspace(lo, hi, count)
 
-    points = [_metrics_at_threshold(y_bin, scores, float(t)) for t in grid]
-    default_point = _metrics_at_threshold(y_bin, scores, default_thr)
+    combined = np.append(grid, default_thr)
+    all_points = _sweep_thresholds_vectorized(y_bin, scores, combined)
+    points = all_points[:-1]
+    default_point = all_points[-1]
     selection_allowed = src not in (
         EvaluationSourceType.HELD_OUT_TEST,
         EvaluationSourceType.TRAINING_DIAGNOSTICS,
