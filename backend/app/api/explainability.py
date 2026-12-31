@@ -1,0 +1,121 @@
+"""Independent Explainable AI (XAI) REST API router (Phase 10A)."""
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request, status
+
+from app.api.dependencies import get_dataset_access_service
+from app.core.database import DatabaseManager
+from app.core.storage import StorageService
+from app.schemas import ErrorResponse
+from app.schemas.explainability import (
+    ExplainabilityRunCreateRequest,
+    ExplainabilityRunSummaryResponse,
+    LocalExplanationRequest,
+)
+from app.services.dataset_access import DatasetAccessService
+from app.services.explainability_service import ExplainabilityService
+
+router = APIRouter(tags=["explainability"])
+
+_COMMON_ERRORS = {
+    404: {"model": ErrorResponse},
+    409: {"model": ErrorResponse},
+    422: {"model": ErrorResponse},
+    500: {"model": ErrorResponse},
+}
+
+
+def _get_explainability_service(
+    request: Request,
+    access_service: DatasetAccessService = Depends(get_dataset_access_service),  # noqa: B008
+) -> ExplainabilityService:
+    db_manager: DatabaseManager = request.app.state.db_manager
+    storage_service: StorageService = request.app.state.storage_service
+    return ExplainabilityService(
+        access_service=access_service,
+        db_manager=db_manager,
+        storage_service=storage_service,
+    )
+
+
+@router.get("/api/explainability/methods")
+def list_explainability_methods_endpoint(
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return authoritative explanation capability registry."""
+    return service.list_methods()
+
+
+@router.post(
+    "/api/explainability/runs",
+    response_model=ExplainabilityRunSummaryResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses=_COMMON_ERRORS,
+)
+def create_explainability_run_endpoint(
+    payload: ExplainabilityRunCreateRequest,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Compute and store a bounded explanation run for a trusted model artifact."""
+    return service.create_run(payload)
+
+
+@router.get(
+    "/api/explainability/runs/{run_id}",
+    response_model=ExplainabilityRunSummaryResponse,
+    responses=_COMMON_ERRORS,
+)
+def get_explainability_run_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Retrieve summary metadata and insights for an explanation run."""
+    return service.get_run(run_id)
+
+
+@router.get("/api/explainability/runs/{run_id}/importance", responses=_COMMON_ERRORS)
+def get_explainability_importance_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return native, linear coefficient, and/or permutation importance results."""
+    return service.get_run_section(
+        run_id, ("native_importance", "linear_coefficients", "permutation_importance")
+    )
+
+
+@router.get("/api/explainability/runs/{run_id}/shap", responses=_COMMON_ERRORS)
+def get_explainability_shap_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return global SHAP summary, beeswarm, and dependence results."""
+    return service.get_run_section(run_id, ("shap",))
+
+
+@router.get("/api/explainability/runs/{run_id}/partial-dependence", responses=_COMMON_ERRORS)
+def get_explainability_pdp_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return 1D or 2D partial dependence results."""
+    return service.get_run_section(run_id, ("partial_dependence",))
+
+
+@router.get("/api/explainability/runs/{run_id}/ice", responses=_COMMON_ERRORS)
+def get_explainability_ice_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return Individual Conditional Expectation (ICE) curves and PDP overlay."""
+    return service.get_run_section(run_id, ("ice",))
+
+
+@router.post("/api/explainability/local", responses=_COMMON_ERRORS)
+def explain_local_prediction_endpoint(
+    payload: LocalExplanationRequest,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Generate a local explanation for a permitted dataset row or manual feature values."""
+    return service.explain_local(payload)

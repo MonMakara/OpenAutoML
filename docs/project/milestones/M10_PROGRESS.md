@@ -28,9 +28,9 @@
 | 12 | Optional LIME integration | Completed | `052fd9e` | `lime_explainer.py`, `test_ml_explainability_lime.py` (19 passed total) |
 | 13 | Partial dependence analysis | Completed | `b22aa65` | `partial_dependence.py`, `test_ml_explainability_pdp.py` (20 passed total) |
 | 14 | Individual conditional expectation (ICE) analysis | Completed | `68547f2` | `ice.py`, `test_ml_explainability_ice.py` (21 passed total) |
-| 15 | Evidence-based explanation insights | Completed | _in this commit_ | `insights.py`, `test_ml_explainability_insights.py` (22 passed total) |
-| 16 | Explainability API schemas, service & independent router | In Progress | — | — |
-| 17 | Independent frontend explainability workspace | Pending | — | — |
+| 15 | Evidence-based explanation insights | Completed | `347e4bd` | `insights.py`, `test_ml_explainability_insights.py` (22 passed total) |
+| 16 | Explainability API schemas, service & independent router | Completed | _in this commit_ | `schemas/explainability.py`, `explainability_service.py`, `api/explainability.py`, `test_ml_explainability_api.py` (23 passed total) |
+| 17 | Independent frontend explainability workspace | In Progress | — | — |
 | 18 | Interactive explanation SVG visualizations | Pending | — | — |
 | 19 | Explainability report generation (JSON/CSV/HTML/MD) | Pending | — | — |
 | 20 | Phase 10A validation & completion report | Pending | — | — |
