@@ -10,6 +10,7 @@ import ExperimentManagementPage from "./features/experiments/ExperimentManagemen
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import ExplainabilityWorkspacePage from "./features/explainability/ExplainabilityWorkspacePage.jsx";
 import JobCenterPage from "./features/jobs/JobCenterPage.jsx";
+import SystemResourcesPage from "./features/jobs/SystemResourcesPage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
@@ -25,6 +26,9 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/system/resources") {
+    return { view: "system_resources", experimentId: null, datasetId: null, runId: null };
+  }
   if (pathPart === "#/jobs") {
     return { view: "jobs_center", experimentId: null, datasetId: null, runId: null };
   }
@@ -145,6 +149,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "system_resources" && <SystemResourcesPage />}
       {route.view === "jobs_center" && <JobCenterPage />}
       {route.view === "explainability" && (
         <ExplainabilityWorkspacePage
