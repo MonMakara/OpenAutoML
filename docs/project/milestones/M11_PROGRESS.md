@@ -14,8 +14,8 @@
 | --- | --- | --- | --- | --- |
 | 1 | Background infrastructure audit & unified architecture (`ADR-013`) | Completed | `908811f` | Audited all 4 executors, created `ADR-013`, `app/jobs/{__init__,exceptions}.py`, `test_jobs_architecture.py` (2 passed) |
 | 2 | Unified job models (`JobType`, `JobStatus`, `JobPriority`, metadata) | Completed | `54f2e78` | `app/jobs/models.py` (6 job types, 11 statuses, priority weights, strict `JobSubmissionSpec` & `JobResourceSpec`, `test_jobs_models.py` passed) |
-| 3 | Explicit transactional job state machine & fencing tokens | Completed | _in this commit_ | `app/jobs/state_machine.py` (strict transition table, constant-time fencing tokens, partial completion rules, `test_jobs_state_machine.py` passed) |
-| 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Pending | — | — |
+| 3 | Explicit transactional job state machine & fencing tokens | Completed | `770e3ba` | `app/jobs/state_machine.py` (strict transition table, constant-time fencing tokens, partial completion rules, `test_jobs_state_machine.py` passed) |
+| 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Completed | _in this commit_ | `models/job.py` (5 tables), Alembic `0008` (revises `0007`), `repositories/job_repository.py`, `test_jobs_persistence.py` (upgrade/downgrade/WAL concurrency passed) |
 | 5 | Durable local SQLite job queue with atomic claiming & lease | Pending | — | — |
 | 6 | Resource-aware priority & anti-starvation job scheduler | Pending | — | — |
 | 7 | Unified allowlisted subprocess worker manager | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 4:** Implement SQLAlchemy job persistence (`backend/app/models/job.py`), Alembic migration `0008_create_job_management_tables.py` (revising `0007_create_explainability_tables`), and `SQLAlchemyJobRepository` (`backend/app/repositories/job_repository.py`) with migration, upgrade/downgrade, and concurrency tests (`backend/tests/test_jobs_persistence.py`).
+- **Step 5:** Implement durable SQLite-backed local job queue (`backend/app/jobs/queue.py`) with atomic claiming, priority ordering, duplicate submission protection, queue length caps, dependency eligibility, and single-scheduler lease enforcement (`backend/tests/test_jobs_queue.py`).
