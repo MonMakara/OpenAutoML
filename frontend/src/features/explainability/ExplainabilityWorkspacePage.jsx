@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import * as defaultExplainabilityApi from "../../services/explainabilityApi.js";
+import { renderExplainabilityChart } from "./ExplainabilityCharts.jsx";
 import "./explainability.css";
 
 const SECTIONS = [
@@ -17,7 +18,7 @@ const SECTIONS = [
 export default function ExplainabilityWorkspacePage({
   initialArtifactId = "",
   api = defaultExplainabilityApi,
-  chartsRenderer = null,
+  chartsRenderer = renderExplainabilityChart,
 }) {
   const [methodsCatalog, setMethodsCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
