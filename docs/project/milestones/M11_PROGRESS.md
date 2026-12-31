@@ -25,8 +25,8 @@
 | 11 | Safe unified cancellation & process-group PID reuse protection | Completed | `9cd4d4a` | `app/jobs/cancellation.py` (`Running -> Cancelling -> Cancelled`, domain hook, bounded SIGTERM/SIGKILL process-group cleanup, `test_jobs_cancellation.py` passed) |
 | 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Completed | `7c9e82e` | `app/jobs/timeouts.py` (`TimeoutEnforcer`, verified real subprocess termination + reservation release, `test_jobs_timeouts.py` passed) |
 | 13 | Workload-aware retry policies & held-out idempotency guard | Completed | `bb240bc` | `app/jobs/retry.py` (`RetryPolicyEngine`, failure classification, backoff, held-out auto-retry block, `test_jobs_retry.py` passed) |
-| 14 | Capability-aware checkpoint & resume registry | Completed | _in this commit_ | `app/jobs/resume.py` (`RESUME_CAPABILITY_REGISTRY`, continuation vs restart honesty, checksum & immutability guards, `test_jobs_resume.py` passed) |
-| 15 | Idempotent application startup reconciliation & restart recovery | Pending | — | — |
+| 14 | Capability-aware checkpoint & resume registry | Completed | `3ae0727` | `app/jobs/resume.py` (`RESUME_CAPABILITY_REGISTRY`, continuation vs restart honesty, checksum & immutability guards, `test_jobs_resume.py` passed) |
+| 15 | Idempotent application startup reconciliation & restart recovery | Completed | _in this commit_ | `app/jobs/recovery.py` (`StartupRecoveryCoordinator`, dead/cancelling/live/queued reconciliation + temp log cleanup, `test_jobs_recovery.py` passed) |
 | 16 | Controlled graceful shutdown coordinator | Pending | — | — |
 | 17 | Validated job dependency DAG (cycle & prerequisite checks) | Pending | — | — |
 | 18 | Bounded structured job events & redacted logs | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 15:** Implement idempotent application startup reconciliation & restart recovery (`backend/app/jobs/recovery.py`) inspecting queued/running/cancelling/interrupted jobs, PID+start-tick liveness, incomplete attempts, and abandoned worker temp logs without ever starting duplicate workers (`backend/tests/test_jobs_recovery.py`).
+- **Step 16:** Implement controlled graceful shutdown coordinator (`backend/app/jobs/shutdown.py`) stopping new dispatches, preserving queued jobs, terminating active workers within bounded grace period, recording interrupted attempts, and releasing leases & reservations (`backend/tests/test_jobs_shutdown.py`).
