@@ -19,9 +19,9 @@
 | 5 | Dataset version comparison | Completed | `43821f1` | `app/lifecycle/dataset_comparison.py` (schema/type/missing/duplicate/numerical deltas, compatibility impact, honest no-row-diff disclosure; `test_lifecycle_dataset_comparison.py` passed) |
 | 6 | Configuration version tracking & structured diffing | Completed | `55a60da` | `app/lifecycle/config_versions.py` (immutable versions across 6 config types + M5 snapshot integration + structured categorized diffs; `test_lifecycle_config_versions.py` passed) |
 | 7 | Unified experiment activity timeline | Completed | `dae91c5` | `app/lifecycle/timeline.py` (chronological user vs system timeline across splits, snapshots, runs, refits, registry, evals, XAI, reproductions; `test_lifecycle_timeline.py` passed) |
-| 8 | Centralized model registry architecture | Pending | — | — |
-| 9 | Model version management & schema compatibility | Pending | — | — |
-| 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Pending | — | — |
+| 8 | Centralized model registry architecture | Completed | _in this commit_ | `app/lifecycle/model_registry.py` (`RegisteredModel`, zero-copy immutable `ModelVersion`, SHA-256 verification; `test_lifecycle_model_registry.py` passed) |
+| 9 | Model version management & schema compatibility | Completed | _in this commit_ | Strict problem-type, target & input feature schema compatibility guards, atomic sequential version numbering |
+| 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Completed | _in this commit_ | Evidence-gated `validated` transitions, atomic preferred alias swap, full `ModelLifecycleEvent` history, non-deployment disclosure |
 | 11 | Structured model cards (auto facts vs user fields + export) | Pending | — | — |
 | 12 | Complete forward & backward artifact lineage | Pending | — | — |
 | 13 | Execution environment snapshots | Pending | — | — |
@@ -29,7 +29,7 @@
 | 15 | Controlled experiment reproduction engine (M11 job integration) | Pending | — | — |
 | 16 | Tolerance-aware reproducibility verification | Pending | — | — |
 | 17 | Compatible cross-experiment & historical run comparison | Pending | — | — |
-| 18 | Experiment & model tags, notes, search & sanitization | Completed | _in this commit_ | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
+| 18 | Experiment & model tags, notes, search & sanitization | Completed | `3ee101c` | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
 | 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Pending | — | — |
 | 20 | Safe untrusted experiment/manifest import & review | Pending | — | — |
 | 21 | Reference-aware deletion & archival lifecycle management | Pending | — | — |
