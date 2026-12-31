@@ -36,8 +36,8 @@
 | 22 | Model Evaluation REST API endpoints | Completed | `278efcb` | `schemas/evaluation.py`, `evaluation_service.py`, `api/evaluation.py` (17 endpoints, idempotency, compare, 4 report formats) |
 | 23 | Frontend unified Model Evaluation Workspace | Completed | `fbbf3ba` | `evaluationApi.js`, `EvaluationWorkspacePage.jsx`, routes & Dashboard link, Vitest + ESLint + build passed |
 | 24 | Frontend Classification Evaluation Dashboard | Completed | `db3c20c` | `ClassificationEvaluationDashboard.jsx` (metrics, per-class report, CM heatmap, ROC/PR/Cal/Threshold SVGs, errors) & Vitest passed |
-| 25 | Frontend Regression Evaluation Dashboard | Completed | _in this commit_ | `RegressionEvaluationDashboard.jsx` (10 metrics, negative R², residual/Q-Q SVGs, histograms, target ranges, top errors) & Vitest passed |
-| 26 | Frontend Comprehensive Model Comparison Dashboard | Pending | — | — |
+| 25 | Frontend Regression Evaluation Dashboard | Completed | `799f267` | `RegressionEvaluationDashboard.jsx` (10 metrics, negative R², residual/Q-Q SVGs, histograms, target ranges, top errors) & Vitest passed |
+| 26 | Frontend Comprehensive Model Comparison Dashboard | Completed | _in this commit_ | `ModelComparisonPage.jsx` on `#/evaluations/compare` (compatible groups, charts, separate held-out reports) & Vitest passed |
 | 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Pending | — | — |
 | 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Completed | `7db9502` | `reports.py` (16-section JSON, formula-safe CSV, HTML-escaped printable HTML, Markdown) |
 | 29 | Frontend Evaluation History Workspace | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 26:** Implement `ModelComparisonPage.jsx` (`#/evaluations/compare`) comparing compatible standard training runs, optimization runs, and held-out reports with explicit comparability group separation, ranking criterion disclosure, metric/time charts & Vitest tests; wire in `App.jsx`.
+- **Step 27:** Implement `FinalEvaluationReviewPage.jsx` (`#/evaluations/final`) with explicit refitted artifact review, prior held-out test-usage warning fetch, locked threshold/calibration inspection, explicit confirmation checkbox gate, and Vitest tests; mount in `App.jsx`.

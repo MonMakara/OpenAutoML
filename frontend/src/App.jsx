@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
 import EvaluationWorkspacePage from "./features/evaluation/EvaluationWorkspacePage.jsx";
+import ModelComparisonPage from "./features/evaluation/ModelComparisonPage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
@@ -140,14 +141,7 @@ function App() {
           </p>
         </main>
       )}
-      {route.view === "evaluation_compare" && (
-        <main className="card">
-          <h1>Model Comparison</h1>
-          <p className="muted">
-            <a href="#/evaluations">Back to Evaluations</a>
-          </p>
-        </main>
-      )}
+      {route.view === "evaluation_compare" && <ModelComparisonPage />}
       {route.view === "evaluation_final" && (
         <main className="card">
           <h1>Final Held-Out Evaluation Review</h1>
