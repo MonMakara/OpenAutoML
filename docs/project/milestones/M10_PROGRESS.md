@@ -22,9 +22,9 @@
 | 6 | Model-native feature importance | Completed | `d3c5c96` | `native_importance.py`, `test_ml_explainability_native_importance.py` (11 passed total) |
 | 7 | Linear model coefficient explanations | Completed | `843f78f` | `linear_coefficients.py`, `test_ml_explainability_linear_coefficients.py` (12 passed total) |
 | 8 | Leakage-safe permutation importance | Completed | `5bc831c` | `permutation.py`, `test_ml_explainability_permutation.py` (13 passed total) |
-| 9 | Optional SHAP integration | Completed | _in this commit_ | `shap_explainer.py`, `test_ml_explainability_shap.py` (15 passed total) |
-| 10 | Global SHAP explanations | In Progress | — | — |
-| 11 | Local prediction explanations | Pending | — | — |
+| 9 | Optional SHAP integration | Completed | `97a96c4` | `shap_explainer.py`, `test_ml_explainability_shap.py` (15 passed total) |
+| 10 | Global SHAP explanations | Completed | _in this commit_ | `shap_global.py`, `test_ml_explainability_shap_global.py` (16 passed total) |
+| 11 | Local prediction explanations | In Progress | — | — |
 | 12 | Optional LIME integration | Pending | — | — |
 | 13 | Partial dependence analysis | Pending | — | — |
 | 14 | Individual conditional expectation (ICE) analysis | Pending | — | — |
