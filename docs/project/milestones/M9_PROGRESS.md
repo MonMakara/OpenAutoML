@@ -28,8 +28,8 @@
 | 14 | Advanced regression diagnostics (Q-Q, order, range, feature groups) | Completed | `337fe3d` | `regression_advanced.py` (Q-Q with non-OLS caveat, order/chronological residuals, target ranges, feature groups, top errors) |
 | 15 | Overfitting & generalization diagnostics | Completed | `8ada530` | `generalization.py` (direction-aware train/CV/val/test gaps, fold stats & cautious measurement-backed warnings) |
 | 16 | Uncertainty & statistical comparison summaries | Completed | `1ab1fbb` | `uncertainty.py` (CV dispersion without naive CIs, independent bootstrap CIs, paired Wilcoxon with assumptions) |
-| 17 | Baseline performance analysis (`DummyClassifier`/`DummyRegressor`) | Completed | _in this commit_ | `baseline.py` (direction-aware absolute delta, signed/zero relative-% guard, duration ratio, deployment caveat) |
-| 18 | Unified compatible model comparison engine | Pending | — | — |
+| 17 | Baseline performance analysis (`DummyClassifier`/`DummyRegressor`) | Completed | `7c2f6c1` | `baseline.py` (direction-aware absolute delta, signed/zero relative-% guard, duration ratio, deployment caveat) |
+| 18 | Unified compatible model comparison engine | Completed | _in this commit_ | `comparison.py` (strict comparability partitioning across training & optimization runs, deterministic ranking, held-out separated) |
 | 19 | Deterministic evidence-based evaluation insights | Pending | — | — |
 | 20 | Evaluation persistence & Alembic migration `0006` | Pending | — | — |
 | 21 | Bounded background evaluation worker & recovery | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 18:** Implement `backend/app/ml_engine/evaluation/comparison.py` (unified compatible model comparison engine across standard training & optimization runs, strict comparability grouping, deterministic ranking & tie-breaking, excluding failed/incomplete candidates, separating held-out results from selection leaderboards) plus unit tests.
+- **Step 19:** Implement `backend/app/ml_engine/evaluation/insights.py` (deterministic, evidence-based evaluation insights with supporting metric, evaluation source, explanation, limitations, and suggested investigation; zero external AI APIs, zero causal/production-readiness claims) plus unit tests.
