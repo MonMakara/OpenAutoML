@@ -28,9 +28,9 @@
 | 14 | Portable deterministic reproduction manifests | Completed | `9b97f0f` | `app/lifecycle/reproduction_manifest.py` (strict Pydantic schema, deterministic SHA-256, tamper detection, zero paths/binaries; `test_lifecycle_manifest.py` passed) |
 | 15 | Controlled experiment reproduction engine (M11 job integration) | Completed | `714fa3c` | `app/lifecycle/reproduction_engine.py` (8-point preflight, M11 job dispatch, preserves reference run & held-out guard; `test_lifecycle_reproduction_engine.py` passed) |
 | 16 | Tolerance-aware reproducibility verification | Completed | `32a315b` | `app/lifecycle/reproduction_verification.py` (dataset/split/metric/fold-level tolerance verification + honest non-guarantee disclosure; `test_lifecycle_reproduction_verification.py` passed) |
-| 17 | Compatible cross-experiment & historical run comparison | Completed | _in this commit_ | `app/lifecycle/historical_comparison.py` (strict dataset/split/target/metric/held-out compatibility gating, descriptive side-by-side mode, config diffs; `test_lifecycle_historical_comparison.py` passed) |
+| 17 | Compatible cross-experiment & historical run comparison | Completed | `338d137` | `app/lifecycle/historical_comparison.py` (strict dataset/split/target/metric/held-out compatibility gating, descriptive side-by-side mode, config diffs; `test_lifecycle_historical_comparison.py` passed) |
 | 18 | Experiment & model tags, notes, search & sanitization | Completed | `3ee101c` | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
-| 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Pending | — | — |
+| 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Completed | _in this commit_ | `app/lifecycle/exporter.py` (JSON config, manifest, formula-safe CSV, Markdown; excludes raw data, secrets, OS paths & binaries; `test_lifecycle_export.py` passed) |
 | 20 | Safe untrusted experiment/manifest import & review | Pending | — | — |
 | 21 | Reference-aware deletion & archival lifecycle management | Pending | — | — |
 | 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Pending | — | — |
