@@ -11,7 +11,7 @@ Browser (React 19 + Vite 6)
    │  Shared HTTP transport: frontend/src/services/api.js
    │  Feature API clients:   datasetManagementApi.js | datasetInspectionApi.js | edaApi.js
    │                         preprocessingApi.js | experimentsApi.js | trainingApi.js
-   │                         optimizationApi.js | evaluationApi.js
+   │                         optimizationApi.js | evaluationApi.js | explainabilityApi.js
    ▼
 FastAPI API Layer (backend/app/api/)
    │  router.py mounts independent routers:
@@ -24,18 +24,20 @@ FastAPI API Layer (backend/app/api/)
    │    - training.py               (M6–M7 / AML-060 & AML-070)
    │    - optimization.py           (M8 / AML-080)
    │    - evaluation.py             (M9 / AML-090)
+   │    - explainability.py         (M10 / AML-100)
    │  Shared DI: backend/app/api/dependencies.py
-   │  Contracts: backend/app/schemas/ (common, dataset, eda, preprocessing, experiment, training, optimization, evaluation)
+   │  Contracts: backend/app/schemas/ (common, dataset, eda, preprocessing, experiment, training, optimization, evaluation, explainability)
    ▼
 Application Services & Background Execution (backend/app/services/)
    │  DatasetAccessService, DatasetManagementService, DatasetInspectionService,
    │  EDAService, PreprocessingService, ExperimentService, ClassificationTrainingService,
-   │  OptimizationService, EvaluationService
+   │  OptimizationService, EvaluationService, ExplainabilityService
    │  Isolated workers: TrainingJobManager -> training_worker.py
    │                    OptimizationJobManager -> optimization_worker.py
    │                    EvaluationJobManager -> evaluation_worker.py
+   │                    ExplainabilityJobManager -> explainability_worker.py
    │  Managed stores:   SplitManifestStore, TrainingArtifactStore
-   ├──► Repositories (backend/app/repositories/) -> SQLAlchemy 2.x + Alembic 0001–0006 (SQLite)
+   ├──► Repositories (backend/app/repositories/) -> SQLAlchemy 2.x + Alembic 0001–0007 (SQLite)
    ├──► Storage Gateway (backend/app/core/storage.py) -> Local filesystem (storage/)
    └──► ML Engine (backend/app/ml_engine/) -> Web- & DB-agnostic pandas/NumPy/scikit-learn
           ├── dataset_loader.py & dataset_analyzer.py  (M1–M2)
@@ -44,7 +46,8 @@ Application Services & Background Execution (backend/app/services/)
           ├── experiments/                             (M5)
           ├── training/ (shared core + classification/ + regression/) (M6–M7)
           ├── optimization/ (grid, random, optional Optuna, pruning, early stopping) (M8)
-          └── evaluation/ (unified cls/reg diagnostics, held-out, compare, reports) (M9)
+          ├── evaluation/ (unified cls/reg diagnostics, held-out, compare, reports) (M9)
+          └── explainability/ (native, linear, perm, opt SHAP/LIME, PDP, ICE, reports) (M10)
 ```
 
 ---
@@ -53,8 +56,8 @@ Application Services & Background Execution (backend/app/services/)
 
 | Layer / Module | Path | Status | Responsibility |
 | --- | --- | --- | --- |
-| Frontend UI & Clients | `frontend/src/` | **Implemented (M1–M9)** | Dashboard, Dataset Management & Detail, 8-section EDA Workspace + SVG charts, Preprocessing Workspace, 10-step Experiment Setup Wizard, Supervised Model Selection, Live Training Monitor, Classification & Regression Results, Residual Diagnostic Charts, Unified Training History, Hyperparameter Optimization Setup/Monitor/Charts/Results/History, and Model Evaluation Workspace, Classification/Regression Dashboards, Cross-Run Comparison, Final Review, and History. |
-| FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented (M1–M9)** | App factory, CORS, lifespan + interrupted training/optimization/evaluation recovery, `RequestValidationError` non-finite JSON sanitizer, `ServiceError` + 500 handlers, DI, router mounting. |
+| Frontend UI & Clients | `frontend/src/` | **Implemented (M1–M10)** | Dashboard, Dataset Management & Detail, 8-section EDA Workspace + SVG charts, Preprocessing Workspace, 10-step Experiment Setup Wizard, Supervised Model Selection, Live Training Monitor, Classification & Regression Results, Residual Diagnostic Charts, Unified Training History, Hyperparameter Optimization Setup/Monitor/Charts/Results/History, Model Evaluation Workspace/Dashboards/Comparison/Final Review/History, and Explainable AI Workspace + 6 SVG Charts (`#/explainability`). |
+| FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented (M1–M10)** | App factory, CORS, lifespan + interrupted training/optimization/evaluation/explainability recovery, `RequestValidationError` non-finite JSON sanitizer, `ServiceError` + 500 handlers, DI, router mounting. |
 | Dataset APIs & Services | `api/dataset_*.py`, `services/dataset_*.py` | **Implemented (M2)** | Streaming upload, CRUD, rename, original download, safe delete, bounded preview, profiling, and bounded LRU `AnalysisCache`. |
 | EDA API, Service & Engine | `api/eda.py`, `services/eda_service.py`, `ml_engine/eda/` | **Implemented (M3)** | Read-only descriptive stats, univariate/bivariate/correlation/missingness/outlier/target/insight analysis, bounded `EDACache`, and JSON/formula-safe CSV export. |
 | Preprocessing API, Service & Engine | `api/preprocessing.py`, `services/preprocessing_service.py`, `ml_engine/preprocessing/` | **Implemented (M4)** | Leakage-safe 3-stage `TabularPreprocessor`, recommendations, isolated previews, versioned config persistence, and JSON portability. |
@@ -62,8 +65,9 @@ Application Services & Background Execution (backend/app/services/)
 | Supervised Training API, Workers & Engine | `api/training.py`, `services/training_*.py`, `ml_engine/training/` | **Implemented (M6–M7)** | Shared registry (11 core + 3 optional classifiers; 14 core + 3 optional regressors), allowlisted factory, leakage-safe pipelines, training-only imbalance resampling & optional target transforms, 20 hand-verified metrics, shared CV, isolated subprocess worker, validation residual diagnostics, development-only refit, and SHA-256 `TrainingArtifactStore`. |
 | Hyperparameter Optimization API, Worker & Engine | `api/optimization.py`, `services/optimization_*.py`, `ml_engine/optimization/` | **Implemented (M8)** | Validated search spaces, bounded Grid Search, seeded Random Search, optional Optuna TPE, cached fold trial executor, inner-split early stopping, fold-step pruning, resource budgets/profiles, direction-aware ranking & non-causal importance, continuation resume, dev-only refit, and formula-safe JSON/CSV portability. |
 | Model Evaluation API, Worker & Engine | `api/evaluation.py`, `services/evaluation_*.py`, `ml_engine/evaluation/` | **Implemented (M9)** | Unified classification & regression evaluation, evaluation source governance, zero-refit artifact predictions, controlled immutable held-out evaluation with reuse tracking, confusion matrices, OvR ROC/PR, calibration, vectorized dev-only threshold analysis, redacted errors, 10 original-unit regression metrics, full-data residual & advanced diagnostics, generalization/uncertainty/baseline analyses, strict cross-run model comparison, evidence-based insights, isolated subprocess worker, and 4-format JSON/CSV/HTML/Markdown reports. |
-| Configuration, Database & Storage | `core/config.py`, `core/database.py`, `core/storage.py`, `alembic/` | **Implemented (M1–M9)** | Environment-driven `Settings`, SQLite WAL/FK PRAGMAs, Alembic migrations `0001`–`0006`, UUID4 `LocalStorageService` with containment/symlink/quota guards. |
-| Explainability, Export & Inference | `ml_engine/`, `services/`, `api/` | **Planned (M10+)** | Model explainability (SHAP / permutation importance / PDP / ICE), external model download (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging. |
+| Explainable AI API, Worker & Engine | `api/explainability.py`, `services/explainability_*.py`, `ml_engine/explainability/` | **Implemented (M10)** | Authoritative 7-method capability registry, zero-refit artifact context, leakage-safe split data selection, dual feature lineage, model-native importance, linear coefficients, permutation importance, optional runtime-discovered SHAP & LIME, 1D/2D PDP, ICE/c-ICE, M9 evaluation alignment, isolated subprocess worker, and standalone + combined 4-format reports. |
+| Configuration, Database & Storage | `core/config.py`, `core/database.py`, `core/storage.py`, `alembic/` | **Implemented (M1–M10)** | Environment-driven `Settings`, SQLite WAL/FK PRAGMAs, Alembic migrations `0001`–`0007`, UUID4 `LocalStorageService` with containment/symlink/quota guards. |
+| Export & Prediction Serving | `ml_engine/`, `services/`, `api/` | **Planned (M11+)** | External model download (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging. |
 
 ---
 

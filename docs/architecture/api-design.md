@@ -154,10 +154,9 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 10+, Not Yet Implemented)
+## 5. Planned Future Endpoints (Milestones 11+, Not Yet Implemented)
 
-- Model explainability endpoints (SHAP, permutation feature importance, PDP/ICE — Milestone 10)
-- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 10+)
+- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 11+)
 
 ---
 
@@ -221,5 +220,25 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 | `GET` | `/api/evaluations/{evaluation_id}/residuals` | Regression only (`422` on classification): full-data residual summaries, bounded scatters, Q-Q, order, target ranges, and largest errors |
 | `POST` | `/api/evaluations/{evaluation_id}/cancel` | Safely request cancellation of an active background evaluation |
 | `GET` | `/api/evaluations/{evaluation_id}/report` | Download report (`?format=json\|csv\|html\|markdown`) with `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and strict CSP on HTML |
+
+---
+
+## Explainable AI (XAI) API (Milestone 10 — `AML-100`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/explainability/methods` | Authoritative 7-method capability registry with runtime availability for optional `shap`/`lime` |
+| `POST` | `/api/explainability/runs` | Compute and persist a bounded global explanation run synchronously or in background (`background=true`) (`201`) |
+| `GET` | `/api/explainability/runs` | List persisted explainability runs with bounded pagination and filters (`dataset_id`, `experiment_id`, `artifact_id`, `evaluation_id`, `status`) |
+| `GET` | `/api/explainability/runs/{run_id}` | Retrieve API-safe run summary, `feature_lineage`, insights, warnings, and linked M9 `evaluation_context` |
+| `GET` | `/api/explainability/runs/{run_id}/status` | Poll live background execution status |
+| `POST` | `/api/explainability/runs/{run_id}/cancel` | Safely request cancellation of an active background explainability run |
+| `GET` | `/api/explainability/runs/{run_id}/importance` | Retrieve model-native importance, linear coefficients, and/or permutation importance |
+| `GET` | `/api/explainability/runs/{run_id}/shap` | Retrieve global SHAP summary, beeswarm, and dependence results |
+| `GET` | `/api/explainability/runs/{run_id}/partial-dependence` | Retrieve 1D or 2D partial dependence results |
+| `GET` | `/api/explainability/runs/{run_id}/ice` | Retrieve Individual Conditional Expectation (ICE / c-ICE) curves and PDP overlay |
+| `POST` | `/api/explainability/local` | Generate a local prediction explanation for a permitted development row index or validated manual feature values |
+| `GET` | `/api/explainability/runs/{run_id}/export` | Download standalone XAI report (`?format=json\|csv\|html\|markdown`) with CSP/nosniff/no-store headers |
+| `GET` | `/api/explainability/runs/{run_id}/combined-report` | Download combined M9 evaluation + M10 explanation report (`?format=json\|html\|markdown`) with CSP/nosniff/no-store headers |
 
 All validation error responses (`422`) sanitize non-finite floats (`NaN`/`Inf`) into valid RFC 8259 JSON before serialization.

@@ -2,10 +2,10 @@
 
 - **Milestone ID:** M10 (Phase 10A: Independent Explainability Engine & Workspace; Phase 10B: Evaluation Integration)
 - **Task ID:** AML-100 — Explainable Artificial Intelligence (XAI)
-- **Current Phase:** `M10 COMPLETE — READY FOR HUMAN REVIEW`
-- **Current Branch:** `feature/aml-100-explainable-ai`
-- **Base Commit:** `8f6d91b` (`main`, Milestones 1–8 verified; 316 backend tests + 54 frontend tests)
-- **Milestone 9 Status:** Not yet merged on `main` (Phase 10B blocked until M9 merges)
+- **Current Phase:** `M10 COMPLETE & INDEPENDENTLY REVIEWED — READY FOR MAIN`
+- **Current Branch:** `integration/aml-100-review` (integrating `feature/aml-100-explainable-ai`)
+- **Base Commit:** `0eeaf3f` (`main`, Milestones 1–9 verified; merged into M10 at `6f48db5`)
+- **Milestone 9 Status:** Verified & merged on `main` (`0eeaf3f`)
 - **Status Legend:** `Pending` | `In Progress` | `Completed` | `Blocked`
 
 ---
@@ -33,7 +33,7 @@
 | 17 | Independent frontend explainability workspace | Completed | `23a2fc1` | `explainabilityApi.js`, `ExplainabilityWorkspacePage.jsx`, Vitest (55 passed) |
 | 18 | Interactive explanation SVG visualizations | Completed | `c2414f1` | `ExplainabilityCharts.jsx`, `ExplainabilityCharts.test.jsx` (56 passed) |
 | 19 | Explainability report generation (JSON/CSV/HTML/MD) | Completed | `5d51668` | `reports.py`, `/export` route, `test_ml_explainability_reports.py` |
-| 20 | Phase 10A validation & completion report | Completed | _in this commit_ | Full suite passed: 340 backend tests, 56 frontend tests (30 files), Ruff, ESLint, Vite build, `pip check` |
+| 20 | Phase 10A validation & completion report | Completed | `d425bc7` | Full suite passed: 340 backend tests, 56 frontend tests (30 files), Ruff, ESLint, Vite build, `pip check` |
 
 ## Phase 10B Implementation Steps (Waiting for Milestone 9)
 
@@ -45,10 +45,13 @@
 | 24 | Background execution integration | Completed | `311a529` | `explainability_executor.py`, `explainability_worker.py`, `main.py` lifespan recovery, `test_ml_explainability_background.py` |
 | 25 | Final frontend navigation & workflow integration | Completed | `d4c4e33` | `App.jsx`, `DashboardPage.jsx`, `EvaluationWorkspacePage.jsx`, `ExplainabilityWorkspacePage.jsx`, Vitest (62 passed) |
 | 26 | Combined evaluation + explanation reporting | Completed | `a1e3988` | `reports.py`, `/combined-report` route, `test_ml_explainability_combined_reports.py` |
-| 27 | Performance & security audit | Completed | _in this commit_ | `test_ml_explainability_security_and_performance.py` (AST, bounds, `[M10 BENCH]`) |
+| 27 | Performance & security audit | Completed | `642369f` | `test_ml_explainability_security_and_performance.py` (AST, bounds, `[M10 BENCH]`) |
 | 28 | ML reliability & validation boundary audit | Completed | `642369f` | `test_ml_explainability_reliability_audit.py` (no-refit, leakage, output-space, no-proba-fab) |
 | 29 | End-to-end testing | Completed | `5708101` | `test_ml_explainability_e2e.py` (multiclass Cls + OHE + M9 eval + restart; Reg + `log1p`) |
-| 30 | Final documentation & Milestone 10 report | Completed | _in this commit_ | `docs/features/explainable-ai.md`, `CHANGELOG.md`, `milestone-status.md`, full backend & frontend gates passed |
+| 30 | Final documentation & Milestone 10 report | Completed | `5ccf62d` | `docs/features/explainable-ai.md`, `CHANGELOG.md`, `milestone-status.md` |
+| Review-1 | Independent backend security, API & ML reliability fixes | Completed | `ff2a7eb` | Added `feature_lineage` to schema, CSP/nosniff/no-store report headers, worker/service path redaction, disjoint split guard, M9 `threshold_score_type`, binary `decision_function` orientation, storage cleanup, expanded AST & regression tests (34 XAI backend tests passed) |
+| Review-2 | Independent frontend ESLint & combined report fixes | Completed | `a2f03e1` | Resolved `react-refresh` ESLint warning (0 warnings), added Dashboard/Evaluations nav & Combined Report download links (36 files / 62 tests passed) |
+| Review-3 | Independent documentation alignment | Completed | _in this commit_ | Synced ADR-012, README, architecture, security, testing, roadmap, and status docs |
 
 ---
 

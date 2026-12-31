@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`), `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`), `optimization_runs` / `optimization_trials` / `optimization_artifacts` (Migration `0005`), and `model_evaluations` (Migration `0006`, Milestone 9 / `AML-090`) are **Implemented**. Explainability artifacts and prediction job records remain **Planned (Milestone 10+)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`), `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`), `optimization_runs` / `optimization_trials` / `optimization_artifacts` (Migration `0005`), `model_evaluations` (Migration `0006`, Milestone 9), and `explainability_runs` (Migration `0007`, Milestone 10 / `AML-100`) are **Implemented**. Prediction job records remain **Planned (Milestone 11+)**.
 
 ---
 
@@ -106,8 +106,7 @@ alembic current
 
 ## 4. Planned Core Entities (Not Yet Implemented)
 
-1. **`explainability_reports`** (Milestone 10): SHAP, permutation importance, and PDP/ICE explanation artifacts linked to verified model artifacts.
-2. **`prediction_jobs`** (Milestone 10+): Audited batch/single prediction requests linked to verified `training_artifacts.id` / `optimization_artifacts.id`.
+1. **`prediction_jobs`** (Milestone 11+): Audited batch/single prediction requests linked to verified `training_artifacts.id` / `optimization_artifacts.id`.
 
 ---
 
@@ -148,3 +147,13 @@ ORM Model: `backend/app/models/evaluation.py` (`ModelEvaluation`)
 - **`model_evaluations`:** Persists unified classification and regression evaluation metadata (`experiment_id`, `snapshot_id`, `dataset_id`, `dataset_checksum`, `split_id`, `training_run_id`, `optimization_run_id`, `candidate_or_trial_id`, `artifact_id`, `artifact_source`, `model_id`, `display_name`, `name`, `problem_type`, `evaluation_source`, `primary_metric`, `primary_metric_value`, `status`, `is_immutable`, `idempotency_fingerprint`, `n_observations`, `unique_observations`, `duration_seconds`, `cancel_requested`, `worker_pid`), compact JSON summaries (`evaluation_config_json`, `threshold_config_json`, `calibration_config_json`, `metrics_summary_json`, `diagnostics_summary_json`, `insights_json`, `test_reuse_json`, `software_versions_json`, `warnings_json`), and internal `diagnostics_storage_key` (never exposed via API).
 - **Immutability & Idempotency:** Completed `held_out_test` evaluations set `is_immutable = True`, and `SQLAlchemyEvaluationRepository.update_fields()` raises `DatabaseError` on any attempted overwrite. Equivalent submissions deduplicate via unique/indexed `idempotency_fingerprint`, and `(dataset_id, split_id, evaluation_source, status)` indexes power fast cross-run held-out test-reuse tracking.
 - **Bounded Diagnostic Blob Storage:** Full diagnostic JSON payloads (`<= 10 MiB`, strict `allow_nan=False`) are written atomically via `LocalStorageService("reports")` referenced only by `diagnostics_storage_key`.
+
+---
+
+## 2.10 Implemented Table: `explainability_runs` (Migration `0007` — Milestone 10)
+
+Migration: `backend/alembic/versions/0007_create_explainability_tables.py` (revises `0006_create_evaluation_tables`)  
+ORM Model: `backend/app/models/explainability.py` (`ExplainabilityRun`)
+
+- **`explainability_runs`:** Persists XAI run metadata (`dataset_id` FK `ON DELETE CASCADE`, `experiment_id` FK `ON DELETE CASCADE`, optional `evaluation_id` FK -> `model_evaluations.id` `ON DELETE SET NULL`, `artifact_id`, `artifact_source`, `model_id`, `model_display_name`, `problem_type`, `split_id`, `status` with CHECK constraint, `worker_pid`, `cancel_requested`, `error_message`, `duration_seconds`), structured JSON metadata (`requested_methods_json`, `available_sections_json`, `data_selection_json`, `parameters_json`, `feature_lineage_json`, `insights_json`, `evaluation_context_json`, `warnings_json`, `dependency_versions_json`), and internal `results_storage_key` + `results_sha256` (never exposed via API).
+- **SHA-256 Verified Section Blobs:** Full explanation section payloads are stored atomically via `LocalStorageService("reports")` and verified by `results_sha256` on every read, with cleanup on DB persistence failure.

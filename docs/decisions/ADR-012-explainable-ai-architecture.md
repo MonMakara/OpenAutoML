@@ -1,6 +1,6 @@
-# ADR-011: Explainable Artificial Intelligence (XAI) Architecture
+# ADR-012: Explainable Artificial Intelligence (XAI) Architecture
 
-- **Status:** Accepted (Phase 10A)
+- **Status:** Accepted (Phase 10A & Phase 10B Complete)
 - **Date:** 2026-12-31
 - **Task:** AML-100 (Milestone 10)
 
@@ -21,5 +21,5 @@ OpenAutoML needs a comprehensive, leakage-safe, faithful Explainable AI (XAI) su
 
 ## Consequences
 
-- **Positive:** Zero merge conflicts with concurrent Milestone 9 development during Phase 10A; clean, testable XAI core ready for Phase 10B evaluation & persistence integration.
-- **Negative:** Global router mounting, Alembic migration, and top-level navigation links remain deferred to Phase 10B until Milestone 9 lands on `main`.
+- **Positive:** Clean modular XAI core developed conflict-free in Phase 10A and integrated smoothly in Phase 10B with Milestone 9 evaluations, Alembic migration `0007`, isolated background worker execution, combined reporting, and global navigation.
+- **Trade-offs:** Optional `shap` and `lime` libraries remain runtime-discovered optional dependencies so core installations stay lightweight and Python 3.14-compatible without C-extension breakage.
