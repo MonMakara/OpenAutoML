@@ -12,8 +12,8 @@
 
 | Step | Description | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 1 | Repository audit & unified evaluation architecture (`ADR-011`) | Completed | _in this commit_ | `ml_engine/evaluation/{__init__,common,exceptions}.py`, `ADR-011`, `test_ml_evaluation_architecture.py` |
-| 2 | Evaluation source management & provenance tracking | Pending | — | — |
+| 1 | Repository audit & unified evaluation architecture (`ADR-011`) | Completed | `f53972c` | `ml_engine/evaluation/{__init__,common,exceptions}.py`, `ADR-011`, `test_ml_evaluation_architecture.py` |
+| 2 | Evaluation source management & provenance tracking | Completed | _in this commit_ | `sources.py` (`EvaluationProvenance`, partition overlap checks, purpose guards, repeated-CV dedup) |
 | 3 | Trusted pipeline prediction & artifact integration | Pending | — | — |
 | 4 | Controlled final held-out test evaluation & reuse tracking | Pending | — | — |
 | 5 | Classification confusion matrices (raw & normalized) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 2:** Implement `backend/app/ml_engine/evaluation/sources.py` (evaluation source enum, provenance tracking, compatibility validation, repeated-CV dependence handling) and unit tests.
+- **Step 3:** Implement `backend/app/ml_engine/evaluation/predictions.py` (`TrustedPipelinePredictor`) verifying artifact metadata, dataset checksum, feature schema/order, class labels, and generating classification & regression predictions without refitting, plus unit tests.
