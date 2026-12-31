@@ -22,8 +22,8 @@
 | 8 | Precision-Recall curves & Average Precision analysis | Completed | `294730b` | `pr_analysis.py` (binary & OvR PR curves, AP vs trapezoidal PR-AUC distinguished, prevalence baselines) |
 | 9 | Probability calibration analysis & dev-only calibrator fitting | Completed | `70c620b` | `calibration.py` (reliability diagrams, binary/multiclass Brier, ECE, log loss, dev-only sigmoid/isotonic calibrator) |
 | 10 | Development-only binary threshold analysis & selection | Completed | `a91cb69` | `threshold_analysis.py` (trade-off sweep, F1/Youden/BalAcc/Prec@Rec selection, strict held-out test block) |
-| 11 | Bounded classification error & misclassification diagnostics | Completed | _in this commit_ | `classification_errors.py` (FP/FN counts, top confused pairs, confidence-sorted bounded examples, sensitive redaction) |
-| 12 | Comprehensive regression metrics envelope | Pending | — | — |
+| 11 | Bounded classification error & misclassification diagnostics | Completed | `28f5a61` | `classification_errors.py` (FP/FN counts, top confused pairs, confidence-sorted bounded examples, sensitive redaction) |
+| 12 | Comprehensive regression metrics envelope | Completed | _in this commit_ | `regression_metrics.py` (10 metrics in original units, negative R² preserved, percentage/constant/non-finite guards) |
 | 13 | Comprehensive regression residual diagnostics | Pending | — | — |
 | 14 | Advanced regression diagnostics (Q-Q, order, range, feature groups) | Pending | — | — |
 | 15 | Overfitting & generalization diagnostics | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 12:** Implement `backend/app/ml_engine/evaluation/regression_metrics.py` wrapping `compute_regression_metrics` with rich metric envelopes (MAE, MSE, RMSE, R², Median AE, MAPE, SMAPE, Explained Variance, MSLE, RMSLE), visible negative R², percentage metric limitations, and original target unit disclosure, plus unit tests.
+- **Step 13:** Implement `backend/app/ml_engine/evaluation/regression_residuals.py` (comprehensive full-data residual & absolute error summaries, residual quantiles/box plot, residual & absolute error histograms, deterministic bounded actual-vs-predicted & residual-vs-predicted scatters with explicit sampling disclosure) plus unit tests.
