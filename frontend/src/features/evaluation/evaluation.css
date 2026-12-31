@@ -1,0 +1,77 @@
+/* Model Evaluation & Comparison Workspace styles (Milestone 9 / AML-090) */
+
+.eval-source-held_out_test {
+  background: #ede9fe;
+  color: #5b21b6;
+  font-weight: 700;
+}
+
+.eval-source-validation_partition,
+.eval-source-cross_validation,
+.eval-source-out_of_fold {
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 600;
+}
+
+.eval-source-training_diagnostics {
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.eval-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+.eval-tabs button {
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eval-tabs button.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.eval-cm-table td,
+.eval-cm-table th {
+  text-align: center;
+  min-width: 64px;
+}
+
+.eval-insight-card {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.8rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.eval-insight-card.severity-warning {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+
+.eval-confirm-box {
+  border: 2px solid #7c3aed;
+  border-radius: 10px;
+  padding: 1rem;
+  background: #faf5ff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}

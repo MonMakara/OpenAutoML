@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
+import EvaluationWorkspacePage from "./features/evaluation/EvaluationWorkspacePage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
@@ -19,6 +20,29 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/evaluations") {
+    return { view: "evaluation_history", experimentId: null, datasetId: null, runId: null };
+  }
+  if (pathPart === "#/evaluations/compare") {
+    return { view: "evaluation_compare", experimentId: null, datasetId: null, runId: null };
+  }
+  if (pathPart === "#/evaluations/final") {
+    return {
+      view: "evaluation_final",
+      experimentId: params.get("experimentId") || null,
+      datasetId: null,
+      runId: params.get("artifactId") || null,
+    };
+  }
+  const evalMatch = pathPart.match(/^#\/evaluations\/([^/?#]+)$/);
+  if (evalMatch) {
+    return {
+      view: "evaluation_detail",
+      experimentId: null,
+      datasetId: null,
+      runId: decodeURIComponent(evalMatch[1]),
+    };
+  }
   if (pathPart === "#/optimization") {
     return { view: "optimization_history", experimentId: null, datasetId: null, runId: null };
   }
@@ -105,6 +129,33 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "evaluation_detail" && (
+        <EvaluationWorkspacePage key={`eval-${route.runId}`} evaluationId={route.runId} />
+      )}
+      {route.view === "evaluation_history" && (
+        <main className="card">
+          <h1>Evaluation History</h1>
+          <p className="muted">
+            <a href="#/evaluations/final">Run Final Evaluation</a>
+          </p>
+        </main>
+      )}
+      {route.view === "evaluation_compare" && (
+        <main className="card">
+          <h1>Model Comparison</h1>
+          <p className="muted">
+            <a href="#/evaluations">Back to Evaluations</a>
+          </p>
+        </main>
+      )}
+      {route.view === "evaluation_final" && (
+        <main className="card">
+          <h1>Final Held-Out Evaluation Review</h1>
+          <p className="muted">
+            <a href="#/evaluations">Back to Evaluations</a>
+          </p>
+        </main>
+      )}
       {route.view === "optimization_new" && (
         <OptimizationSetupPage
           key={`opt-new-${route.experimentId || ""}`}
