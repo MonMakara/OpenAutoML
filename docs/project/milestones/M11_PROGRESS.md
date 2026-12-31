@@ -19,8 +19,8 @@
 | 5 | Durable local SQLite job queue with atomic claiming & lease | Completed | `62ee31c` | `app/jobs/queue.py` (`PersistentJobQueue`, `BEGIN IMMEDIATE` CAS claiming, single-scheduler lease, restart preservation, `test_jobs_queue.py` passed) |
 | 6 | Resource-aware priority & anti-starvation job scheduler | Completed | `f232c8e` | `app/jobs/scheduler.py` (global + per-type caps, non-preemptive, linear aging, dependency promotion, `test_jobs_scheduler.py` passed) |
 | 7 | Unified allowlisted subprocess worker manager | Completed | `f49ffb4` | `app/jobs/worker_manager.py` (fixed module allowlist, POSIX process groups, `/proc` start-tick PID guard, 256 KiB redacted logs, `test_jobs_worker_manager.py` passed) |
-| 8 | Centralized resource limits & anti-nested-parallelism config | Completed | _in this commit_ | `app/jobs/resources.py` (`ExecutionResourceLimits`, `ResourceManager`, hard vs soft advisory distinction, BLAS thread cap, `test_jobs_resources.py` passed) |
-| 9 | Genuine system & worker resource monitoring telemetry | Pending | — | — |
+| 8 | Centralized resource limits & anti-nested-parallelism config | Completed | `e59476d` | `app/jobs/resources.py` (`ExecutionResourceLimits`, `ResourceManager`, hard vs soft advisory distinction, BLAS thread cap, `test_jobs_resources.py` passed) |
+| 9 | Genuine system & worker resource monitoring telemetry | Completed | _in this commit_ | `app/jobs/monitoring.py` (`SystemTelemetryCollector`, optional psutil + `/proc` + stdlib fallback, explicit scopes, bounded history ring, `test_jobs_monitoring.py` passed) |
 | 10 | Worker heartbeat tracking & execution ownership fencing | Pending | — | — |
 | 11 | Safe unified cancellation & process-group PID reuse protection | Pending | — | — |
 | 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 9:** Implement genuine system & worker resource monitoring telemetry (`backend/app/jobs/monitoring.py`) using optional `psutil` with native Linux `/proc` + stdlib fallbacks, explicit measurement scopes, and bounded in-memory ring history (`backend/tests/test_jobs_monitoring.py`).
+- **Step 10:** Implement worker heartbeat tracking & execution ownership fencing (`backend/app/jobs/heartbeat.py`) verifying worker registration, fencing tokens, PID+start-tick liveness, and stale execution detection without assuming missing heartbeat alone means stopped (`backend/tests/test_jobs_heartbeat.py`).
