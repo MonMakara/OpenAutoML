@@ -46,9 +46,9 @@
 | 25 | Final frontend navigation & workflow integration | Completed | `d4c4e33` | `App.jsx`, `DashboardPage.jsx`, `EvaluationWorkspacePage.jsx`, `ExplainabilityWorkspacePage.jsx`, Vitest (62 passed) |
 | 26 | Combined evaluation + explanation reporting | Completed | `a1e3988` | `reports.py`, `/combined-report` route, `test_ml_explainability_combined_reports.py` |
 | 27 | Performance & security audit | Completed | _in this commit_ | `test_ml_explainability_security_and_performance.py` (AST, bounds, `[M10 BENCH]`) |
-| 28 | ML reliability & validation boundary audit | Completed | _in this commit_ | `test_ml_explainability_reliability_audit.py` (no-refit, leakage, output-space, no-proba-fab) |
-| 29 | End-to-end testing | In Progress | — | — |
-| 30 | Final documentation & Milestone 10 report | Blocked (Waiting for M9) | — | — |
+| 28 | ML reliability & validation boundary audit | Completed | `642369f` | `test_ml_explainability_reliability_audit.py` (no-refit, leakage, output-space, no-proba-fab) |
+| 29 | End-to-end testing | Completed | _in this commit_ | `test_ml_explainability_e2e.py` (multiclass Cls + OHE + M9 eval + restart; Reg + `log1p`) |
+| 30 | Final documentation & Milestone 10 report | In Progress | — | — |
 
 ---
 
