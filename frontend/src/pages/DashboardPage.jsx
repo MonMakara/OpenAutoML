@@ -51,6 +51,12 @@ function DashboardPage() {
           </p>
         </div>
         <div className="eda-header-actions">
+          <a href="#/jobs" className="btn btn-secondary btn-sm">
+            Job Center
+          </a>
+          <a href="#/system/resources" className="btn btn-secondary btn-sm">
+            System Resources
+          </a>
           <a href="#/explainability" className="btn btn-secondary btn-sm">
             Explainable AI
           </a>

@@ -9,6 +9,7 @@ import ModelComparisonPage from "./features/evaluation/ModelComparisonPage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import ExplainabilityWorkspacePage from "./features/explainability/ExplainabilityWorkspacePage.jsx";
+import JobCenterPage from "./features/jobs/JobCenterPage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
@@ -24,6 +25,9 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/jobs") {
+    return { view: "jobs_center", experimentId: null, datasetId: null, runId: null };
+  }
   if (pathPart === "#/explainability") {
     return {
       view: "explainability",
@@ -141,6 +145,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "jobs_center" && <JobCenterPage />}
       {route.view === "explainability" && (
         <ExplainabilityWorkspacePage
           key={`xai-${route.runId || ""}-${route.experimentId || ""}`}
