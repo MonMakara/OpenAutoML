@@ -30,8 +30,8 @@
 | 16 | Tolerance-aware reproducibility verification | Completed | `32a315b` | `app/lifecycle/reproduction_verification.py` (dataset/split/metric/fold-level tolerance verification + honest non-guarantee disclosure; `test_lifecycle_reproduction_verification.py` passed) |
 | 17 | Compatible cross-experiment & historical run comparison | Completed | `338d137` | `app/lifecycle/historical_comparison.py` (strict dataset/split/target/metric/held-out compatibility gating, descriptive side-by-side mode, config diffs; `test_lifecycle_historical_comparison.py` passed) |
 | 18 | Experiment & model tags, notes, search & sanitization | Completed | `3ee101c` | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
-| 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Completed | _in this commit_ | `app/lifecycle/exporter.py` (JSON config, manifest, formula-safe CSV, Markdown; excludes raw data, secrets, OS paths & binaries; `test_lifecycle_export.py` passed) |
-| 20 | Safe untrusted experiment/manifest import & review | Pending | — | — |
+| 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Completed | `fbe14d9` | `app/lifecycle/exporter.py` (JSON config, manifest, formula-safe CSV, Markdown; excludes raw data, secrets, OS paths & binaries; `test_lifecycle_export.py` passed) |
+| 20 | Safe untrusted experiment/manifest import & review | Completed | _in this commit_ | `app/lifecycle/importer.py` (512 KiB cap, zero NUL/NaN/forbidden keys/pickle/joblib, review confirmation gate, fresh draft creation; `test_lifecycle_import.py` passed) |
 | 21 | Reference-aware deletion & archival lifecycle management | Pending | — | — |
 | 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Pending | — | — |
 | 23 | Frontend Enhanced Experiment Workspace | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 2 (Database Integration):** Implement SQLAlchemy ORM models (`backend/app/models/lifecycle.py`), additive columns on `experiments`, Alembic migration `0009_create_lifecycle_and_registry_tables.py`, `SQLAlchemyLifecycleRepository`, and migration/concurrency tests.
+- **Step 21 (Reference-Aware Lifecycle Management):** Implement `backend/app/lifecycle/reference_lifecycle.py` (`ReferenceLifecycleService`) to inspect dependencies and safely guard deletion of datasets, dataset versions, experiments, and artifacts referenced by active jobs or non-archived registered model versions.
