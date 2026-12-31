@@ -71,8 +71,16 @@ This document records **only verified implementation state**—never planned fea
 - Verified test & quality gates: **392 backend tests**, **62 frontend tests (36 files)**, Ruff (`check` & `format`), ESLint (0 errors / 0 warnings), Vite production build, `pip check`, zero new mandatory dependencies.
 - See [explainable-ai.md](../features/explainable-ai.md), [ADR-012](../decisions/ADR-012-explainable-ai-architecture.md), and [M10_PROGRESS.md](milestones/M10_PROGRESS.md).
 
+## Milestone 11 (`AML-110`) — Advanced Background Execution & Unified Job Management (Verified on `feature/aml-110-job-management`)
+
+- Pure, web-agnostic unified job execution package (`backend/app/jobs/`): unified job models (6 types, 11 statuses), strict state machine & fencing tokens, durable SQLite queue (`PersistentJobQueue`) with `BEGIN IMMEDIATE` CAS claiming & single-scheduler lease, non-preemptive resource-aware priority & anti-starvation scheduler, allowlisted POSIX process-group `UnifiedWorkerManager` with `/proc` start-tick PID reuse guard & 256 KiB redacted logs, hard vs soft `ResourceManager`, genuine `SystemTelemetryCollector` (optional `psutil` + native Linux `/proc` + stdlib fallback), `HeartbeatOwnershipService`, safe `JobCancellationService`, fenced `TimeoutEnforcer`, workload-aware `RetryPolicyEngine`, capability-honest `RESUME_CAPABILITY_REGISTRY`, idempotent `StartupRecoveryCoordinator`, `GracefulShutdownCoordinator`, validated DAG `JobDependencyManager` (with held-out test auto-trigger lockout), redacted `JobObservabilityService`, live `ExecutionSettingsManager` (with locked security controls), and reference-aware `JobStorageMaintenanceService` — **Verified**
+- SQLAlchemy ORM models (`BackgroundJob`, `JobAttempt`, `JobDependency`, `JobEvent`, `SchedulerLease`), Alembic migration `0008_create_job_management_tables`, `SQLAlchemyJobRepository`, `UnifiedJobRuntime` integrating all 4 existing workload executors (`training`, `optimization`, `evaluation`, `explainability`) + `job_task_worker.py`, and 15 REST API endpoints (`backend/app/api/jobs.py`) — **Verified**
+- Frontend Job Center (`#/jobs`), System Resources Dashboard (`#/system/resources`), and Job Detail Monitor (`#/jobs/<job_id>`) with `jobsApi.js` and Vitest suites — **Verified**
+- Verified test & quality gates: **430 backend tests**, **65 frontend tests (39 files)**, `alembic heads` (`0008_create_job_management_tables`), Ruff (`check` & `format`), `pip check`, ESLint (0 errors / 0 warnings), Vite production build, zero new mandatory dependencies, and real `[M11 BENCH]` measurements (`submit_mean=1.07ms`, `claim_mean=2.69ms`, `worker_e2e=403.9ms`, `api_health=3.11ms`, `history_page_251=6.62ms`).
+- See [job-management.md](../features/job-management.md), [ADR-013](../decisions/ADR-013-unified-background-execution-architecture.md), [ADR-014](../decisions/ADR-014-background-execution-scaling-strategy.md), and [M11_PROGRESS.md](milestones/M11_PROGRESS.md).
+
 ## Not Yet Implemented (Future Milestones & Human Actions)
 
-- Pushing integrated `main` to `origin/main` and configuring GitHub branch protection rules (human action).
-- Milestone 11+: External model export (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging.
-- Post-v1.0: Multi-user authentication, authorization, rate limiting, PostgreSQL migration, and object storage backend.
+- Merging `feature/aml-110-job-management` into `main`, pushing to `origin/main`, and configuring GitHub branch protection rules (human action).
+- Milestone 12+: External model export (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging.
+- Post-v1.0: Multi-user authentication, authorization, rate limiting, PostgreSQL migration, optional external broker/workers, and object storage backend (migration seams documented in `ADR-014`).

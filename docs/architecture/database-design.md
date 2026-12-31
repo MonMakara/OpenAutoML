@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`), `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`), `optimization_runs` / `optimization_trials` / `optimization_artifacts` (Migration `0005`), `model_evaluations` (Migration `0006`, Milestone 9), and `explainability_runs` (Migration `0007`, Milestone 10 / `AML-100`) are **Implemented**. Prediction job records remain **Planned (Milestone 11+)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`), `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`), `optimization_runs` / `optimization_trials` / `optimization_artifacts` (Migration `0005`), `model_evaluations` (Migration `0006`, Milestone 9), `explainability_runs` (Migration `0007`, Milestone 10 / `AML-100`), and unified background job tables `background_jobs` / `job_attempts` / `job_dependencies` / `job_events` / `scheduler_leases` (Migration `0008`, Milestone 11 / `AML-110`) are **Implemented**. Model export & prediction serving tables remain **Planned (Milestone 12+)**.
 
 ---
 

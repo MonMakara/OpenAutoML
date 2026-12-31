@@ -44,9 +44,9 @@
 | 30 | Security audit & hardening regression tests | Completed | `d9b3a1a` | `tests/test_jobs_security.py` (AST audit, injection rejection, PID reuse guard, fencing tokens, DoS cap, redaction, settings lockouts passed) |
 | 31 | Failure injection & lifecycle reliability tests | Completed | `8e18305` | `tests/test_jobs_failure_injection.py` + `timeouts.py` fencing fix (crash, timeout, duplicate submit, competing lease, stale heartbeat, corrupted artifact, cyclic/cascade dep, idempotent restart passed) |
 | 32 | Forward scalability architecture documentation (`ADR-014`) | Completed | `37d4ea9` | Created `docs/decisions/ADR-014-background-execution-scaling-strategy.md` defining SQLite->PostgreSQL, queue->broker, subprocess->worker service, local->object storage migration paths |
-| 33 | Complete backend & frontend quality gates | Completed | _in this commit_ | Backend: 430/430 pytest passed, `alembic heads`=`0008`, `ruff check .`, `ruff format --check .` (452 files), `pip check` clean; Frontend: 39/39 files (65/65 Vitest), `eslint .`, `vite build` clean |
-| 34 | End-to-end verification (classification, regression, cancel/retry/resume/restart) | Completed | _in this commit_ | `tests/test_jobs_e2e.py` passed across training, optimization, held-out evaluation, explainability, cancel, retry, telemetry, settings, maintenance, and simulated app restart |
-| 35 | Final documentation & Milestone 11 report | Pending | — | — |
+| 33 | Complete backend & frontend quality gates | Completed | `da4fd87` | Backend: 430/430 pytest passed, `alembic heads`=`0008`, `ruff check .`, `ruff format --check .` (452 files), `pip check` clean; Frontend: 39/39 files (65/65 Vitest), `eslint .`, `vite build` clean |
+| 34 | End-to-end verification (classification, regression, cancel/retry/resume/restart) | Completed | `da4fd87` | `tests/test_jobs_e2e.py` passed across training, optimization, held-out evaluation, explainability, cancel, retry, telemetry, settings, maintenance, and simulated app restart |
+| 35 | Final documentation & Milestone 11 report | Completed | _in this commit_ | Created `docs/features/job-management.md`; updated `README.md`, `CHANGELOG.md`, `docs/architecture/{system-architecture,api-design,database-design}.md`, `docs/security/{security-requirements,threat-model}.md`, `docs/project/{roadmap,milestone-status}.md`, and `M11_PROGRESS.md` |
 
 ---
 
@@ -55,6 +55,7 @@
 
 ## Important Architecture Decisions
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
+- **ADR-014:** Define clean seam boundaries (`DatabaseManager`, `SQLAlchemyJobRepository`, `StorageService`, `UnifiedJobRuntime`) for optional future scaling to PostgreSQL, external brokers, dedicated worker services, and object storage while preserving zero mandatory external dependencies for local workstations.
 
 ## Next Implementation Action
-- **Step 17:** Implement validated job dependency DAG manager (`backend/app/jobs/dependencies.py`) enforcing existence, workload compatibility, DFS cycle detection, blocked reasons, and held-out evaluation explicit confirmation guard (`backend/tests/test_jobs_dependencies.py`).
+- **Complete (Ready for Human Review):** All 35 Milestone 11 implementation steps validated and committed on `feature/aml-110-job-management`. Awaiting developer authorization for merge/push.

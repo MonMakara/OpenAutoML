@@ -75,6 +75,21 @@ All backend HTTP endpoints use FastAPI, JSON payloads, Pydantic v2 validation sc
 | `GET` | `/api/training/runs/{run_id}/candidates` | `200 OK` — `list[TrainingCandidateSummaryResponse]` | **Implemented (AML-060)** |
 | `GET` | `/api/training/runs/{run_id}/candidates/{candidate_id}` | `200 OK` — `TrainingCandidateDetailResponse` | **Implemented (AML-060)** |
 | `POST` | `/api/training/runs/{run_id}/refit` | `201 Created` — `TrainingArtifactResponse` (internal SHA-256 bundle) | **Implemented (AML-060)** |
+| `GET` | `/api/jobs` | `200 OK` — `JobListResponse` (paginated, filterable + status counts) | **Implemented (AML-110)** |
+| `GET` | `/api/jobs/{job_id}` | `200 OK` — `JobDetailResponse` (attempts, deps, eligibility, route) | **Implemented (AML-110)** |
+| `GET` | `/api/jobs/{job_id}/status` | `200 OK` — `JobStatusResponse` (stage, progress, worker liveness) | **Implemented (AML-110)** |
+| `GET` | `/api/jobs/{job_id}/events` | `200 OK` — `JobEventsResponse` (paginated redacted events) | **Implemented (AML-110)** |
+| `GET` | `/api/jobs/{job_id}/logs` | `200 OK` — `JobLogsResponse` (bounded redacted attempt logs) | **Implemented (AML-110)** |
+| `GET` | `/api/jobs/{job_id}/attempts` | `200 OK` — `JobAttemptsResponse` | **Implemented (AML-110)** |
+| `POST` | `/api/jobs/{job_id}/cancel` | `200 OK` — `JobActionResponse` (safe process-group stop) | **Implemented (AML-110)** |
+| `POST` | `/api/jobs/{job_id}/retry` | `200 OK` — `JobActionResponse` (workload-aware retry) | **Implemented (AML-110)** |
+| `POST` | `/api/jobs/{job_id}/resume` | `200 OK` — `JobActionResponse` (capability-honest resume) | **Implemented (AML-110)** |
+| `GET` | `/api/system/resources` | `200 OK` — genuine scoped host/app/worker telemetry & limits | **Implemented (AML-110)** |
+| `GET` | `/api/system/workers` | `200 OK` — active isolated workers & scheduler status | **Implemented (AML-110)** |
+| `GET` | `/api/system/queue` | `200 OK` — durable queue counts & waiting/running jobs | **Implemented (AML-110)** |
+| `GET` | `/api/system/settings` | `200 OK` — validated local execution settings & lockouts | **Implemented (AML-110)** |
+| `PATCH` | `/api/system/settings` | `200 OK` — live-apply validated local execution settings | **Implemented (AML-110)** |
+| `POST` | `/api/system/maintenance/cleanup` | `200 OK` — reference-aware expired log/temp/event cleanup | **Implemented (AML-110)** |
 
 ---
 

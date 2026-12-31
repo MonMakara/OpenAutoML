@@ -1,6 +1,6 @@
 # Threat Model
 
-This threat model identifies the primary security risks for OpenAutoML across its verified local implementation (Milestones 1–10) and future planned milestones.
+This threat model identifies the primary security risks for OpenAutoML across its verified local implementation (Milestones 1–11) and future planned milestones.
 
 ---
 
@@ -27,6 +27,6 @@ This threat model identifies the primary security risks for OpenAutoML across it
 | T-06 | **Overly Permissive CORS** | Medium | **Implemented (M1.1):** Explicit allowed origins, methods, and headers; `allow_credentials=False` by default. |
 | T-07 | **Spreadsheet Formula Injection (`=CMD|...`) & HTML XSS in Reports** | Medium | **Implemented (M3 EDA, M8 Optimization, M9 Evaluation, M10 XAI reports):** CSV exports neutralize cells starting with `=`, `+`, `-`, `@`, tab, or CR; HTML evaluation and XAI reports escape all untrusted strings and serve strict `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`; original uploaded files are preserved verbatim on raw download with documented spreadsheet risk. |
 | T-08 | **XSS via Untrusted Dataset Values in UI** | Medium | **Implemented (M1.1–M10):** React escapes text by default; `frontend/AGENTS.md` forbids `dangerouslySetInnerHTML`; custom SVG charts render plain text labels. |
-| T-09 | **DoS via Expensive ML Training/Optimization/Evaluation/XAI Jobs or Arbitrary Code Injection** | High | **Implemented (M6–M10):** Allowlist-only estimator factory (`factory.py`) and search space registry (`search_spaces.py`), pre-flight grid explosion guard (`max_grid_combinations <= 500`), hard trial/duration/worker/report/curve/scatter/SHAP/LIME/PDP/ICE caps, static AST audit forbidding `eval`/`exec`, isolated subprocess workers (`OMP_NUM_THREADS=1`), bounded concurrency, and cooperative/SIGTERM cancellation. |
+| T-09 | **DoS via Expensive ML Training/Optimization/Evaluation/XAI Jobs or Arbitrary Code Injection** | High | **Implemented (M6–M11):** Allowlist-only estimator factory (`factory.py`), search space registry (`search_spaces.py`), and fixed `ALLOWED_WORKER_MODULES` subprocess allowlist (`shell=False`); pre-flight grid explosion guard (`max_grid_combinations <= 500`), hard trial/duration/worker/queue/report/curve/scatter/SHAP/LIME/PDP/ICE caps, static AST audits forbidding `eval`/`exec`/`shell=True`/`shutil.rmtree`, POSIX process-group isolated workers with BLAS thread caps, single-scheduler lease, fencing tokens, PID start-tick guards, safe cancellation, and timeout enforcement. |
 | T-10 | **Broken Access Control / IDOR in Multi-User Deployment** | Critical (multi-user) | **Not Yet Implemented (Post-v1.0):** Clearly documented as trusted local single-user only; authentication, authorization, and per-user ownership checks are required before public hosting. |
 | T-11 | **Vulnerable Dependencies** | Medium | **Implemented (CI):** `pip-audit` and `npm audit --audit-level=high` configured in `.github/workflows/ci.yml`. |

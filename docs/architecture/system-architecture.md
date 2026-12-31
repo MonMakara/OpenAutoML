@@ -12,6 +12,7 @@ Browser (React 19 + Vite 6)
    │  Feature API clients:   datasetManagementApi.js | datasetInspectionApi.js | edaApi.js
    │                         preprocessingApi.js | experimentsApi.js | trainingApi.js
    │                         optimizationApi.js | evaluationApi.js | explainabilityApi.js
+   │                         jobsApi.js
    ▼
 FastAPI API Layer (backend/app/api/)
    │  router.py mounts independent routers:
@@ -25,19 +26,28 @@ FastAPI API Layer (backend/app/api/)
    │    - optimization.py           (M8 / AML-080)
    │    - evaluation.py             (M9 / AML-090)
    │    - explainability.py         (M10 / AML-100)
+   │    - jobs.py                   (M11 / AML-110 — Job Management & System Telemetry)
    │  Shared DI: backend/app/api/dependencies.py
-   │  Contracts: backend/app/schemas/ (common, dataset, eda, preprocessing, experiment, training, optimization, evaluation, explainability)
+   │  Contracts: backend/app/schemas/ (common, dataset, eda, preprocessing, experiment, training, optimization, evaluation, explainability, job)
    ▼
-Application Services & Background Execution (backend/app/services/)
+Application Services & Unified Background Execution (backend/app/services/ + backend/app/jobs/)
    │  DatasetAccessService, DatasetManagementService, DatasetInspectionService,
    │  EDAService, PreprocessingService, ExperimentService, ClassificationTrainingService,
-   │  OptimizationService, EvaluationService, ExplainabilityService
-   │  Isolated workers: TrainingJobManager -> training_worker.py
+   │  OptimizationService, EvaluationService, ExplainabilityService, JobManagementService
+   │  Unified Runtime:  UnifiedJobRuntime (backend/app/services/unified_job_runtime.py)
+   │                    -> PersistentJobQueue, ResourceAwareJobScheduler, UnifiedWorkerManager,
+   │                       ResourceManager, SystemTelemetryCollector, HeartbeatOwnershipService,
+   │                       JobCancellationService, TimeoutEnforcer, RetryPolicyEngine,
+   │                       StartupRecoveryCoordinator, GracefulShutdownCoordinator,
+   │                       JobDependencyManager, JobObservabilityService,
+   │                       ExecutionSettingsManager, JobStorageMaintenanceService
+   │  Domain adapters:  TrainingJobManager -> training_worker.py
    │                    OptimizationJobManager -> optimization_worker.py
    │                    EvaluationJobManager -> evaluation_worker.py
    │                    ExplainabilityJobManager -> explainability_worker.py
+   │                    job_task_worker.py (refit & report_generation)
    │  Managed stores:   SplitManifestStore, TrainingArtifactStore
-   ├──► Repositories (backend/app/repositories/) -> SQLAlchemy 2.x + Alembic 0001–0007 (SQLite)
+   ├──► Repositories (backend/app/repositories/) -> SQLAlchemy 2.x + Alembic 0001–0008 (SQLite)
    ├──► Storage Gateway (backend/app/core/storage.py) -> Local filesystem (storage/)
    └──► ML Engine (backend/app/ml_engine/) -> Web- & DB-agnostic pandas/NumPy/scikit-learn
           ├── dataset_loader.py & dataset_analyzer.py  (M1–M2)
@@ -56,8 +66,8 @@ Application Services & Background Execution (backend/app/services/)
 
 | Layer / Module | Path | Status | Responsibility |
 | --- | --- | --- | --- |
-| Frontend UI & Clients | `frontend/src/` | **Implemented (M1–M10)** | Dashboard, Dataset Management & Detail, 8-section EDA Workspace + SVG charts, Preprocessing Workspace, 10-step Experiment Setup Wizard, Supervised Model Selection, Live Training Monitor, Classification & Regression Results, Residual Diagnostic Charts, Unified Training History, Hyperparameter Optimization Setup/Monitor/Charts/Results/History, Model Evaluation Workspace/Dashboards/Comparison/Final Review/History, and Explainable AI Workspace + 6 SVG Charts (`#/explainability`). |
-| FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented (M1–M10)** | App factory, CORS, lifespan + interrupted training/optimization/evaluation/explainability recovery, `RequestValidationError` non-finite JSON sanitizer, `ServiceError` + 500 handlers, DI, router mounting. |
+| Frontend UI & Clients | `frontend/src/` | **Implemented (M1–M11)** | Dashboard, Dataset Management & Detail, 8-section EDA Workspace + SVG charts, Preprocessing Workspace, 10-step Experiment Setup Wizard, Supervised Model Selection, Live Training Monitor, Classification & Regression Results, Residual Diagnostic Charts, Unified Training History, Hyperparameter Optimization Setup/Monitor/Charts/Results/History, Model Evaluation Workspace/Dashboards/Comparison/Final Review/History, Explainable AI Workspace + 6 SVG Charts (`#/explainability`), and Unified Job Center (`#/jobs`), System Resources Dashboard (`#/system/resources`), and Job Detail Monitor (`#/jobs/<id>`). |
+| FastAPI App & Router Registry | `backend/app/main.py`, `api/router.py`, `api/dependencies.py` | **Implemented (M1–M11)** | App factory, CORS, lifespan + unified startup recovery & graceful shutdown (`UnifiedJobRuntime`), `RequestValidationError` non-finite JSON sanitizer, `ServiceError` + 500 handlers, DI, router mounting. |
 | Dataset APIs & Services | `api/dataset_*.py`, `services/dataset_*.py` | **Implemented (M2)** | Streaming upload, CRUD, rename, original download, safe delete, bounded preview, profiling, and bounded LRU `AnalysisCache`. |
 | EDA API, Service & Engine | `api/eda.py`, `services/eda_service.py`, `ml_engine/eda/` | **Implemented (M3)** | Read-only descriptive stats, univariate/bivariate/correlation/missingness/outlier/target/insight analysis, bounded `EDACache`, and JSON/formula-safe CSV export. |
 | Preprocessing API, Service & Engine | `api/preprocessing.py`, `services/preprocessing_service.py`, `ml_engine/preprocessing/` | **Implemented (M4)** | Leakage-safe 3-stage `TabularPreprocessor`, recommendations, isolated previews, versioned config persistence, and JSON portability. |
@@ -66,8 +76,9 @@ Application Services & Background Execution (backend/app/services/)
 | Hyperparameter Optimization API, Worker & Engine | `api/optimization.py`, `services/optimization_*.py`, `ml_engine/optimization/` | **Implemented (M8)** | Validated search spaces, bounded Grid Search, seeded Random Search, optional Optuna TPE, cached fold trial executor, inner-split early stopping, fold-step pruning, resource budgets/profiles, direction-aware ranking & non-causal importance, continuation resume, dev-only refit, and formula-safe JSON/CSV portability. |
 | Model Evaluation API, Worker & Engine | `api/evaluation.py`, `services/evaluation_*.py`, `ml_engine/evaluation/` | **Implemented (M9)** | Unified classification & regression evaluation, evaluation source governance, zero-refit artifact predictions, controlled immutable held-out evaluation with reuse tracking, confusion matrices, OvR ROC/PR, calibration, vectorized dev-only threshold analysis, redacted errors, 10 original-unit regression metrics, full-data residual & advanced diagnostics, generalization/uncertainty/baseline analyses, strict cross-run model comparison, evidence-based insights, isolated subprocess worker, and 4-format JSON/CSV/HTML/Markdown reports. |
 | Explainable AI API, Worker & Engine | `api/explainability.py`, `services/explainability_*.py`, `ml_engine/explainability/` | **Implemented (M10)** | Authoritative 7-method capability registry, zero-refit artifact context, leakage-safe split data selection, dual feature lineage, model-native importance, linear coefficients, permutation importance, optional runtime-discovered SHAP & LIME, 1D/2D PDP, ICE/c-ICE, M9 evaluation alignment, isolated subprocess worker, and standalone + combined 4-format reports. |
-| Configuration, Database & Storage | `core/config.py`, `core/database.py`, `core/storage.py`, `alembic/` | **Implemented (M1–M10)** | Environment-driven `Settings`, SQLite WAL/FK PRAGMAs, Alembic migrations `0001`–`0007`, UUID4 `LocalStorageService` with containment/symlink/quota guards. |
-| Export & Prediction Serving | `ml_engine/`, `services/`, `api/` | **Planned (M11+)** | External model download (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging. |
+| Unified Job Execution & System Telemetry | `backend/app/jobs/`, `services/unified_job_runtime.py`, `api/jobs.py` | **Implemented (M11)** | Durable SQLite queue & single-scheduler lease, resource-aware priority & anti-starvation scheduling, allowlisted process-group workers with `/proc` PID guards, fencing-token heartbeats, safe cancellation, fenced timeout enforcement, workload-aware retries, capability-honest resume, idempotent startup recovery, graceful shutdown, validated dependency DAG, redacted logs/events, live local execution settings, reference-aware storage maintenance, and 15 Job/System REST endpoints. |
+| Configuration, Database & Storage | `core/config.py`, `core/database.py`, `core/storage.py`, `alembic/` | **Implemented (M1–M11)** | Environment-driven `Settings`, SQLite WAL/FK PRAGMAs, Alembic migrations `0001`–`0008`, UUID4 `LocalStorageService` with containment/symlink/quota guards. |
+| Export & Prediction Serving | `ml_engine/`, `services/`, `api/` | **Planned (M12+)** | External model download (`GET /api/models/{id}/download`), single/batch predictions (`POST /api/models/{id}/predict`), and Docker Compose packaging. |
 
 ---
 

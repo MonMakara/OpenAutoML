@@ -40,7 +40,11 @@ OpenAutoML is built incrementally in verified milestones:
   - Pure `explainability/` engine covering 7 methods (model-native importance, linear coefficients, permutation importance, optional runtime-discovered SHAP & LIME, 1D/2D partial dependence, ICE/c-ICE), dual feature lineage, leakage-safe `SplitManifestStore` selection, zero-refit `TrainingArtifactStore` integration, M9 calibration/threshold alignment, and standalone + combined JSON/CSV/HTML/Markdown reports
   - SQLite persistence (`explainability_runs`, Alembic migration `0007`), SHA-256-verified results blobs, isolated subprocess worker (`ExplainabilityJobManager`), and 12 REST API endpoints
   - Frontend Explainable AI Workspace (`#/explainability`) with 6 accessible SVG charts, local explanations, and standalone/combined report exports linked from `DashboardPage` and `EvaluationWorkspacePage`
-- **Milestone 11+ (Next — Model Export, Prediction Serving & v1.0):**
+- **Milestone 11 (Completed — Advanced Background Execution & Unified Job Management):**
+  - Pure `backend/app/jobs/` unified execution core (durable SQLite queue, single-scheduler lease, resource-aware priority & anti-starvation scheduling, allowlisted process-group worker isolation with `/proc` PID start-tick guards & BLAS thread caps, fencing-token heartbeats, safe cancellation, fenced timeout enforcement, workload-aware retries, capability-honest resume, idempotent startup recovery, graceful shutdown, validated dependency DAG with held-out confirmation guard, redacted events/logs, live local execution settings, and reference-aware storage maintenance)
+  - SQLite persistence (`background_jobs`, `job_attempts`, `job_dependencies`, `job_events`, `scheduler_leases`, Alembic migration `0008`), `UnifiedJobRuntime` integrating training, optimization, evaluation, explainability, refit, and report generation, plus 15 Job/System/Settings/Maintenance REST endpoints
+  - Frontend Job Center (`#/jobs`), System Resources Dashboard (`#/system/resources`), and Job Detail Monitor (`#/jobs/<job_id>`)
+- **Milestone 12+ (Next — Model Export, Prediction Serving & v1.0):**
   - Integrity-checked external model export (`GET /api/models/{id}/download`), validated single/batch predictions (`POST /api/models/{id}/predict`), UI/UX polish, full browser E2E tests, and Docker Compose support
 - **Post-v1.0 (Only When Justified):**
   - PostgreSQL migration, object storage backend, dedicated background job queue, and authenticated multi-user support.
