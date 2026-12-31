@@ -12,8 +12,8 @@
 
 | Step | Description | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 1 | Architecture audit & lifecycle tracking foundation (`ADR-015`) | Completed | _in this commit_ | Audited M1–M11 entities, created `ADR-015`, `app/lifecycle/{__init__,exceptions}.py`, `test_lifecycle_architecture.py` |
-| 2 | Database integration & Alembic migration `0009_create_lifecycle_and_registry_tables` | Pending | — | — |
+| 1 | Architecture audit & lifecycle tracking foundation (`ADR-015`) | Completed | `34a8444` | Audited M1–M11 entities, created `ADR-015`, `app/lifecycle/{__init__,exceptions}.py`, `test_lifecycle_architecture.py` |
+| 2 | Database integration & Alembic migration `0009_create_lifecycle_and_registry_tables` | Completed | _in this commit_ | `models/lifecycle.py` (10 tables), additive `experiments` columns, Alembic `0009` (revises `0008`), `repositories/lifecycle_repository.py`, `test_lifecycle_persistence.py` passed |
 | 3 | Experiment lifecycle management (archive/restore/pin/notes/search/filter) | Pending | — | — |
 | 4 | Immutable dataset version tracking | Pending | — | — |
 | 5 | Dataset version comparison | Pending | — | — |

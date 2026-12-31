@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -57,6 +57,15 @@ class Experiment(Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     config_json: Mapped[str] = mapped_column(Text, nullable=False)
     latest_split_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    dataset_version_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0", index=True
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    is_pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0", index=True
+    )
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime(), nullable=False, default=utc_now, onupdate=utc_now
