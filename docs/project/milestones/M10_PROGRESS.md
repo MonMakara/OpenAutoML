@@ -2,7 +2,7 @@
 
 - **Milestone ID:** M10 (Phase 10A: Independent Explainability Engine & Workspace; Phase 10B: Evaluation Integration)
 - **Task ID:** AML-100 — Explainable Artificial Intelligence (XAI)
-- **Current Phase:** Phase 10A
+- **Current Phase:** `M10A COMPLETE — WAITING FOR MILESTONE 9`
 - **Current Branch:** `feature/aml-100-explainable-ai`
 - **Base Commit:** `8f6d91b` (`main`, Milestones 1–8 verified; 316 backend tests + 54 frontend tests)
 - **Milestone 9 Status:** Not yet merged on `main` (Phase 10B blocked until M9 merges)
@@ -32,8 +32,8 @@
 | 16 | Explainability API schemas, service & independent router | Completed | `544918d` | `schemas/explainability.py`, `explainability_service.py`, `api/explainability.py`, `test_ml_explainability_api.py` (23 passed total) |
 | 17 | Independent frontend explainability workspace | Completed | `23a2fc1` | `explainabilityApi.js`, `ExplainabilityWorkspacePage.jsx`, Vitest (55 passed) |
 | 18 | Interactive explanation SVG visualizations | Completed | `c2414f1` | `ExplainabilityCharts.jsx`, `ExplainabilityCharts.test.jsx` (56 passed) |
-| 19 | Explainability report generation (JSON/CSV/HTML/MD) | Completed | _in this commit_ | `reports.py`, `/export` route, `test_ml_explainability_reports.py` |
-| 20 | Phase 10A validation & completion report | In Progress | — | — |
+| 19 | Explainability report generation (JSON/CSV/HTML/MD) | Completed | `5d51668` | `reports.py`, `/export` route, `test_ml_explainability_reports.py` |
+| 20 | Phase 10A validation & completion report | Completed | _in this commit_ | Full suite passed: 340 backend tests, 56 frontend tests (30 files), Ruff, ESLint, Vite build, `pip check` |
 
 ## Phase 10B Implementation Steps (Waiting for Milestone 9)
 
