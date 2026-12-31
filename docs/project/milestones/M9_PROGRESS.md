@@ -43,9 +43,9 @@
 | 29 | Frontend Evaluation History Workspace | Completed | `574fed4` | `EvaluationHistoryPage.jsx` on `#/evaluations` (filters, pagination, immutable badges, report links) & Vitest passed |
 | 30 | Performance & scalability review + real CPU benchmarks | Completed | `dd026f1` | Vectorized $O(N \log N)$ threshold sweep; 10k cls=146.8ms, 10k 10-cls=125.4ms, 10k reg=9.2ms, 4-fmt report=0.1ms (5 passed) |
 | 31 | Security review & hardening regression tests | Completed | `8dca135` | CSP header on HTML reports, regex path redaction in worker, AST audit, tampered `.joblib`, SQLi/traversal, CSV/XSS & 422 guards (4 passed) |
-| 32 | ML reliability & statistical boundary audit tests | Completed | _in this commit_ | All 20 reliability & anti-leakage invariants verified (`test_ml_evaluation_reliability_audit.py`, 4 passed) |
-| 33 | Complete backend & frontend quality gates | Pending | — | — |
-| 34 | End-to-end verification (classification, regression, edge cases, restart) | Pending | — | — |
+| 32 | ML reliability & statistical boundary audit tests | Completed | `7eb6f1e` | All 20 reliability & anti-leakage invariants verified (`test_ml_evaluation_reliability_audit.py`, 4 passed) |
+| 33 | Complete backend & frontend quality gates | Completed | _in this commit_ | Backend: 358 passed, Ruff check/format clean, `pip check` clean; Frontend: 34 files / 60 tests passed, ESLint clean, Vite build 779ms; 0 new deps |
+| 34 | End-to-end verification (classification, regression, edge cases, restart) | Completed | _in this commit_ | `test_ml_evaluation_e2e.py` (2 passed: binary cls + opt + cross-run compare + reuse + restart, log1p reg + residuals + 3-class multiclass OvR + separation) |
 | 35 | Documentation & Milestone 9 final report | Pending | — | — |
 
 ---
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Steps 33–34:** Implement end-to-end evaluation workflow tests (`backend/tests/test_ml_evaluation_e2e.py`) covering binary classification, multiclass classification, regression with `log1p`, training + optimization cross-run comparison, prior test-reuse tracking, simulated server restart, and full Milestone 1–9 backend + frontend quality gates.
+- **Step 35:** Create `docs/features/model-evaluation.md`, update all affected documentation (`README.md`, `CHANGELOG.md`, `system-architecture.md`, `api-design.md`, `database-design.md`, `ml-architecture.md`, `security-requirements.md`, `threat-model.md`, `testing-strategy.md`, `milestone-status.md`, `roadmap.md`), commit Step 35, and deliver the 35-section Milestone 9 Final Report.
