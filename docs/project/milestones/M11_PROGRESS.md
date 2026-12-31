@@ -22,8 +22,8 @@
 | 8 | Centralized resource limits & anti-nested-parallelism config | Completed | `e59476d` | `app/jobs/resources.py` (`ExecutionResourceLimits`, `ResourceManager`, hard vs soft advisory distinction, BLAS thread cap, `test_jobs_resources.py` passed) |
 | 9 | Genuine system & worker resource monitoring telemetry | Completed | `9184dbf` | `app/jobs/monitoring.py` (`SystemTelemetryCollector`, optional psutil + `/proc` + stdlib fallback, explicit scopes, bounded history ring, `test_jobs_monitoring.py` passed) |
 | 10 | Worker heartbeat tracking & execution ownership fencing | Completed | `008e3d5` | `app/jobs/heartbeat.py` (`HeartbeatOwnershipService`, fencing-token guards, `heartbeat_stale_process_alive` vs `process_dead`, `test_jobs_heartbeat.py` passed) |
-| 11 | Safe unified cancellation & process-group PID reuse protection | Completed | _in this commit_ | `app/jobs/cancellation.py` (`Running -> Cancelling -> Cancelled`, domain hook, bounded SIGTERM/SIGKILL process-group cleanup, `test_jobs_cancellation.py` passed) |
-| 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Pending | — | — |
+| 11 | Safe unified cancellation & process-group PID reuse protection | Completed | `9cd4d4a` | `app/jobs/cancellation.py` (`Running -> Cancelling -> Cancelled`, domain hook, bounded SIGTERM/SIGKILL process-group cleanup, `test_jobs_cancellation.py` passed) |
+| 12 | Execution timeout policies (queue, run, trial, heartbeat, shutdown) | Completed | _in this commit_ | `app/jobs/timeouts.py` (`TimeoutEnforcer`, verified real subprocess termination + reservation release, `test_jobs_timeouts.py` passed) |
 | 13 | Workload-aware retry policies & held-out idempotency guard | Pending | — | — |
 | 14 | Capability-aware checkpoint & resume registry | Pending | — | — |
 | 15 | Idempotent application startup reconciliation & restart recovery | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 12:** Implement execution timeout policies (`backend/app/jobs/timeouts.py`) enforcing queue wait, execution, per-trial, heartbeat, and graceful shutdown timeouts, verifying active worker termination (`backend/tests/test_jobs_timeouts.py`).
+- **Step 13:** Implement workload-aware retry policies (`backend/app/jobs/retry.py`) classifying transient vs deterministic/cancelled/corrupted failures, computing exponential backoff, and protecting Milestone 9 held-out evaluations against duplicate test usage (`backend/tests/test_jobs_retry.py`).
