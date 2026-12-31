@@ -30,8 +30,8 @@
 | 16 | Uncertainty & statistical comparison summaries | Completed | `1ab1fbb` | `uncertainty.py` (CV dispersion without naive CIs, independent bootstrap CIs, paired Wilcoxon with assumptions) |
 | 17 | Baseline performance analysis (`DummyClassifier`/`DummyRegressor`) | Completed | `7c2f6c1` | `baseline.py` (direction-aware absolute delta, signed/zero relative-% guard, duration ratio, deployment caveat) |
 | 18 | Unified compatible model comparison engine | Completed | `350001e` | `comparison.py` (strict comparability partitioning across training & optimization runs, deterministic ranking, held-out separated) |
-| 19 | Deterministic evidence-based evaluation insights | Completed | _in this commit_ | `insights.py` (evidence-backed classification, regression, calibration, generalization & reuse insights) |
-| 20 | Evaluation persistence & Alembic migration `0006` | Pending | — | — |
+| 19 | Deterministic evidence-based evaluation insights | Completed | `457e0b9` | `insights.py` (evidence-backed classification, regression, calibration, generalization & reuse insights) |
+| 20 | Evaluation persistence & Alembic migration `0006` | Completed | _in this commit_ | `models/evaluation.py`, `0006_create_evaluation_tables.py`, `evaluation_repository.py` (immutability, idempotency, reuse lookup) |
 | 21 | Bounded background evaluation worker & recovery | Pending | — | — |
 | 22 | Model Evaluation REST API endpoints | Pending | — | — |
 | 23 | Frontend unified Model Evaluation Workspace | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 20:** Implement `backend/app/models/evaluation.py` (`ModelEvaluation`), Alembic migration `0006_create_evaluation_tables.py`, and `backend/app/repositories/evaluation_repository.py` (immutable completed held-out records, idempotency fingerprint lookup, prior test-usage queries per dataset+split, bounded pagination) plus migration & persistence tests.
+- **Step 21:** Implement `backend/app/services/evaluation_worker.py` and `backend/app/services/evaluation_executor.py` (`EvaluationJobManager` reusing the isolated subprocess worker pattern with bounded concurrency, cancellation, startup recovery) and wire recovery/shutdown into `app/main.py`, plus tests.
