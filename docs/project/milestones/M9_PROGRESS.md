@@ -15,8 +15,8 @@
 | 1 | Repository audit & unified evaluation architecture (`ADR-011`) | Completed | `f53972c` | `ml_engine/evaluation/{__init__,common,exceptions}.py`, `ADR-011`, `test_ml_evaluation_architecture.py` |
 | 2 | Evaluation source management & provenance tracking | Completed | `2e7f3b4` | `sources.py` (`EvaluationProvenance`, partition overlap checks, purpose guards, repeated-CV dedup) |
 | 3 | Trusted pipeline prediction & artifact integration | Completed | `e43dbd9` | `predictions.py` (schema/checksum verification, classification proba/decision/threshold + regression original units) |
-| 4 | Controlled final held-out test evaluation & reuse tracking | Completed | _in this commit_ | `held_out.py` (confirmation gate, zero refitting guard, idempotency fingerprint, prior test-usage tracking) |
-| 5 | Classification confusion matrices (raw & normalized) | Pending | — | — |
+| 4 | Controlled final held-out test evaluation & reuse tracking | Completed | `effa5ab` | `held_out.py` (confirmation gate, zero refitting guard, idempotency fingerprint, prior test-usage tracking) |
+| 5 | Classification confusion matrices (raw & normalized) | Completed | _in this commit_ | `classification_cm.py` (raw/true/pred/all, binary TP/TN/FP/FN, missing classes & display cap) |
 | 6 | Detailed classification reports (per-class & averages) | Pending | — | — |
 | 7 | ROC curves & AUC analysis (binary & multiclass OvR) | Pending | — | — |
 | 8 | Precision-Recall curves & Average Precision analysis | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 5:** Implement `backend/app/ml_engine/evaluation/classification_cm.py` (binary & multiclass confusion matrices with raw, `true`, `pred`, and `all` normalizations, TP/TN/FP/FN, missing-class safety & high-cardinality limits) plus unit tests.
+- **Step 6:** Implement `backend/app/ml_engine/evaluation/classification_report.py` extending `compute_classification_metrics` with rich metric envelopes (value, definition, source, averaging, direction, availability, unavailable reason), per-class precision/recall/F1/specificity/support, and macro/micro/weighted/binary averages, plus unit tests.
