@@ -26,9 +26,9 @@
 | 10 | Global SHAP explanations | Completed | `dd5e6b5` | `shap_global.py`, `test_ml_explainability_shap_global.py` (16 passed total) |
 | 11 | Local prediction explanations | Completed | `629c897` | `local_explanations.py`, `test_ml_explainability_local.py` (17 passed total) |
 | 12 | Optional LIME integration | Completed | `052fd9e` | `lime_explainer.py`, `test_ml_explainability_lime.py` (19 passed total) |
-| 13 | Partial dependence analysis | Completed | _in this commit_ | `partial_dependence.py`, `test_ml_explainability_pdp.py` (20 passed total) |
-| 14 | Individual conditional expectation (ICE) analysis | In Progress | — | — |
-| 15 | Evidence-based explanation insights | Pending | — | — |
+| 13 | Partial dependence analysis | Completed | `b22aa65` | `partial_dependence.py`, `test_ml_explainability_pdp.py` (20 passed total) |
+| 14 | Individual conditional expectation (ICE) analysis | Completed | _in this commit_ | `ice.py`, `test_ml_explainability_ice.py` (21 passed total) |
+| 15 | Evidence-based explanation insights | In Progress | — | — |
 | 16 | Explainability API schemas, service & independent router | Pending | — | — |
 | 17 | Independent frontend explainability workspace | Pending | — | — |
 | 18 | Interactive explanation SVG visualizations | Pending | — | — |
