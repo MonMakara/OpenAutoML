@@ -20,8 +20,8 @@
 | 6 | Detailed classification reports (per-class & averages) | Completed | `d6943d9` | `classification_report.py` (metric envelopes, per-class precision/recall/F1/specificity, macro/micro/weighted/binary, zero-div transparency) |
 | 7 | ROC curves & AUC analysis (binary & multiclass OvR) | Completed | `b957e33` | `roc_analysis.py` (binary & OvR multiclass ROC, macro/weighted AUC, decision-score provenance, single-class guard) |
 | 8 | Precision-Recall curves & Average Precision analysis | Completed | `294730b` | `pr_analysis.py` (binary & OvR PR curves, AP vs trapezoidal PR-AUC distinguished, prevalence baselines) |
-| 9 | Probability calibration analysis & dev-only calibrator fitting | Completed | _in this commit_ | `calibration.py` (reliability diagrams, binary/multiclass Brier, ECE, log loss, dev-only sigmoid/isotonic calibrator) |
-| 10 | Development-only binary threshold analysis & selection | Pending | — | — |
+| 9 | Probability calibration analysis & dev-only calibrator fitting | Completed | `70c620b` | `calibration.py` (reliability diagrams, binary/multiclass Brier, ECE, log loss, dev-only sigmoid/isotonic calibrator) |
+| 10 | Development-only binary threshold analysis & selection | Completed | _in this commit_ | `threshold_analysis.py` (trade-off sweep, F1/Youden/BalAcc/Prec@Rec selection, strict held-out test block) |
 | 11 | Bounded classification error & misclassification diagnostics | Pending | — | — |
 | 12 | Comprehensive regression metrics envelope | Pending | — | — |
 | 13 | Comprehensive regression residual diagnostics | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 10:** Implement `backend/app/ml_engine/evaluation/threshold_analysis.py` (binary threshold trade-off curves, dev-only threshold selection by F1/Youden J/balanced accuracy/precision@recall, strict held-out test optimization block, probability vs decision-score distinction) plus unit tests.
+- **Step 11:** Implement `backend/app/ml_engine/evaluation/classification_errors.py` (bounded misclassification diagnostics, confused class pairs, FP/FN breakdowns, paginated safe example previews with sensitive-value truncation & observational disclaimer) plus unit tests.
