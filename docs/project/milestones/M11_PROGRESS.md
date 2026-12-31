@@ -16,8 +16,8 @@
 | 2 | Unified job models (`JobType`, `JobStatus`, `JobPriority`, metadata) | Completed | `54f2e78` | `app/jobs/models.py` (6 job types, 11 statuses, priority weights, strict `JobSubmissionSpec` & `JobResourceSpec`, `test_jobs_models.py` passed) |
 | 3 | Explicit transactional job state machine & fencing tokens | Completed | `770e3ba` | `app/jobs/state_machine.py` (strict transition table, constant-time fencing tokens, partial completion rules, `test_jobs_state_machine.py` passed) |
 | 4 | Job persistence & Alembic migration `0008_create_job_management_tables` | Completed | `514bc21` | `models/job.py` (5 tables), Alembic `0008` (revises `0007`), `repositories/job_repository.py`, `test_jobs_persistence.py` (upgrade/downgrade/WAL concurrency passed) |
-| 5 | Durable local SQLite job queue with atomic claiming & lease | Completed | _in this commit_ | `app/jobs/queue.py` (`PersistentJobQueue`, `BEGIN IMMEDIATE` CAS claiming, single-scheduler lease, restart preservation, `test_jobs_queue.py` passed) |
-| 6 | Resource-aware priority & anti-starvation job scheduler | Pending | — | — |
+| 5 | Durable local SQLite job queue with atomic claiming & lease | Completed | `62ee31c` | `app/jobs/queue.py` (`PersistentJobQueue`, `BEGIN IMMEDIATE` CAS claiming, single-scheduler lease, restart preservation, `test_jobs_queue.py` passed) |
+| 6 | Resource-aware priority & anti-starvation job scheduler | Completed | _in this commit_ | `app/jobs/scheduler.py` (global + per-type caps, non-preemptive, linear aging, dependency promotion, `test_jobs_scheduler.py` passed) |
 | 7 | Unified allowlisted subprocess worker manager | Pending | — | — |
 | 8 | Centralized resource limits & anti-nested-parallelism config | Pending | — | — |
 | 9 | Genuine system & worker resource monitoring telemetry | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-013:** Introduce `backend/app/jobs/` as a pure, web-agnostic unified execution layer above SQLAlchemy/Alembic (`0008_create_job_management_tables`) and existing domain executors, enforcing single-scheduler ownership, fencing tokens, global + per-type concurrency limits, process-group cancellation, genuine telemetry, and backward-compatible workload integration.
 
 ## Next Implementation Action
-- **Step 6:** Implement resource-aware priority & anti-starvation job scheduler (`backend/app/jobs/scheduler.py`) enforcing global + per-job-type concurrency limits, priority + FIFO + aging, non-preemptive execution, dependency readiness promotion, and transactional dispatch (`backend/tests/test_jobs_scheduler.py`).
+- **Step 7:** Implement unified allowlisted subprocess worker manager (`backend/app/jobs/worker_manager.py`) with isolated process groups (`start_new_session=True`), fixed internal module allowlist, bounded log capture, exit-code recording, and process start-time PID verification (`backend/tests/test_jobs_worker_manager.py`).
