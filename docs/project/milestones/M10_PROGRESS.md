@@ -39,9 +39,9 @@
 
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 21 | Integrate updated Milestone 9 baseline | Completed | _in this commit_ | Merged `origin/main` (`0eeaf3f`), upgraded Alembic to `0006`, renumbered `ADR-012`, M9+M10A tests passed |
-| 22 | Evaluation system integration | In Progress | — | — |
-| 23 | Explainability persistence & Alembic migration | Blocked (Waiting for M9) | — | — |
+| 21 | Integrate updated Milestone 9 baseline | Completed | `290328d` | Merged `origin/main` (`0eeaf3f`), upgraded Alembic to `0006`, renumbered `ADR-012`, M9+M10A tests passed |
+| 22 | Evaluation system integration | Completed | _in this commit_ | `evaluation_integration.py`, `evaluation_id` support + calibration/threshold disclosures, `test_ml_explainability_evaluation_integration.py` |
+| 23 | Explainability persistence & Alembic migration | In Progress | — | — |
 | 24 | Background execution integration | Blocked (Waiting for M9) | — | — |
 | 25 | Final frontend navigation & workflow integration | Blocked (Waiting for M9) | — | — |
 | 26 | Combined evaluation + explanation reporting | Blocked (Waiting for M9) | — | — |

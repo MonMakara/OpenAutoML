@@ -18,6 +18,7 @@ from app.ml_engine.explainability.data_selection import (
     select_single_observation,
     validate_manual_observation,
 )
+from app.ml_engine.explainability.evaluation_integration import build_evaluation_alignment
 from app.ml_engine.explainability.exceptions import (
     ExplainabilityCompatibilityError,
     ExplainabilityConfigError,
@@ -37,6 +38,7 @@ from app.ml_engine.explainability.permutation import compute_permutation_importa
 from app.ml_engine.explainability.registry import DEFAULT_EXPLANATION_REGISTRY
 from app.ml_engine.explainability.reports import generate_explainability_report
 from app.ml_engine.explainability.shap_global import compute_global_shap_summary
+from app.repositories.evaluation_repository import SQLAlchemyEvaluationRepository
 from app.repositories.experiment_repository import SQLAlchemyExperimentRepository
 from app.repositories.optimization_repository import SQLAlchemyOptimizationRepository
 from app.repositories.training_repository import SQLAlchemyTrainingRepository
@@ -166,9 +168,74 @@ class ExplainabilityService:
 
         return ctx, df, manifest
 
+    def _resolve_evaluation_record(
+        self,
+        *,
+        evaluation_id: str | None,
+        artifact_id: str | None,
+        artifact_source: str,
+    ) -> tuple[str, str, dict[str, Any] | None, list[str]]:
+        if not evaluation_id:
+            if not artifact_id:
+                raise ServiceError(
+                    "Provide either `artifact_id` or `evaluation_id`.",
+                    code="MISSING_ARTIFACT_OR_EVALUATION",
+                    status_code=422,
+                )
+            return artifact_id, artifact_source, None, []
+
+        with self._db.session_scope() as session:
+            eval_repo = SQLAlchemyEvaluationRepository(session)
+            ev = eval_repo.get(evaluation_id)
+            if ev is None:
+                raise ServiceError(
+                    f"Model evaluation '{evaluation_id}' was not found.",
+                    code="EVALUATION_NOT_FOUND",
+                    status_code=404,
+                )
+            if ev.status != "completed":
+                raise ServiceError(
+                    f"Model evaluation '{evaluation_id}' is '{ev.status}' and must be completed "
+                    "before generating linked explanations.",
+                    code="EVALUATION_NOT_COMPLETED",
+                    status_code=409,
+                )
+            if not ev.artifact_id:
+                raise ServiceError(
+                    f"Model evaluation '{evaluation_id}' has no linked model artifact.",
+                    code="EVALUATION_MISSING_ARTIFACT",
+                    status_code=422,
+                )
+            if artifact_id and artifact_id != ev.artifact_id:
+                raise ServiceError(
+                    "Provided artifact_id does not match the evaluation's linked artifact_id.",
+                    code="ARTIFACT_EVALUATION_MISMATCH",
+                    status_code=422,
+                )
+            import json as _json
+
+            thresh_cfg = _json.loads(ev.threshold_config_json) if ev.threshold_config_json else None
+            cal_cfg = (
+                _json.loads(ev.calibration_config_json) if ev.calibration_config_json else None
+            )
+            ev_ctx, ev_warnings = build_evaluation_alignment(
+                evaluation_id=ev.id,
+                evaluation_source=ev.evaluation_source,
+                primary_metric=ev.primary_metric,
+                primary_metric_value=ev.primary_metric_value,
+                threshold_config=thresh_cfg,
+                calibration_config=cal_cfg,
+            )
+            return ev.artifact_id, ev.artifact_source or artifact_source, ev_ctx, ev_warnings
+
     def create_run(self, payload: ExplainabilityRunCreateRequest) -> dict[str, Any]:
+        resolved_art_id, resolved_art_src, ev_ctx, ev_warnings = self._resolve_evaluation_record(
+            evaluation_id=payload.evaluation_id,
+            artifact_id=payload.artifact_id,
+            artifact_source=payload.artifact_source,
+        )
         ctx, df, manifest = self._load_artifact_and_data(
-            artifact_id=payload.artifact_id, artifact_source=payload.artifact_source
+            artifact_id=resolved_art_id, artifact_source=resolved_art_src
         )
         try:
             sel = select_explanation_data(
@@ -185,7 +252,7 @@ class ExplainabilityService:
             raise ServiceError(str(exc), code="EXPLAINABILITY_DATA_ERROR", status_code=422) from exc
 
         sections: dict[str, Any] = {}
-        warnings: list[str] = list(ctx.compatibility_warnings)
+        warnings: list[str] = list(ctx.compatibility_warnings) + ev_warnings
         lineage = build_feature_lineage(ctx)
 
         try:
@@ -258,8 +325,10 @@ class ExplainabilityService:
         created_at = datetime.now(UTC).isoformat()
         record = {
             "run_id": run_id,
-            "artifact_id": payload.artifact_id,
-            "artifact_source": payload.artifact_source,
+            "artifact_id": resolved_art_id,
+            "artifact_source": resolved_art_src,
+            "evaluation_id": payload.evaluation_id,
+            "evaluation_context": ev_ctx,
             "model_id": ctx.model_id,
             "model_display_name": ctx.display_name,
             "problem_type": ctx.problem_type,
@@ -325,8 +394,13 @@ class ExplainabilityService:
                 code="INVALID_LOCAL_INPUT",
                 status_code=422,
             )
+        resolved_art_id, resolved_art_src, ev_ctx, ev_warnings = self._resolve_evaluation_record(
+            evaluation_id=payload.evaluation_id,
+            artifact_id=payload.artifact_id,
+            artifact_source=payload.artifact_source,
+        )
         ctx, df, manifest = self._load_artifact_and_data(
-            artifact_id=payload.artifact_id, artifact_source=payload.artifact_source
+            artifact_id=resolved_art_id, artifact_source=resolved_art_src
         )
         try:
             sel = select_explanation_data(
@@ -382,7 +456,11 @@ class ExplainabilityService:
 
         result["observation_source"] = source_partition
         result["row_index"] = payload.row_index
-        result["artifact_id"] = payload.artifact_id
+        result["artifact_id"] = resolved_art_id
+        result["evaluation_id"] = payload.evaluation_id
+        result["evaluation_context"] = ev_ctx
+        if ev_warnings:
+            result["warnings"] = list(result.get("warnings") or []) + ev_warnings
         return result
 
     def export_run_report(self, run_id: str, *, fmt: str = "json") -> tuple[str, str, str]:

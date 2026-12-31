@@ -23,8 +23,9 @@ from app.ml_engine.explainability.common import (
 class ExplainabilityRunCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    artifact_id: str = Field(..., min_length=1, max_length=64)
+    artifact_id: str | None = Field(default=None, min_length=1, max_length=64)
     artifact_source: Literal["training", "optimization"] = "training"
+    evaluation_id: str | None = Field(default=None, min_length=1, max_length=64)
     methods: list[
         Literal[
             "native_importance",
@@ -62,8 +63,9 @@ class ExplainabilityRunCreateRequest(BaseModel):
 class LocalExplanationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    artifact_id: str = Field(..., min_length=1, max_length=64)
+    artifact_id: str | None = Field(default=None, min_length=1, max_length=64)
     artifact_source: Literal["training", "optimization"] = "training"
+    evaluation_id: str | None = Field(default=None, min_length=1, max_length=64)
     row_index: int | None = Field(default=None, ge=0)
     feature_values: dict[str, Any] | None = None
     method: Literal["auto", "shap", "linear_contribution", "local_marginal_sensitivity", "lime"] = (
@@ -83,6 +85,8 @@ class ExplainabilityRunSummaryResponse(BaseModel):
     run_id: str
     artifact_id: str
     artifact_source: str
+    evaluation_id: str | None = None
+    evaluation_context: dict[str, Any] | None = None
     model_id: str
     model_display_name: str
     problem_type: str
