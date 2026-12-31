@@ -257,3 +257,15 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 | `GET` | `/api/explainability/runs/{run_id}/combined-report` | Download combined M9 evaluation + M10 explanation report (`?format=json\|html\|markdown`) with CSP/nosniff/no-store headers |
 
 All validation error responses (`422`) sanitize non-finite floats (`NaN`/`Inf`) into valid RFC 8259 JSON before serialization.
+
+---
+
+## Experiment Lifecycle, Dataset Versions, Model Registry & Reproducibility API (Milestone 12 — `AML-120`)
+
+Mounted in `backend/app/api/lifecycle.py` (39 endpoints; `storage_key` and OS paths strictly omitted; download endpoints set `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Content-Disposition: attachment`):
+
+- **Dataset Versions:** `GET/POST /api/datasets/{dataset_id}/versions`, `GET /api/datasets/{dataset_id}/versions/compare`, `GET/DELETE /api/datasets/{dataset_id}/versions/{version_id}`, `POST /api/datasets/{dataset_id}/versions/{version_id}/restore`, `GET /api/datasets/{dataset_id}/versions/{version_id}/dependencies`
+- **Experiment Lifecycle & Portability:** `GET /api/experiments/lifecycle/search`, `GET /api/experiments/versions/compare`, `POST /api/experiments/compare-historical`, `POST /api/experiments/import`, `GET /api/experiments/{experiment_id}/overview`, `POST /api/experiments/{experiment_id}/archive`, `POST /api/experiments/{experiment_id}/restore`, `PATCH /api/experiments/{experiment_id}/metadata`, `POST /api/experiments/{experiment_id}/dataset-version`, `GET /api/experiments/{experiment_id}/timeline`, `GET /api/experiments/{experiment_id}/versions`, `GET /api/experiments/{experiment_id}/lineage`, `GET /api/experiments/{experiment_id}/export`
+- **Dependencies, Tags & Notes:** `GET /api/lifecycle/{entity_type}/{entity_id}/dependencies`, `DELETE /api/lifecycle/artifacts/{artifact_source}/{artifact_id}`, `GET/POST /api/lifecycle/{entity_type}/{entity_id}/tags`, `DELETE /api/lifecycle/{entity_type}/{entity_id}/tags/{tag}`, `GET/POST /api/lifecycle/{entity_type}/{entity_id}/notes`, `DELETE /api/lifecycle/notes/{note_id}`
+- **Model Registry & Model Cards:** `GET/POST /api/models/registry`, `GET/PATCH /api/models/registry/{model_id}`, `POST /api/models/registry/{model_id}/versions`, `GET /api/models/versions/{version_id}`, `PATCH /api/models/versions/{version_id}/lifecycle`, `PATCH /api/models/versions/{version_id}/notes`, `GET /api/models/versions/{version_id}/integrity`, `GET /api/models/versions/{version_id}/card`, `GET /api/models/versions/{version_id}/lineage`
+- **Controlled Reproductions:** `POST /api/reproductions/preflight`, `GET/POST /api/reproductions`, `GET /api/reproductions/{reproduction_id}`, `POST /api/reproductions/{reproduction_id}/verify`

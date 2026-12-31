@@ -157,3 +157,25 @@ ORM Model: `backend/app/models/explainability.py` (`ExplainabilityRun`)
 
 - **`explainability_runs`:** Persists XAI run metadata (`dataset_id` FK `ON DELETE CASCADE`, `experiment_id` FK `ON DELETE CASCADE`, optional `evaluation_id` FK -> `model_evaluations.id` `ON DELETE SET NULL`, `artifact_id`, `artifact_source`, `model_id`, `model_display_name`, `problem_type`, `split_id`, `status` with CHECK constraint, `worker_pid`, `cancel_requested`, `error_message`, `duration_seconds`), structured JSON metadata (`requested_methods_json`, `available_sections_json`, `data_selection_json`, `parameters_json`, `feature_lineage_json`, `insights_json`, `evaluation_context_json`, `warnings_json`, `dependency_versions_json`), and internal `results_storage_key` + `results_sha256` (never exposed via API).
 - **SHA-256 Verified Section Blobs:** Full explanation section payloads are stored atomically via `LocalStorageService("reports")` and verified by `results_sha256` on every read, with cleanup on DB persistence failure.
+
+---
+
+## 2.11 Implemented Tables: Unified Job Management (Migration `0008` — Milestone 11)
+
+Migration: `backend/alembic/versions/0008_create_job_management_tables.py` (revises `0007_create_explainability_tables`)  
+ORM Models: `backend/app/models/job.py` (`BackgroundJob`, `JobAttempt`, `JobDependency`, `JobEvent`, `SchedulerLease`)
+
+- Provides durable SQLite job queuing, fencing-token attempt auditing, dependency DAG edges, redacted lifecycle events, and single-scheduler coordination across all OpenAutoML background workloads.
+
+---
+
+## 2.12 Implemented Tables: Experiment Lifecycle, Versioning, Model Registry & Reproducibility (Migration `0009` — Milestone 12)
+
+Migration: `backend/alembic/versions/0009_create_lifecycle_and_registry_tables.py` (revises `0008_create_job_management_tables`)  
+ORM Models: `backend/app/models/lifecycle.py` + additive columns on `experiments` (`dataset_version_id`, `is_archived`, `archived_at`, `is_pinned`, `notes`)
+
+- **`dataset_versions`:** Immutable dataset versions (`version_number`, `storage_key`, `sha256_checksum`, `schema_fingerprint`, `schema_json`, `status` in `active`/`archived`/`missing`) with unique `(dataset_id, version_number)`.
+- **`configuration_versions`:** Immutable versioned config snapshots across `preprocessing`, `experiment`, `training`, `optimization`, `evaluation`, and `explainability`.
+- **`registered_models`, `model_versions`, `model_lifecycle_events`:** Logical models, zero-copy immutable versions referencing trusted `training_artifacts` / `optimization_artifacts` (enforcing unique sequential version numbers & SHA-256 checksums), mutable `preferred_version_id` alias, and full lifecycle transition history.
+- **`environment_snapshots`, `reproduction_runs`:** Captured local runtime/package snapshots (zero secrets/paths) and controlled reproduction records linking reference runs, manifests, M11 background jobs, and verification reports.
+- **`entity_tags`, `entity_notes`, `experiment_activity_events`:** Normalized tags, sanitized categorized notes, and lightweight user/system experiment timeline events.
