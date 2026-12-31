@@ -6,6 +6,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import time
 from typing import Any
 
@@ -70,9 +71,15 @@ def _parse_json(raw: str | None, default: Any) -> Any:
         return default
 
 
+_ABS_PATH_RE = re.compile(
+    r"(?:/[A-Za-z0-9._-]+){2,}|[A-Za-z]:\\(?:[A-Za-z0-9._ -]+\\)+[A-Za-z0-9._ -]*"
+)
+
+
 def _redact_paths(message: str, storage_dir: Path) -> str:
     cleaned = message.replace(str(storage_dir), "<storage>")
     cleaned = cleaned.replace(str(storage_dir.resolve()), "<storage>")
+    cleaned = _ABS_PATH_RE.sub("<path>", cleaned)
     return cleaned[:1000]
 
 
