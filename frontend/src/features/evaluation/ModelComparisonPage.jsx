@@ -7,6 +7,7 @@ import {
 import { listOptimizationRuns } from "../../services/optimizationApi.js";
 import { listTrainingRuns } from "../../services/trainingApi.js";
 import BarHistogramChart from "../eda/charts/BarHistogramChart.jsx";
+import HistoricalComparisonPanel from "../lifecycle/HistoricalComparisonPanel.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../optimization/optimization.css";
@@ -37,6 +38,7 @@ function ModelComparisonPage({ api = DEFAULT_API }) {
   const [loading, setLoading] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState("");
+  const [activeMode, setActiveMode] = useState("standard");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,7 +121,35 @@ function ModelComparisonPage({ api = DEFAULT_API }) {
         </div>
       )}
 
-      {loading ? (
+      <div className="eda-tabs" role="tablist" aria-label="Comparison modes">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "standard"}
+          className={`eda-tab ${activeMode === "standard" ? "active" : ""}`}
+          onClick={() => setActiveMode("standard")}
+        >
+          Standard Comparison
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "historical"}
+          className={`eda-tab ${activeMode === "historical" ? "active" : ""}`}
+          onClick={() => setActiveMode("historical")}
+        >
+          Historical & Registry Comparison
+        </button>
+      </div>
+
+      {activeMode === "historical" ? (
+        <HistoricalComparisonPanel
+          trainingRuns={trainingRuns}
+          optimizationRuns={optRuns}
+        />
+      ) : null}
+
+      {activeMode === "standard" && loading ? (
         <section className="card">
           <p className="muted">Loading training runs, optimization runs, and evaluations…</p>
         </section>
