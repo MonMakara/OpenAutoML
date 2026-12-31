@@ -170,3 +170,96 @@ def generate_explainability_report(
         "</body></html>"
     )
     return html_doc, "text/html; charset=utf-8", "html"
+
+
+def generate_combined_evaluation_explainability_report(
+    evaluation_summary: dict[str, Any],
+    xai_run_record: dict[str, Any],
+    *,
+    fmt: str = "json",
+) -> tuple[str, str, str]:
+    """Generate a combined report strictly separating evaluation evidence from XAI evidence."""
+    normalized = fmt.strip().lower()
+    if normalized not in {"json", "html", "markdown"}:
+        raise ExplainabilityConfigError(
+            f"Unsupported combined report format '{fmt}'. Supported: json, html, markdown."
+        )
+
+    combined_disclaimer = (
+        "Model evaluation metrics measure predictive performance on the recorded evaluation "
+        "partition; model explanations describe feature usage only and do not establish model "
+        "accuracy, causality, or fairness."
+    )
+
+    if normalized == "json":
+        payload = {
+            "report_schema_version": XAI_SCHEMA_VERSION,
+            "report_type": "combined_evaluation_and_explainability",
+            "artifact_id": xai_run_record.get("artifact_id"),
+            "evaluation_evidence": {
+                "evaluation_id": evaluation_summary.get("id"),
+                "evaluation_source": evaluation_summary.get("evaluation_source"),
+                "primary_metric": evaluation_summary.get("primary_metric"),
+                "primary_metric_value": evaluation_summary.get("primary_metric_value"),
+                "metrics_summary": evaluation_summary.get("metrics_summary"),
+                "threshold_config": evaluation_summary.get("threshold_config"),
+                "calibration_config": evaluation_summary.get("calibration_config"),
+            },
+            "explanation_evidence": {
+                "run_id": xai_run_record.get("run_id"),
+                "requested_methods": xai_run_record.get("requested_methods"),
+                "data_selection": xai_run_record.get("data_selection"),
+                "evaluation_context": xai_run_record.get("evaluation_context"),
+                "sections": xai_run_record.get("sections"),
+                "insights": xai_run_record.get("insights"),
+                "warnings": xai_run_record.get("warnings"),
+            },
+            "governance_disclaimer": combined_disclaimer,
+        }
+        return json.dumps(payload, indent=2, allow_nan=False), "application/json", "json"
+
+    if normalized == "markdown":
+        lines = [
+            f"# Combined Evaluation & Explainability Report — {xai_run_record.get('model_display_name')}",
+            "",
+            f"> {combined_disclaimer}",
+            "",
+            "## 1. Model Evaluation Evidence",
+            f"- **Evaluation ID:** `{evaluation_summary.get('id')}`",
+            f"- **Evaluation Source:** `{evaluation_summary.get('evaluation_source')}`",
+            f"- **Artifact ID:** `{xai_run_record.get('artifact_id')}`",
+            f"- **Primary Metric ({evaluation_summary.get('primary_metric')}):** "
+            f"`{evaluation_summary.get('primary_metric_value')}`",
+            "",
+            "## 2. Model Explanation Evidence",
+            f"- **XAI Run ID:** `{xai_run_record.get('run_id')}`",
+            f"- **Methods:** `{', '.join(xai_run_record.get('requested_methods') or [])}`",
+            "",
+            "### Insights",
+        ]
+        for ins in xai_run_record.get("insights") or []:
+            lines.append(f"- **[{ins.get('method')}]** {ins.get('summary')}")
+        return "\n".join(lines) + "\n", "text/markdown; charset=utf-8", "md"
+
+    esc = html.escape
+    insight_items = "".join(
+        f"<li><strong>[{esc(str(ins.get('method', '')))}]</strong> "
+        f"{esc(str(ins.get('summary', '')))}</li>"
+        for ins in (xai_run_record.get("insights") or [])
+    )
+    html_doc = (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+        "<title>Combined Evaluation &amp; Explainability Report</title></head><body>"
+        f"<h1>Combined Report: {esc(str(xai_run_record.get('model_display_name', '')))}</h1>"
+        f"<blockquote>{esc(combined_disclaimer)}</blockquote>"
+        "<h2>1. Evaluation Evidence</h2>"
+        f"<p>Evaluation ID: {esc(str(evaluation_summary.get('id', '')))} | "
+        f"Source: {esc(str(evaluation_summary.get('evaluation_source', '')))} | "
+        f"Primary Metric ({esc(str(evaluation_summary.get('primary_metric', '')))}): "
+        f"{esc(str(evaluation_summary.get('primary_metric_value', '')))}</p>"
+        "<h2>2. Explanation Evidence</h2>"
+        f"<p>XAI Run ID: {esc(str(xai_run_record.get('run_id', '')))} | "
+        f"Artifact ID: {esc(str(xai_run_record.get('artifact_id', '')))}</p>"
+        f"<ul>{insight_items}</ul></body></html>"
+    )
+    return html_doc, "text/html; charset=utf-8", "html"

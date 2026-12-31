@@ -43,7 +43,10 @@ from app.ml_engine.explainability.native_importance import compute_native_import
 from app.ml_engine.explainability.partial_dependence import compute_partial_dependence
 from app.ml_engine.explainability.permutation import compute_permutation_importance
 from app.ml_engine.explainability.registry import DEFAULT_EXPLANATION_REGISTRY
-from app.ml_engine.explainability.reports import generate_explainability_report
+from app.ml_engine.explainability.reports import (
+    generate_combined_evaluation_explainability_report,
+    generate_explainability_report,
+)
 from app.ml_engine.explainability.shap_global import compute_global_shap_summary
 from app.models.dataset import utc_now
 from app.models.explainability import ExplainabilityRun
@@ -751,5 +754,44 @@ class ExplainabilityService:
         full_rec = {**summary, "sections": sections}
         try:
             return generate_explainability_report(full_rec, fmt=fmt)
+        except ExplainabilityConfigError as exc:
+            raise ServiceError(str(exc), code="INVALID_EXPORT_FORMAT", status_code=422) from exc
+
+    def export_combined_report(self, run_id: str, *, fmt: str = "json") -> tuple[str, str, str]:
+        with self._db.session_scope() as session:
+            rec = SQLAlchemyExplainabilityRepository(session).get(run_id)
+            if rec is None:
+                raise ServiceError(
+                    f"Explainability run '{run_id}' was not found.",
+                    code="EXPLAINABILITY_RUN_NOT_FOUND",
+                    status_code=404,
+                )
+            if not rec.evaluation_id:
+                raise ServiceError(
+                    "Combined report requires an explainability run linked to a Milestone 9 evaluation.",
+                    code="MISSING_EVALUATION_LINK",
+                    status_code=422,
+                )
+            ev = SQLAlchemyEvaluationRepository(session).get(rec.evaluation_id)
+            if ev is None:
+                raise ServiceError(
+                    f"Linked evaluation '{rec.evaluation_id}' was not found.",
+                    code="EVALUATION_NOT_FOUND",
+                    status_code=404,
+                )
+            summary = self._record_to_summary(rec)
+            sections = self._load_sections_blob(rec)
+            ev_dict = {
+                "id": ev.id,
+                "evaluation_source": ev.evaluation_source,
+                "primary_metric": ev.primary_metric,
+                "primary_metric_value": ev.primary_metric_value,
+                "metrics_summary": _json_loads(ev.metrics_summary_json, None),
+                "threshold_config": _json_loads(ev.threshold_config_json, None),
+                "calibration_config": _json_loads(ev.calibration_config_json, None),
+            }
+        full_rec = {**summary, "sections": sections}
+        try:
+            return generate_combined_evaluation_explainability_report(ev_dict, full_rec, fmt=fmt)
         except ExplainabilityConfigError as exc:
             raise ServiceError(str(exc), code="INVALID_EXPORT_FORMAT", status_code=422) from exc

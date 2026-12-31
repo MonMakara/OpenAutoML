@@ -181,3 +181,16 @@ def export_explainability_report_endpoint(
     safe_id = "".join(c for c in run_id if c.isalnum() or c == "-")[:16] or "report"
     headers = {"Content-Disposition": f'attachment; filename="xai-report-{safe_id}.{ext}"'}
     return Response(content=content, media_type=media_type, headers=headers)
+
+
+@router.get("/api/explainability/runs/{run_id}/combined-report", responses=_COMMON_ERRORS)
+def export_combined_report_endpoint(
+    run_id: str,
+    report_format: str = Query(default="json", alias="format"),
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> Response:
+    """Export a combined Milestone 9 evaluation + Milestone 10 explainability report."""
+    content, media_type, ext = service.export_combined_report(run_id, fmt=report_format)
+    safe_id = "".join(c for c in run_id if c.isalnum() or c == "-")[:16] or "combined"
+    headers = {"Content-Disposition": f'attachment; filename="combined-report-{safe_id}.{ext}"'}
+    return Response(content=content, media_type=media_type, headers=headers)
