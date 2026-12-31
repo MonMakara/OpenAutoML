@@ -18,6 +18,7 @@ from app.core.database import DatabaseManager
 from app.core.logging import configure_logging
 from app.services.evaluation_executor import EvaluationJobManager
 from app.services.exceptions import ServiceError
+from app.services.explainability_executor import ExplainabilityJobManager
 from app.services.optimization_executor import OptimizationJobManager
 from app.services.training_executor import TrainingJobManager
 
@@ -53,6 +54,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db_manager=db_manager,
         settings=active_settings,
     )
+    explainability_executor = ExplainabilityJobManager(
+        db_manager=db_manager,
+        settings=active_settings,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -68,6 +73,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recovered_eval = evaluation_executor.recover_interrupted_evaluations()
         if recovered_eval > 0:
             logger.warning("Recovered %d interrupted evaluation(s) on startup.", recovered_eval)
+        recovered_xai = explainability_executor.recover_interrupted_runs()
+        if recovered_xai > 0:
+            logger.warning(
+                "Recovered %d interrupted explainability run(s) on startup.", recovered_xai
+            )
         logger.info(
             "Starting %s v%s (env=%s)",
             active_settings.app_name,
@@ -75,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             active_settings.environment,
         )
         yield
+        explainability_executor.shutdown()
         evaluation_executor.shutdown()
         optimization_executor.shutdown()
         training_executor.shutdown()
@@ -93,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.training_executor = training_executor
     application.state.optimization_executor = optimization_executor
     application.state.evaluation_executor = evaluation_executor
+    application.state.explainability_executor = explainability_executor
 
     application.add_middleware(
         CORSMiddleware,

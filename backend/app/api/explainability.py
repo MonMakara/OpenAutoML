@@ -34,10 +34,12 @@ def _get_explainability_service(
 ) -> ExplainabilityService:
     db_manager: DatabaseManager = request.app.state.db_manager
     storage_service: StorageService = request.app.state.storage_service
+    job_manager = getattr(request.app.state, "explainability_executor", None)
     return ExplainabilityService(
         access_service=access_service,
         db_manager=db_manager,
         storage_service=storage_service,
+        job_manager=job_manager,
     )
 
 
@@ -101,6 +103,24 @@ def get_explainability_run_endpoint(
 ) -> dict[str, Any]:
     """Retrieve summary metadata and insights for an explanation run."""
     return service.get_run(run_id)
+
+
+@router.get("/api/explainability/runs/{run_id}/status", responses=_COMMON_ERRORS)
+def get_explainability_run_status_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return live status for a background explainability run."""
+    return service.get_run_status(run_id)
+
+
+@router.post("/api/explainability/runs/{run_id}/cancel", responses=_COMMON_ERRORS)
+def cancel_explainability_run_endpoint(
+    run_id: str,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Request cancellation of an active background explainability run."""
+    return service.cancel_run(run_id)
 
 
 @router.get("/api/explainability/runs/{run_id}/importance", responses=_COMMON_ERRORS)

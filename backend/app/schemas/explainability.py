@@ -59,6 +59,7 @@ class ExplainabilityRunCreateRequest(BaseModel):
     ice_max_curves: int = Field(default=DEFAULT_ICE_CURVES, ge=1, le=MAX_ICE_CURVES)
     ice_centered: bool = False
     shap_dependence_feature: str | None = Field(default=None, max_length=256)
+    background: bool = False
 
 
 class LocalExplanationRequest(BaseModel):
@@ -100,6 +101,8 @@ class ExplainabilityRunSummaryResponse(BaseModel):
     data_selection: dict[str, Any]
     insights: list[dict[str, Any]]
     warnings: list[str]
+    error_message: str | None = None
+    duration_seconds: float | None = None
     dependency_versions: dict[str, str] = Field(default_factory=dict)
     non_causal_disclaimer: str
     created_at: str

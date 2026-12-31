@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import platform
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -90,12 +91,14 @@ class ExplainabilityService:
         access_service: DatasetAccessService,
         db_manager: DatabaseManager,
         storage_service: StorageService,
+        job_manager: Any = None,
     ) -> None:
         self._access = access_service
         self._db = db_manager
         self._storage = storage_service
         self._artifact_store = TrainingArtifactStore(storage_service)
         self._manifest_store = SplitManifestStore(storage_service)
+        self._job_manager = job_manager
 
     def list_methods(self) -> dict[str, Any]:
         return {
@@ -238,6 +241,106 @@ class ExplainabilityService:
         ctx, df, manifest = self._load_artifact_and_data(
             artifact_id=resolved_art_id, artifact_source=resolved_art_src
         )
+        run_id = str(uuid4())
+        now = utc_now()
+        dep_versions = _collect_dependency_versions()
+        params_dict = payload.model_dump(mode="json")
+
+        if payload.background and self._job_manager is not None:
+            record = ExplainabilityRun(
+                id=run_id,
+                dataset_id=ctx.dataset_id,
+                experiment_id=ctx.experiment_id,
+                evaluation_id=payload.evaluation_id,
+                artifact_id=resolved_art_id,
+                artifact_source=resolved_art_src,
+                model_id=ctx.model_id,
+                model_display_name=ctx.display_name,
+                problem_type=ctx.problem_type,
+                split_id=ctx.split_id,
+                status="pending",
+                requested_methods_json=json.dumps(list(payload.methods)),
+                available_sections_json="[]",
+                data_selection_json="{}",
+                parameters_json=json.dumps(params_dict),
+                feature_lineage_json="[]",
+                insights_json="[]",
+                evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
+                warnings_json=json.dumps(list(ctx.compatibility_warnings) + ev_warnings),
+                dependency_versions_json=json.dumps(dep_versions),
+            )
+            with self._db.session_scope() as session:
+                SQLAlchemyExplainabilityRepository(session).create(record)
+            pid = self._job_manager.submit_run(run_id)
+            with self._db.session_scope() as session:
+                repo = SQLAlchemyExplainabilityRepository(session)
+                persisted = repo.get(run_id)
+                if persisted is not None:
+                    repo.update_fields(persisted, worker_pid=pid)
+                    return self._record_to_summary(persisted)
+            return self._record_to_summary(record)
+
+        return self._compute_and_store_run(
+            run_id=run_id,
+            now=now,
+            elapsed_start=time.monotonic(),
+            payload=payload,
+            resolved_art_id=resolved_art_id,
+            resolved_art_src=resolved_art_src,
+            ev_ctx=ev_ctx,
+            ev_warnings=ev_warnings,
+            ctx=ctx,
+            df=df,
+            manifest=manifest,
+            existing_record_id=None,
+        )
+
+    def execute_persisted_run(
+        self,
+        run_id: str,
+        payload: ExplainabilityRunCreateRequest,
+        *,
+        elapsed_start: float | None = None,
+    ) -> dict[str, Any]:
+        resolved_art_id, resolved_art_src, ev_ctx, ev_warnings = self._resolve_evaluation_record(
+            evaluation_id=payload.evaluation_id,
+            artifact_id=payload.artifact_id,
+            artifact_source=payload.artifact_source,
+        )
+        ctx, df, manifest = self._load_artifact_and_data(
+            artifact_id=resolved_art_id, artifact_source=resolved_art_src
+        )
+        return self._compute_and_store_run(
+            run_id=run_id,
+            now=utc_now(),
+            elapsed_start=elapsed_start if elapsed_start is not None else time.monotonic(),
+            payload=payload,
+            resolved_art_id=resolved_art_id,
+            resolved_art_src=resolved_art_src,
+            ev_ctx=ev_ctx,
+            ev_warnings=ev_warnings,
+            ctx=ctx,
+            df=df,
+            manifest=manifest,
+            existing_record_id=run_id,
+        )
+
+    def _compute_and_store_run(
+        self,
+        *,
+        run_id: str,
+        now: Any,
+        elapsed_start: float,
+        payload: ExplainabilityRunCreateRequest,
+        resolved_art_id: str,
+        resolved_art_src: str,
+        ev_ctx: dict[str, Any] | None,
+        ev_warnings: list[str],
+        ctx: ExplainedArtifactContext,
+        df: Any,
+        manifest: dict[str, Any],
+        existing_record_id: str | None,
+    ) -> dict[str, Any]:
         try:
             sel = select_explanation_data(
                 df,
@@ -343,6 +446,36 @@ class ExplainabilityService:
             extension=".json",
         )
 
+        duration = round(max(0.0, time.monotonic() - elapsed_start), 4)
+        completed_at = utc_now()
+
+        if existing_record_id is not None:
+            with self._db.session_scope() as session:
+                repo = SQLAlchemyExplainabilityRepository(session)
+                rec = repo.get(existing_record_id)
+                if rec is None:
+                    raise ServiceError(
+                        f"Explainability run '{existing_record_id}' not found.",
+                        code="EXPLAINABILITY_RUN_NOT_FOUND",
+                        status_code=404,
+                    )
+                repo.update_fields(
+                    rec,
+                    status="completed",
+                    available_sections_json=json.dumps(sorted(sections.keys())),
+                    data_selection_json=json.dumps(sel_meta),
+                    feature_lineage_json=json.dumps(lineage_list),
+                    insights_json=json.dumps(insights),
+                    evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
+                    warnings_json=json.dumps(warnings),
+                    dependency_versions_json=json.dumps(dep_versions),
+                    results_storage_key=stored_blob.storage_key,
+                    results_sha256=stored_blob.sha256_checksum,
+                    duration_seconds=duration,
+                    completed_at=completed_at,
+                )
+                return self._record_to_summary(rec)
+
         record = ExplainabilityRun(
             id=run_id,
             dataset_id=ctx.dataset_id,
@@ -366,14 +499,46 @@ class ExplainabilityService:
             dependency_versions_json=json.dumps(dep_versions),
             results_storage_key=stored_blob.storage_key,
             results_sha256=stored_blob.sha256_checksum,
-            duration_seconds=0.0,
+            duration_seconds=duration,
             started_at=now,
-            completed_at=now,
+            completed_at=completed_at,
         )
         with self._db.session_scope() as session:
             repo = SQLAlchemyExplainabilityRepository(session)
             repo.create(record)
             return self._record_to_summary(record)
+
+    def get_run_status(self, run_id: str) -> dict[str, Any]:
+        with self._db.session_scope() as session:
+            rec = SQLAlchemyExplainabilityRepository(session).get(run_id)
+            if rec is None:
+                raise ServiceError(
+                    f"Explainability run '{run_id}' was not found.",
+                    code="EXPLAINABILITY_RUN_NOT_FOUND",
+                    status_code=404,
+                )
+            return {
+                "run_id": rec.id,
+                "status": rec.status,
+                "available_sections": _json_loads(rec.available_sections_json, []),
+                "cancel_requested": rec.cancel_requested,
+                "duration_seconds": rec.duration_seconds,
+                "error_message": rec.error_message,
+            }
+
+    def cancel_run(self, run_id: str) -> dict[str, Any]:
+        if self._job_manager is None:
+            raise ServiceError(
+                "Background job manager unavailable.", code="NO_JOB_MANAGER", status_code=500
+            )
+        new_status = self._job_manager.request_cancel(run_id)
+        if new_status == "not_found":
+            raise ServiceError(
+                f"Explainability run '{run_id}' was not found.",
+                code="EXPLAINABILITY_RUN_NOT_FOUND",
+                status_code=404,
+            )
+        return {"run_id": run_id, "status": new_status}
 
     @staticmethod
     def _record_to_summary(rec: ExplainabilityRun) -> dict[str, Any]:
@@ -396,6 +561,8 @@ class ExplainabilityService:
             "feature_lineage": _json_loads(rec.feature_lineage_json, []),
             "insights": _json_loads(rec.insights_json, []),
             "warnings": _json_loads(rec.warnings_json, []),
+            "error_message": rec.error_message,
+            "duration_seconds": rec.duration_seconds,
             "dependency_versions": _json_loads(rec.dependency_versions_json, {}),
             "non_causal_disclaimer": NON_CAUSAL_DISCLAIMER,
             "created_at": rec.created_at.astimezone(UTC).isoformat(),
