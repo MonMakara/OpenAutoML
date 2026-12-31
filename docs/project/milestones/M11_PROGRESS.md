@@ -41,8 +41,8 @@
 | 27 | Validated local execution settings | Completed | `1e51ee6` | `app/jobs/settings_manager.py`, `GET/PATCH /api/system/settings`, `test_jobs_settings.py` (live apply, bounds validation, security-control lockout passed) |
 | 28 | Reference-aware storage & lifecycle maintenance | Completed | `d192cff` | `app/jobs/maintenance.py`, `POST /api/system/maintenance/cleanup`, `test_jobs_maintenance.py` (preserves active/referenced ML artifacts, prunes expired temp/logs/events passed) |
 | 29 | Performance & scalability benchmarks under concurrent workloads | Completed | `67e67eb` | `tests/test_jobs_performance.py` (`[M11 BENCH]` submit=1.07ms, claim=2.69ms, worker_e2e=403.9ms, api_health=3.11ms, history_251=6.62ms) |
-| 30 | Security audit & hardening regression tests | Completed | _in this commit_ | `tests/test_jobs_security.py` (AST audit, injection rejection, PID reuse guard, fencing tokens, DoS cap, redaction, settings lockouts passed) |
-| 31 | Failure injection & lifecycle reliability tests | Pending | — | — |
+| 30 | Security audit & hardening regression tests | Completed | `d9b3a1a` | `tests/test_jobs_security.py` (AST audit, injection rejection, PID reuse guard, fencing tokens, DoS cap, redaction, settings lockouts passed) |
+| 31 | Failure injection & lifecycle reliability tests | Completed | _in this commit_ | `tests/test_jobs_failure_injection.py` (crash, timeout, duplicate submit, competing lease, stale heartbeat, corrupted artifact, cyclic/cascade dep, idempotent restart passed) |
 | 32 | Forward scalability architecture documentation (`ADR-014`) | Pending | — | — |
 | 33 | Complete backend & frontend quality gates | Pending | — | — |
 | 34 | End-to-end verification (classification, regression, cancel/retry/resume/restart) | Pending | — | — |

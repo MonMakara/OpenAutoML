@@ -10,6 +10,7 @@ import logging
 from app.core.database import DatabaseManager
 from app.jobs.models import TERMINAL_JOB_STATUSES, JobStatus
 from app.jobs.resources import ResourceManager
+from app.jobs.state_machine import generate_ownership_token
 from app.jobs.worker_manager import UnifiedWorkerManager
 from app.models.dataset import utc_now
 from app.repositories.job_repository import SQLAlchemyJobRepository
@@ -102,6 +103,14 @@ class TimeoutEnforcer:
 
         for job_id, job_type, entity_id, exec_limit in timed_out_running:
             reason = f"Job exceeded execution timeout budget ({exec_limit}s); worker terminated."
+            # Fence off the dying worker so its exit callback cannot overwrite TIMED_OUT with FAILED.
+            with self._db.session_scope() as session:
+                repo = SQLAlchemyJobRepository(session)
+                job = repo.get_job(job_id)
+                if job is None or JobStatus(job.status) in TERMINAL_JOB_STATUSES:
+                    continue
+                repo.update_job_fields(job, ownership_token=generate_ownership_token())
+
             terminated = self._workers.terminate_worker(job_id, grace_seconds=grace_seconds)
             if self._resources is not None:
                 self._resources.release(job_id)
