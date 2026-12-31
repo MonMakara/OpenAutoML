@@ -166,3 +166,20 @@ def get_system_queue_endpoint(
 ) -> dict[str, Any]:
     """Return durable local queue status, concurrency caps, and waiting/running jobs."""
     return service.get_system_queue()
+
+
+@router.get("/api/system/settings", responses=_COMMON_ERRORS)
+def get_system_settings_endpoint(
+    service: JobManagementService = Depends(_get_job_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Return validated local execution settings and live-apply vs restart-required metadata."""
+    return service.get_system_settings()
+
+
+@router.patch("/api/system/settings", responses=_COMMON_ERRORS)
+def update_system_settings_endpoint(
+    payload: dict[str, Any],
+    service: JobManagementService = Depends(_get_job_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Validate and apply local execution settings dynamically without weakening security controls."""
+    return service.update_system_settings(payload)

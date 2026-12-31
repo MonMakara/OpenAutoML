@@ -428,3 +428,15 @@ class JobManagementService:
                     for j in running
                 ],
             }
+
+    def get_system_settings(self) -> dict[str, Any]:
+        return self._runtime.settings_manager.get_payload()
+
+    def update_system_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
+        try:
+            self._runtime.settings_manager.update(patch)
+        except JobConfigurationError as exc:
+            raise ServiceError(
+                str(exc), code="INVALID_EXECUTION_SETTINGS", status_code=422
+            ) from exc
+        return self._runtime.settings_manager.get_payload()

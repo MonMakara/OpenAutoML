@@ -37,6 +37,7 @@ from app.jobs.resources import ExecutionResourceLimits, ResourceManager
 from app.jobs.resume import ResumeCapability, evaluate_resume_eligibility
 from app.jobs.retry import RetryDecision, RetryPolicyEngine
 from app.jobs.scheduler import ResourceAwareJobScheduler, SchedulerPolicy
+from app.jobs.settings_manager import ExecutionSettingsManager, LocalExecutionSettings
 from app.jobs.shutdown import GracefulShutdownCoordinator, ShutdownReport
 from app.jobs.timeouts import TimeoutEnforcer
 from app.jobs.worker_manager import UnifiedWorkerManager, WorkerExitResult, WorkerHandle
@@ -138,6 +139,31 @@ class UnifiedJobRuntime:
             settings=settings,
             storage_service=self._storage,
         )
+        self.settings_manager = ExecutionSettingsManager(
+            storage_dir=settings.storage_dir,
+            initial_limits=self._limits,
+            on_apply=self._apply_local_settings,
+        )
+        self._apply_local_settings(self.settings_manager.current)
+
+    def _apply_local_settings(self, cfg: LocalExecutionSettings) -> None:
+        self.update_runtime_limits(
+            max_concurrent_jobs=cfg.max_concurrent_jobs,
+            max_total_cpu_workers=cfg.max_cpu_workers,
+            max_queued_jobs=cfg.max_queued_jobs,
+            per_type_limits=cfg.per_type_limits,
+        )
+        updated_limits = self.resource_manager.limits.model_copy(
+            update={
+                "blas_threads_per_worker": cfg.blas_threads_per_worker,
+                "default_job_timeout_seconds": cfg.default_job_timeout_seconds,
+                "default_queue_timeout_seconds": cfg.default_queue_timeout_seconds,
+                "default_heartbeat_timeout_seconds": cfg.default_heartbeat_timeout_seconds,
+                "soft_memory_advisory_mb": cfg.soft_memory_advisory_mb,
+                "soft_cpu_advisory_percent": cfg.soft_cpu_advisory_percent,
+            }
+        )
+        self.resource_manager.update_limits(updated_limits)
 
     def _scheduler_resource_check(self, job: Any) -> bool:
         try:

@@ -34,11 +34,11 @@
 | 20 | Integrate existing optimization workloads into unified scheduling | Completed | `e55679b` | `services/optimization_executor.py`, `main.py`, `test_jobs_optimization_integration.py` + M8 optimization background & API tests passed |
 | 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Completed | `63d7afc` | `services/evaluation_executor.py`, `main.py`, `test_jobs_evaluation_integration.py` + M9 evaluation background & API tests passed (fixed `resolved_database_url` & pipe deadlock bugs) |
 | 22 | Integrate existing explainability workloads into unified execution | Completed | `cddef07` | `services/explainability_executor.py`, `main.py`, `test_jobs_explainability_integration.py` + M10 XAI background & API tests passed (added exit watcher, `NUMEXPR_NUM_THREADS`, non-blocking cancel) |
-| 23 | Unified Job Management & System Telemetry REST APIs | Completed | _in this commit_ | `schemas/job.py`, `services/job_service.py`, `api/jobs.py`, `api/router.py`, `test_jobs_api.py` (12 endpoints, filtering, pagination, cancel/retry/resume, telemetry, redaction passed) |
+| 23 | Unified Job Management & System Telemetry REST APIs | Completed | `2fb9afe` | `schemas/job.py`, `services/job_service.py`, `api/jobs.py`, `api/router.py`, `test_jobs_api.py` (12 endpoints, filtering, pagination, cancel/retry/resume, telemetry, redaction passed) |
 | 24 | Frontend centralized Job Center (`#/jobs`) | Pending | — | — |
 | 25 | Frontend System Resource Monitoring Dashboard (`#/system/resources`) | Pending | — | — |
 | 26 | Frontend Job Detail & Progress Monitoring page (`#/jobs/<id>`) | Pending | — | — |
-| 27 | Validated local execution settings | Pending | — | — |
+| 27 | Validated local execution settings | Completed | _in this commit_ | `app/jobs/settings_manager.py`, `GET/PATCH /api/system/settings`, `test_jobs_settings.py` (live apply, bounds validation, security-control lockout passed) |
 | 28 | Reference-aware storage & lifecycle maintenance | Pending | — | — |
 | 29 | Performance & scalability benchmarks under concurrent workloads | Pending | — | — |
 | 30 | Security audit & hardening regression tests | Pending | — | — |
