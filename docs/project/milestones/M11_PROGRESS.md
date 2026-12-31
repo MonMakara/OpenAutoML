@@ -31,8 +31,8 @@
 | 17 | Validated job dependency DAG (cycle & prerequisite checks) | Completed | `12962b8` | `app/jobs/dependencies.py` (`JobDependencyManager`, compatibility matrix, DFS cycle rejection, blocked reasons, held-out confirmation guard, `test_jobs_dependencies.py` passed) |
 | 18 | Bounded structured job events & redacted logs | Completed | `8c22cd5` | `app/jobs/events.py` (`JobObservabilityService`, secret/path/row redaction, paginated events, bounded attempt logs, retention pruning, `test_jobs_events.py` passed) |
 | 19 | Integrate existing training workloads into unified job manager | Completed | `a6d1778` | `services/unified_job_runtime.py`, `services/job_task_worker.py`, `services/training_executor.py`, `main.py`, `test_jobs_training_integration.py` + M6/M7 background & API tests passed |
-| 20 | Integrate existing optimization workloads into unified scheduling | Completed | _in this commit_ | `services/optimization_executor.py`, `main.py`, `test_jobs_optimization_integration.py` + M8 optimization background & API tests passed |
-| 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Pending | — | — |
+| 20 | Integrate existing optimization workloads into unified scheduling | Completed | `e55679b` | `services/optimization_executor.py`, `main.py`, `test_jobs_optimization_integration.py` + M8 optimization background & API tests passed |
+| 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Completed | _in this commit_ | `services/evaluation_executor.py`, `main.py`, `test_jobs_evaluation_integration.py` + M9 evaluation background & API tests passed (fixed `resolved_database_url` & pipe deadlock bugs) |
 | 22 | Integrate existing explainability workloads into unified execution | Pending | — | — |
 | 23 | Unified Job Management & System Telemetry REST APIs | Pending | — | — |
 | 24 | Frontend centralized Job Center (`#/jobs`) | Pending | — | — |

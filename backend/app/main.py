@@ -61,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     evaluation_executor = EvaluationJobManager(
         db_manager=db_manager,
         settings=active_settings,
+        unified_runtime=unified_job_runtime,
     )
     explainability_executor = ExplainabilityJobManager(
         db_manager=db_manager,
