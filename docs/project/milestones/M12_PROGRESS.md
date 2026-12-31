@@ -25,9 +25,9 @@
 | 11 | Structured model cards (auto facts vs user fields + export) | Completed | `00c14b9` | `app/lifecycle/model_cards.py` (auto facts vs user descriptions, non-fabrication of missing env/fairness, high-stakes disclaimer, Markdown renderer; `test_lifecycle_model_cards.py` passed) |
 | 12 | Complete forward & backward artifact lineage | Completed | `a9de893` | `app/lifecycle/lineage.py` (bounded acyclic DAG across datasets, splits, runs, artifacts, registry, evals, XAI, reproductions + missing-reference reporting; `test_lifecycle_lineage.py` passed) |
 | 13 | Execution environment snapshots | Completed | `0c8b037` | `app/lifecycle/environment.py` (real runtime/package capture via `importlib.metadata`, pure-Python `.git/HEAD` read, zero secrets/paths, snapshot diffing; `test_lifecycle_environment.py` passed) |
-| 14 | Portable deterministic reproduction manifests | Completed | _in this commit_ | `app/lifecycle/reproduction_manifest.py` (strict Pydantic schema, deterministic SHA-256, tamper detection, zero paths/binaries; `test_lifecycle_manifest.py` passed) |
+| 14 | Portable deterministic reproduction manifests | Completed | `9b97f0f` | `app/lifecycle/reproduction_manifest.py` (strict Pydantic schema, deterministic SHA-256, tamper detection, zero paths/binaries; `test_lifecycle_manifest.py` passed) |
 | 15 | Controlled experiment reproduction engine (M11 job integration) | Pending | — | — |
-| 16 | Tolerance-aware reproducibility verification | Pending | — | — |
+| 16 | Tolerance-aware reproducibility verification | Completed | _in this commit_ | `app/lifecycle/reproduction_verification.py` (dataset/split/metric/fold-level tolerance verification + honest non-guarantee disclosure; `test_lifecycle_reproduction_verification.py` passed) |
 | 17 | Compatible cross-experiment & historical run comparison | Pending | — | — |
 | 18 | Experiment & model tags, notes, search & sanitization | Completed | `3ee101c` | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
 | 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Pending | — | — |
