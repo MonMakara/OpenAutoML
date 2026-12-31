@@ -339,16 +339,29 @@ function DatasetVersionsPanel({ datasetId, api = DEFAULT_API, onVersionRestored 
                   <div>
                     <strong>Compatibility:</strong>{" "}
                     <span className="format-pill">{comparison.compatibility}</span> · Row delta:{" "}
-                    <strong>{comparison.row_count_delta}</strong> · Column delta:{" "}
-                    <strong>{comparison.column_count_delta}</strong>
+                    <strong>
+                      {comparison.deltas?.row_count_delta ?? comparison.row_count_delta ?? 0}
+                    </strong>{" "}
+                    · Column delta:{" "}
+                    <strong>
+                      {comparison.deltas?.column_count_delta ?? comparison.column_count_delta ?? 0}
+                    </strong>
                   </div>
                   <p style={{ margin: "0.4rem 0 0" }}>
-                    Added columns: {(comparison.added_columns || []).join(", ") || "None"} · Removed
-                    columns: {(comparison.removed_columns || []).join(", ") || "None"}
+                    Added columns:{" "}
+                    {(comparison.schema_changes?.added_columns || comparison.added_columns || []).join(
+                      ", "
+                    ) || "None"}{" "}
+                    · Removed columns:{" "}
+                    {(
+                      comparison.schema_changes?.removed_columns ||
+                      comparison.removed_columns ||
+                      []
+                    ).join(", ") || "None"}
                   </p>
-                  {comparison.row_diff_limitation && (
+                  {(comparison.methodology_disclosure || comparison.row_diff_limitation) && (
                     <p className="muted" style={{ margin: "0.4rem 0 0" }}>
-                      {comparison.row_diff_limitation}
+                      {comparison.methodology_disclosure || comparison.row_diff_limitation}
                     </p>
                   )}
                 </div>

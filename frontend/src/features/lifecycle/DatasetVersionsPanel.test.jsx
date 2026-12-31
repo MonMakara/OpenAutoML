@@ -35,11 +35,9 @@ describe("DatasetVersionsPanel", () => {
       uploadDatasetVersion: vi.fn(),
       compareDatasetVersions: vi.fn().mockResolvedValue({
         compatibility: "compatible_schema",
-        row_count_delta: 10,
-        column_count_delta: 0,
-        added_columns: [],
-        removed_columns: [],
-        row_diff_limitation: "Row-by-row diffs are not computed.",
+        deltas: { row_count_delta: 10, column_count_delta: 0 },
+        schema_changes: { added_columns: [], removed_columns: [] },
+        methodology_disclosure: "Row-by-row diffs are not computed.",
       }),
       restoreDatasetVersion: vi.fn().mockResolvedValue({ version_number: 1 }),
       inspectDatasetVersionDependencies: vi.fn().mockResolvedValue({
