@@ -9,6 +9,7 @@ import {
   fetchModelEvaluation,
 } from "../../services/evaluationApi.js";
 import ClassificationEvaluationDashboard from "./ClassificationEvaluationDashboard.jsx";
+import RegressionEvaluationDashboard from "./RegressionEvaluationDashboard.jsx";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../optimization/optimization.css";
@@ -346,12 +347,10 @@ function EvaluationWorkspacePage({
               ) : renderRegressionDashboard ? (
                 renderRegressionDashboard({ detail, metricsData, diagnosticsData })
               ) : (
-                <section className="card">
-                  <h2>Regression Metrics</h2>
-                  <p className="muted">
-                    Detailed metrics loaded for {detail.n_observations} observations.
-                  </p>
-                </section>
+                <RegressionEvaluationDashboard
+                  metricsData={metricsData}
+                  diagnosticsData={diagnosticsData}
+                />
               )}
             </div>
           )}
