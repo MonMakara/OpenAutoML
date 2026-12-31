@@ -13,6 +13,7 @@ import {
 } from "../../services/lifecycleApi.js";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
+import LineageGraphPanel from "./LineageGraphPanel.jsx";
 import "./lifecycle.css";
 
 const DEFAULT_API = {
@@ -610,9 +611,13 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
                 </div>
               </div>
 
-              {renderLineagePanel && (
-                <div style={{ marginTop: "1rem" }}>{renderLineagePanel(selectedVersion)}</div>
-              )}
+              <div style={{ marginTop: "1rem" }}>
+                {renderLineagePanel ? (
+                  renderLineagePanel(selectedVersion)
+                ) : (
+                  <LineageGraphPanel mode="model_version" entityId={selectedVersion.id} />
+                )}
+              </div>
             </div>
           )}
         </section>

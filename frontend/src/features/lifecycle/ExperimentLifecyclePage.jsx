@@ -19,6 +19,7 @@ import {
 } from "../../services/lifecycleApi.js";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
+import LineageGraphPanel from "./LineageGraphPanel.jsx";
 import "./lifecycle.css";
 
 const DEFAULT_API = {
@@ -43,6 +44,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "timeline", label: "Activity Timeline" },
   { id: "versions", label: "Config Versions" },
+  { id: "lineage", label: "Lineage Graph" },
   { id: "notes", label: "Tags & Notes" },
 ];
 
@@ -517,6 +519,12 @@ function ExperimentLifecyclePage({
                   </div>
                 </>
               )}
+            </section>
+          )}
+
+          {activeTab === "lineage" && (
+            <section className="card">
+              <LineageGraphPanel mode="experiment" entityId={experimentId} />
             </section>
           )}
 
