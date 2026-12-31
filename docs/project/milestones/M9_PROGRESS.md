@@ -38,9 +38,9 @@
 | 24 | Frontend Classification Evaluation Dashboard | Completed | `db3c20c` | `ClassificationEvaluationDashboard.jsx` (metrics, per-class report, CM heatmap, ROC/PR/Cal/Threshold SVGs, errors) & Vitest passed |
 | 25 | Frontend Regression Evaluation Dashboard | Completed | `799f267` | `RegressionEvaluationDashboard.jsx` (10 metrics, negative R², residual/Q-Q SVGs, histograms, target ranges, top errors) & Vitest passed |
 | 26 | Frontend Comprehensive Model Comparison Dashboard | Completed | `b095a5d` | `ModelComparisonPage.jsx` on `#/evaluations/compare` (compatible groups, charts, separate held-out reports) & Vitest passed |
-| 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Completed | _in this commit_ | `FinalEvaluationReviewPage.jsx` on `#/evaluations/final` (prior test usage check, confirmation checkbox gate) & Vitest passed |
+| 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Completed | `70fa5d8` | `FinalEvaluationReviewPage.jsx` on `#/evaluations/final` (prior test usage check, confirmation checkbox gate) & Vitest passed |
 | 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Completed | `7db9502` | `reports.py` (16-section JSON, formula-safe CSV, HTML-escaped printable HTML, Markdown) |
-| 29 | Frontend Evaluation History Workspace | Pending | — | — |
+| 29 | Frontend Evaluation History Workspace | Completed | _in this commit_ | `EvaluationHistoryPage.jsx` on `#/evaluations` (filters, pagination, immutable badges, report links) & Vitest passed |
 | 30 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
 | 31 | Security review & hardening regression tests | Pending | — | — |
 | 32 | ML reliability & statistical boundary audit tests | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 29:** Implement `EvaluationHistoryPage.jsx` (`#/evaluations`) with filtering by problem type, evaluation source, and status, pagination, immutable final badges, report downloads, and cross-links from training/optimization workspaces, plus Vitest tests.
+- **Step 30:** Run performance & scalability benchmarks (`backend/tests/test_ml_evaluation_performance.py`) measuring exact `[M9 BENCH]` CPU timings for 10,000-row classification & regression evaluation, multiclass OvR curves, bounded visual sampling, and report rendering.

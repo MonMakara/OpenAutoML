@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import DatasetDetailPage from "./features/dataset-inspection/DatasetDetailPage.jsx";
 import EdaWorkspacePage from "./features/eda/EdaWorkspacePage.jsx";
+import EvaluationHistoryPage from "./features/evaluation/EvaluationHistoryPage.jsx";
 import EvaluationWorkspacePage from "./features/evaluation/EvaluationWorkspacePage.jsx";
 import FinalEvaluationReviewPage from "./features/evaluation/FinalEvaluationReviewPage.jsx";
 import ModelComparisonPage from "./features/evaluation/ModelComparisonPage.jsx";
@@ -134,14 +135,7 @@ function App() {
       {route.view === "evaluation_detail" && (
         <EvaluationWorkspacePage key={`eval-${route.runId}`} evaluationId={route.runId} />
       )}
-      {route.view === "evaluation_history" && (
-        <main className="card">
-          <h1>Evaluation History</h1>
-          <p className="muted">
-            <a href="#/evaluations/final">Run Final Evaluation</a>
-          </p>
-        </main>
-      )}
+      {route.view === "evaluation_history" && <EvaluationHistoryPage />}
       {route.view === "evaluation_compare" && <ModelComparisonPage />}
       {route.view === "evaluation_final" && (
         <FinalEvaluationReviewPage
