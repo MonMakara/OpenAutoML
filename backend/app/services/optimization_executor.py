@@ -1,17 +1,17 @@
-"""Bounded local subprocess manager for non-blocking background hyperparameter optimization."""
+"""Unified background job manager adapter for hyperparameter optimization (Step 20 / AML-110)."""
 
 import logging
 import os
-from pathlib import Path
-import subprocess
-import sys
-import threading
-import time
 
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
 from app.core.database import DatabaseError, DatabaseManager
+from app.jobs.exceptions import JobQueueFullError
+from app.jobs.models import JobResourceSpec, JobStatus, JobSubmissionSpec, JobType
+from app.jobs.resources import ExecutionResourceLimits
+from app.jobs.resume import ResumeCapability
+from app.jobs.worker_manager import WorkerExitResult
 from app.ml_engine.optimization.common import (
     MAX_CONCURRENT_OPTIMIZATION_RUNS,
     TERMINAL_OPTIMIZATION_STATUSES,
@@ -22,9 +22,9 @@ from app.ml_engine.optimization.common import (
 from app.models.dataset import utc_now
 from app.repositories.optimization_repository import SQLAlchemyOptimizationRepository
 from app.services.exceptions import ServiceError
+from app.services.unified_job_runtime import DomainExitOutcome, DomainJobHooks, UnifiedJobRuntime
 
 logger = logging.getLogger(__name__)
-BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 class OptimizationConcurrencyError(ServiceError):
@@ -46,8 +46,19 @@ def _pid_is_alive(pid: int | None) -> bool:
         return False
 
 
+def _map_optimization_status(domain_status: str | None) -> JobStatus:
+    mapping = {
+        OptimizationRunStatus.COMPLETED.value: JobStatus.COMPLETED,
+        OptimizationRunStatus.PARTIALLY_COMPLETED.value: JobStatus.PARTIALLY_COMPLETED,
+        OptimizationRunStatus.FAILED.value: JobStatus.FAILED,
+        OptimizationRunStatus.CANCELLED.value: JobStatus.CANCELLED,
+        OptimizationRunStatus.INTERRUPTED.value: JobStatus.INTERRUPTED,
+    }
+    return mapping.get(str(domain_status or ""), JobStatus.FAILED)
+
+
 class OptimizationJobManager:
-    """Spawns isolated optimization worker subprocesses with bounded concurrency & recovery."""
+    """Routes hyperparameter optimization runs through UnifiedJobRuntime preserving completed trials."""
 
     def __init__(
         self,
@@ -55,38 +66,133 @@ class OptimizationJobManager:
         db_manager: DatabaseManager,
         settings: Settings,
         max_concurrent_runs: int = MAX_CONCURRENT_OPTIMIZATION_RUNS,
+        unified_runtime: UnifiedJobRuntime | None = None,
     ) -> None:
         self._db = db_manager
         self._settings = settings
         self._max_concurrent = max(1, int(max_concurrent_runs))
-        self._lock = threading.Lock()
-        self._procs: dict[str, subprocess.Popen[bytes]] = {}
+        self._owns_runtime = unified_runtime is None
+        self._runtime = unified_runtime or UnifiedJobRuntime(
+            db_manager=db_manager,
+            settings=settings,
+            limits=ExecutionResourceLimits(
+                max_concurrent_jobs=self._max_concurrent,
+                max_cpu_workers=self._max_concurrent,
+            ),
+        )
+        self._runtime.register_domain_hooks(
+            JobType.OPTIMIZATION,
+            DomainJobHooks(
+                on_cancel=self._on_domain_cancel,
+                on_exit=self._on_domain_exit,
+                get_domain_status=self._get_domain_status,
+                prepare_retry=self._prepare_domain_continuation,
+                prepare_resume=self._prepare_domain_continuation,
+            ),
+        )
 
-    def _reap_finished(self) -> None:
-        finished = [rid for rid, proc in self._procs.items() if proc.poll() is not None]
-        for rid in finished:
-            self._procs.pop(rid, None)
+    @property
+    def runtime(self) -> UnifiedJobRuntime:
+        return self._runtime
 
-    def _wait_for_exiting_terminal_runs(self, *, timeout_seconds: float = 2.0) -> None:
-        with self._lock:
-            candidates = list(self._procs.items())
-        if not candidates:
-            return
-        terminal_procs: list[subprocess.Popen[bytes]] = []
+    def _get_domain_status(self, run_id: str) -> str | None:
+        try:
+            with self._db.session_scope() as session:
+                run = SQLAlchemyOptimizationRepository(session).get_run(run_id)
+                return run.status if run is not None else None
+        except (OperationalError, DatabaseError):
+            return None
+
+    def _on_domain_cancel(self, run_id: str) -> None:
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyOptimizationRepository(session)
+            run = repo.get_run(run_id)
+            if run is None or run.status in TERMINAL_OPTIMIZATION_STATUSES:
+                return
+            repo.update_run_fields(
+                run,
+                cancel_requested=True,
+                status=OptimizationRunStatus.CANCELLING.value,
+            )
+
+    def _on_domain_exit(self, result: WorkerExitResult) -> DomainExitOutcome:
+        run_id = result.entity_id
         try:
             with self._db.session_scope() as session:
                 repo = SQLAlchemyOptimizationRepository(session)
-                for rid, proc in candidates:
-                    rec = repo.get_run(rid)
-                    if rec is not None and rec.status in TERMINAL_OPTIMIZATION_STATUSES:
-                        terminal_procs.append(proc)
-        except (OperationalError, DatabaseError):
-            return
-        for proc in terminal_procs:
-            try:
-                proc.wait(timeout=timeout_seconds)
-            except subprocess.TimeoutExpired:
-                pass
+                run = repo.get_run(run_id)
+                if run is None:
+                    return DomainExitOutcome(
+                        status=JobStatus.FAILED,
+                        error_code="optimization_run_missing",
+                        error_message="Optimization run record not found after worker exit.",
+                    )
+                if run.status not in TERMINAL_OPTIMIZATION_STATUSES:
+                    now = utc_now()
+                    if run.cancel_requested:
+                        repo.update_run_fields(
+                            run,
+                            status=OptimizationRunStatus.CANCELLED.value,
+                            current_stage=OptimizationStage.CANCELLED.value,
+                            completed_at=now,
+                        )
+                        trials, _ = repo.list_trials(run_id)
+                        for tr in trials:
+                            if tr.status in (TrialStatus.PENDING.value, TrialStatus.RUNNING.value):
+                                repo.update_trial_fields(
+                                    tr,
+                                    status=TrialStatus.CANCELLED.value,
+                                    error_code="Cancelled",
+                                    error_message="Optimization run was cancelled.",
+                                )
+                    else:
+                        repo.update_run_fields(
+                            run,
+                            status=OptimizationRunStatus.FAILED.value,
+                            current_stage=OptimizationStage.FAILED.value,
+                            error_message=(
+                                f"Optimization worker exited unexpectedly (code {result.exit_code})."
+                            ),
+                            completed_at=now,
+                        )
+                return DomainExitOutcome(
+                    status=_map_optimization_status(run.status),
+                    error_code=(
+                        None if run.status in ("completed", "partially_completed") else run.status
+                    ),
+                    error_message=run.error_message,
+                    execution_summary={
+                        "optimization_run_id": run.id,
+                        "method": run.method,
+                        "completed_trials": run.completed_trials,
+                        "failed_trials": run.failed_trials,
+                        "pruned_trials": run.pruned_trials,
+                        "max_trials": run.max_trials,
+                    },
+                )
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed reconciling optimization run %s after worker exit", run_id)
+            return DomainExitOutcome(
+                status=JobStatus.FAILED,
+                error_code="reconciliation_error",
+                error_message="Failed reconciling optimization run after worker exit.",
+            )
+
+    def _prepare_domain_continuation(self, run_id: str) -> None:
+        """Reset run status for continuation while strictly preserving completed trial records."""
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyOptimizationRepository(session)
+            run = repo.get_run(run_id)
+            if run is None:
+                return
+            repo.update_run_fields(
+                run,
+                status=OptimizationRunStatus.PENDING.value,
+                current_stage=OptimizationStage.QUEUED.value,
+                cancel_requested=False,
+                error_message=None,
+                completed_at=None,
+            )
 
     def recover_interrupted_runs(self) -> int:
         """Mark stale active optimization runs whose worker process no longer exists as interrupted."""
@@ -95,7 +201,8 @@ class OptimizationJobManager:
             with self._db.session_scope() as session:
                 repo = SQLAlchemyOptimizationRepository(session)
                 for run in repo.list_active_runs():
-                    if run.id in self._procs and self._procs[run.id].poll() is None:
+                    job_id = self._runtime.get_job_id_by_entity(JobType.OPTIMIZATION, run.id) or ""
+                    if self._runtime.worker_manager.get_handle(job_id) is not None:
                         continue
                     if _pid_is_alive(run.worker_pid):
                         continue
@@ -109,119 +216,59 @@ class OptimizationJobManager:
             return 0
         return recovered
 
+    def get_job_id_for_run(self, run_id: str) -> str | None:
+        return self._runtime.get_job_id_by_entity(JobType.OPTIMIZATION, run_id)
+
     def submit_run(self, run_id: str) -> int:
-        """Launch an isolated worker subprocess for a persisted `OptimizationRun`."""
-        with self._lock:
-            self._reap_finished()
-            at_capacity = len(self._procs) >= self._max_concurrent
-        if at_capacity:
-            self._wait_for_exiting_terminal_runs()
-
-        with self._lock:
-            self._reap_finished()
-            if run_id in self._procs:
-                raise OptimizationConcurrencyError("This optimization run is already executing.")
-            if len(self._procs) >= self._max_concurrent:
-                raise OptimizationConcurrencyError(
-                    f"Maximum concurrent optimization runs ({self._max_concurrent}) already "
-                    "active. Wait for the active run to finish or cancel it first."
-                )
-
-            env = dict(os.environ)
-            env["OMP_NUM_THREADS"] = "1"
-            env["OPENBLAS_NUM_THREADS"] = "1"
-            env["MKL_NUM_THREADS"] = "1"
-            env["NUMEXPR_NUM_THREADS"] = "1"
-            env["PYTHONUNBUFFERED"] = "1"
-
-            cmd = [
-                sys.executable,
-                "-m",
-                "app.services.optimization_worker",
-                "--run-id",
-                run_id,
-                "--database-url",
-                self._settings.resolved_database_url,
-                "--storage-dir",
-                str(self._settings.storage_dir.resolve()),
-            ]
-            proc = subprocess.Popen(  # noqa: S603 — fixed internal python module invocation
-                cmd,
-                cwd=str(BACKEND_ROOT),
-                env=env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            self._procs[run_id] = proc
-            pid = int(proc.pid)
-
-        watcher = threading.Thread(
-            target=self._watch_process,
-            args=(run_id, proc),
-            daemon=True,
-            name=f"opt-watch-{run_id[:8]}",
-        )
-        watcher.start()
-        return pid
-
-    def _watch_process(self, run_id: str, proc: subprocess.Popen[bytes]) -> None:
-        rc = proc.wait()
-        with self._lock:
-            self._procs.pop(run_id, None)
-
+        """Enqueue a persisted OptimizationRun into UnifiedJobRuntime and dispatch when ready."""
+        display_name = f"Optimization Run {run_id[:8]}"
+        dataset_id: str | None = None
+        experiment_id: str | None = None
+        request_cfg: dict[str, str | int] = {}
         try:
             with self._db.session_scope() as session:
-                repo = SQLAlchemyOptimizationRepository(session)
-                run = repo.get_run(run_id)
-                if run is None or run.status in TERMINAL_OPTIMIZATION_STATUSES:
-                    return
-                now = utc_now()
-                if run.cancel_requested:
-                    repo.update_run_fields(
-                        run,
-                        status=OptimizationRunStatus.CANCELLED.value,
-                        current_stage=OptimizationStage.CANCELLED.value,
-                        completed_at=now,
-                    )
-                    trials, _ = repo.list_trials(run_id)
-                    for tr in trials:
-                        if tr.status in (TrialStatus.PENDING.value, TrialStatus.RUNNING.value):
-                            repo.update_trial_fields(
-                                tr,
-                                status=TrialStatus.CANCELLED.value,
-                                error_code="Cancelled",
-                                error_message="Optimization run was cancelled.",
-                            )
-                else:
-                    repo.update_run_fields(
-                        run,
-                        status=OptimizationRunStatus.FAILED.value,
-                        current_stage=OptimizationStage.FAILED.value,
-                        error_message=f"Optimization worker exited unexpectedly (code {rc}).",
-                        completed_at=now,
-                    )
-        except Exception:  # noqa: BLE001
-            logger.exception("Failed updating optimization run %s after worker exit", run_id)
+                run = SQLAlchemyOptimizationRepository(session).get_run(run_id)
+                if run is not None:
+                    display_name = run.name or display_name
+                    dataset_id = run.dataset_id
+                    experiment_id = run.experiment_id
+                    request_cfg = {
+                        "problem_type": run.problem_type,
+                        "method": run.method,
+                        "profile": run.profile,
+                        "primary_metric": run.primary_metric,
+                        "max_trials": run.max_trials,
+                    }
+        except (OperationalError, DatabaseError):
+            pass
+
+        spec = JobSubmissionSpec(
+            job_type=JobType.OPTIMIZATION,
+            display_name=display_name,
+            entity_id=run_id,
+            dataset_id=dataset_id,
+            experiment_id=experiment_id,
+            request_config=request_cfg,
+            resource_spec=JobResourceSpec(cpu_workers=1, blas_threads=1),
+        )
+        try:
+            _job_id, pid = self._runtime.submit_job(
+                spec, resume_capability=ResumeCapability.CONTINUATION_FROM_COMPLETED_UNITS.value
+            )
+            return pid
+        except JobQueueFullError as exc:
+            raise OptimizationConcurrencyError(str(exc)) from exc
 
     def request_cancel(self, run_id: str, *, grace_seconds: float = 2.0) -> str:
-        """Safely request cancellation; marks cancelled only once execution actually stops."""
-        with self._db.session_scope() as session:
-            repo = SQLAlchemyOptimizationRepository(session)
-            run = repo.get_run(run_id)
-            if run is None:
-                return OptimizationRunStatus.FAILED.value
-            if run.status in TERMINAL_OPTIMIZATION_STATUSES:
-                return run.status
-            repo.update_run_fields(
-                run,
-                cancel_requested=True,
-                status=OptimizationRunStatus.CANCELLING.value,
-            )
-
-        with self._lock:
-            proc = self._procs.get(run_id)
-
-        if proc is None or proc.poll() is not None:
+        """Safely cancel an optimization run preserving completed trials."""
+        self._on_domain_cancel(run_id)
+        outcome = self._runtime.cancel_by_entity(
+            JobType.OPTIMIZATION,
+            run_id,
+            reason="Optimization run cancellation requested by user.",
+            grace_seconds=grace_seconds,
+        )
+        if outcome is not None and outcome.status == JobStatus.CANCELLED.value:
             with self._db.session_scope() as session:
                 repo = SQLAlchemyOptimizationRepository(session)
                 run = repo.get_run(run_id)
@@ -233,41 +280,23 @@ class OptimizationJobManager:
                         completed_at=utc_now(),
                     )
             return OptimizationRunStatus.CANCELLED.value
+        if outcome is not None:
+            return outcome.status
 
-        def _enforce_stop() -> None:
-            deadline = time.monotonic() + max(0.2, grace_seconds)
-            while time.monotonic() < deadline:
-                if proc.poll() is not None:
-                    return
-                time.sleep(0.1)
-            if proc.poll() is None:
-                try:
-                    proc.terminate()
-                except OSError:
-                    return
-                try:
-                    proc.wait(timeout=2.0)
-                except subprocess.TimeoutExpired:
-                    try:
-                        proc.kill()
-                    except OSError:
-                        pass
-
-        threading.Thread(target=_enforce_stop, daemon=True).start()
-        return OptimizationRunStatus.CANCELLING.value
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyOptimizationRepository(session)
+            run = repo.get_run(run_id)
+            if run is None:
+                return OptimizationRunStatus.FAILED.value
+            if run.status not in TERMINAL_OPTIMIZATION_STATUSES:
+                repo.update_run_fields(
+                    run,
+                    status=OptimizationRunStatus.CANCELLED.value,
+                    current_stage=OptimizationStage.CANCELLED.value,
+                    completed_at=utc_now(),
+                )
+            return OptimizationRunStatus.CANCELLED.value
 
     def shutdown(self) -> None:
-        with self._lock:
-            active = list(self._procs.items())
-        for _rid, proc in active:
-            if proc.poll() is None:
-                try:
-                    proc.terminate()
-                    proc.wait(timeout=3.0)
-                except Exception:  # noqa: BLE001
-                    try:
-                        proc.kill()
-                    except OSError:
-                        pass
-        with self._lock:
-            self._procs.clear()
+        if self._owns_runtime:
+            self._runtime.shutdown()

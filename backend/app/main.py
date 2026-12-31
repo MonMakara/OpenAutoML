@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     optimization_executor = OptimizationJobManager(
         db_manager=db_manager,
         settings=active_settings,
+        unified_runtime=unified_job_runtime,
     )
     evaluation_executor = EvaluationJobManager(
         db_manager=db_manager,
