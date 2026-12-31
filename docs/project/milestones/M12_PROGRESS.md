@@ -1,0 +1,60 @@
+# Milestone 12 Progress Tracker (`AML-120`)
+
+- **Milestone:** 12 — Experiment Management, Model Registry and Reproducibility
+- **Task ID:** `AML-120`
+- **Branch:** `feature/aml-120-experiment-management`
+- **Base Commit (`main`):** `82893bd` (Milestones 1–11 verified & merged; 430 backend tests + 65 frontend tests across 39 files; Alembic head `0008_create_job_management_tables`)
+- **Progress Policy:** Updated inside the same commit as every validated implementation step (no progress-only commits).
+
+---
+
+## Implementation Steps
+
+| Step | Description | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Architecture audit & lifecycle tracking foundation (`ADR-015`) | Completed | _in this commit_ | Audited M1–M11 entities, created `ADR-015`, `app/lifecycle/{__init__,exceptions}.py`, `test_lifecycle_architecture.py` |
+| 2 | Database integration & Alembic migration `0009_create_lifecycle_and_registry_tables` | Pending | — | — |
+| 3 | Experiment lifecycle management (archive/restore/pin/notes/search/filter) | Pending | — | — |
+| 4 | Immutable dataset version tracking | Pending | — | — |
+| 5 | Dataset version comparison | Pending | — | — |
+| 6 | Configuration version tracking & structured diffing | Pending | — | — |
+| 7 | Unified experiment activity timeline | Pending | — | — |
+| 8 | Centralized model registry architecture | Pending | — | — |
+| 9 | Model version management & schema compatibility | Pending | — | — |
+| 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Pending | — | — |
+| 11 | Structured model cards (auto facts vs user fields + export) | Pending | — | — |
+| 12 | Complete forward & backward artifact lineage | Pending | — | — |
+| 13 | Execution environment snapshots | Pending | — | — |
+| 14 | Portable deterministic reproduction manifests | Pending | — | — |
+| 15 | Controlled experiment reproduction engine (M11 job integration) | Pending | — | — |
+| 16 | Tolerance-aware reproducibility verification | Pending | — | — |
+| 17 | Compatible cross-experiment & historical run comparison | Pending | — | — |
+| 18 | Experiment & model tags, notes, search & sanitization | Pending | — | — |
+| 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Pending | — | — |
+| 20 | Safe untrusted experiment/manifest import & review | Pending | — | — |
+| 21 | Reference-aware deletion & archival lifecycle management | Pending | — | — |
+| 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Pending | — | — |
+| 23 | Frontend Enhanced Experiment Workspace | Pending | — | — |
+| 24 | Frontend Dataset Version Management interface | Pending | — | — |
+| 25 | Frontend Centralized Model Registry (`#/models`) | Pending | — | — |
+| 26 | Frontend Interactive Accessible SVG Lineage Visualization | Pending | — | — |
+| 27 | Frontend Reproducibility Workspace | Pending | — | — |
+| 28 | Frontend Historical Comparison extension | Pending | — | — |
+| 29 | Frontend Safe Import & Export Portability tools | Pending | — | — |
+| 30 | Performance & scalability benchmarks | Pending | — | — |
+| 31 | Security & privacy audit regression tests | Pending | — | — |
+| 32 | Machine learning reliability & lineage integrity audit | Pending | — | — |
+| 33 | Complete backend & frontend quality gates | Pending | — | — |
+| 34 | End-to-end verification (classification, regression, versions, registry, repro, restart) | Pending | — | — |
+| 35 | Final documentation & Milestone 12 report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. All Milestone 1–11 foundations verified on `main` (`82893bd`). Zero new mandatory dependencies required.
+
+## Important Architecture Decisions
+- **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
+
+## Next Implementation Action
+- **Step 2 (Database Integration):** Implement SQLAlchemy ORM models (`backend/app/models/lifecycle.py`), additive columns on `experiments`, Alembic migration `0009_create_lifecycle_and_registry_tables.py`, `SQLAlchemyLifecycleRepository`, and migration/concurrency tests.
