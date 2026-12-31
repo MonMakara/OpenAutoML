@@ -14,8 +14,8 @@
 | --- | --- | --- | --- | --- |
 | 1 | Repository audit & unified evaluation architecture (`ADR-011`) | Completed | `f53972c` | `ml_engine/evaluation/{__init__,common,exceptions}.py`, `ADR-011`, `test_ml_evaluation_architecture.py` |
 | 2 | Evaluation source management & provenance tracking | Completed | `2e7f3b4` | `sources.py` (`EvaluationProvenance`, partition overlap checks, purpose guards, repeated-CV dedup) |
-| 3 | Trusted pipeline prediction & artifact integration | Completed | _in this commit_ | `predictions.py` (schema/checksum verification, classification proba/decision/threshold + regression original units) |
-| 4 | Controlled final held-out test evaluation & reuse tracking | Pending | — | — |
+| 3 | Trusted pipeline prediction & artifact integration | Completed | `e43dbd9` | `predictions.py` (schema/checksum verification, classification proba/decision/threshold + regression original units) |
+| 4 | Controlled final held-out test evaluation & reuse tracking | Completed | _in this commit_ | `held_out.py` (confirmation gate, zero refitting guard, idempotency fingerprint, prior test-usage tracking) |
 | 5 | Classification confusion matrices (raw & normalized) | Pending | — | — |
 | 6 | Detailed classification reports (per-class & averages) | Pending | — | — |
 | 7 | ROC curves & AUC analysis (binary & multiclass OvR) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 4:** Implement `backend/app/ml_engine/evaluation/held_out.py` (controlled final held-out test evaluation protocol, explicit confirmation check, idempotency fingerprint, prior test-usage tracking & warnings, zero test refitting) plus leakage & integration tests.
+- **Step 5:** Implement `backend/app/ml_engine/evaluation/classification_cm.py` (binary & multiclass confusion matrices with raw, `true`, `pred`, and `all` normalizations, TP/TN/FP/FN, missing-class safety & high-cardinality limits) plus unit tests.
