@@ -35,8 +35,8 @@
 | 21 | Reference-aware deletion & archival lifecycle management | Completed | `e02fc8c` | `app/lifecycle/reference_lifecycle.py` (dependency inspection + safe deletion blocking active jobs, non-archived models & preserving immutable evaluations; `test_lifecycle_references.py` passed) |
 | 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Completed | `0974ca0` | `schemas/lifecycle.py`, `services/lifecycle_service.py`, `api/lifecycle.py`, `api/router.py` (all M12 REST routes, safe headers, 404/409/422 mapping, zero `storage_key` leaks; `test_lifecycle_api.py` passed) |
 | 23 | Frontend Enhanced Experiment Workspace | Completed | `e7a039a` | `services/lifecycleApi.js`, `features/lifecycle/{lifecycle.css,ExperimentLifecyclePage.jsx}`, `App.jsx` (`#/experiments/:id/hub`), `ExperimentManagementPage.jsx`, Vitest + ESLint + Vite build passed |
-| 24 | Frontend Dataset Version Management interface | Completed | _in this commit_ | `DatasetVersionsPanel.jsx` integrated into `DatasetDetailPage.jsx` (list, upload, compare, restore, dependency inspection), `DatasetVersionsPanel.test.jsx` + ESLint + Vite build passed |
-| 25 | Frontend Centralized Model Registry (`#/models`) | Pending | — | — |
+| 24 | Frontend Dataset Version Management interface | Completed | `22eb6f1` | `DatasetVersionsPanel.jsx` integrated into `DatasetDetailPage.jsx` (list, upload, compare, restore, dependency inspection), `DatasetVersionsPanel.test.jsx` + ESLint + Vite build passed |
+| 25 | Frontend Centralized Model Registry (`#/models`) | Completed | _in this commit_ | `ModelRegistryPage.jsx` (`#/models`, Dashboard link, zero external uploads, lifecycle states + non-deployment disclosure, SHA-256 verification, Model Card viewer/export), `ModelRegistryPage.test.jsx` + ESLint + Vite build passed |
 | 26 | Frontend Interactive Accessible SVG Lineage Visualization | Pending | — | — |
 | 27 | Frontend Reproducibility Workspace | Pending | — | — |
 | 28 | Frontend Historical Comparison extension | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 25 (Frontend Centralized Model Registry):** Implement `ModelRegistryPage.jsx` (`#/models`), link from `DashboardPage.jsx`, with model registration from existing trained/optimized artifacts, lifecycle state controls, integrity check, and Model Card viewer/export.
+- **Step 26 (Frontend Interactive Accessible SVG Lineage Visualization):** Implement `LineageGraphPanel.jsx` (zero-dependency SVG DAG grouped by stage with clickable nodes, missing-reference badges, and structured list fallback) and embed it in both `ExperimentLifecyclePage` and `ModelRegistryPage`.

@@ -51,6 +51,9 @@ function DashboardPage() {
           </p>
         </div>
         <div className="eda-header-actions">
+          <a href="#/models" className="btn btn-secondary btn-sm">
+            Model Registry
+          </a>
           <a href="#/jobs" className="btn btn-secondary btn-sm">
             Job Center
           </a>
