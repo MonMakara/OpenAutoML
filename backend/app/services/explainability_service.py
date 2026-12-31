@@ -1,13 +1,19 @@
 """Application service for Explainable AI (Phase 10A independent boundaries)."""
 
-from collections import OrderedDict
-from datetime import UTC, datetime
-import threading
+from datetime import UTC
+import hashlib
+import io
+import json
+import platform
 from typing import Any
 from uuid import uuid4
 
+import numpy as np
+import pandas as pd
+import sklearn
+
 from app.core.database import DatabaseManager
-from app.core.storage import StorageService
+from app.core.storage import StorageError, StorageService
 from app.ml_engine.explainability.artifact_context import (
     ExplainedArtifactContext,
     build_artifact_context,
@@ -38,8 +44,11 @@ from app.ml_engine.explainability.permutation import compute_permutation_importa
 from app.ml_engine.explainability.registry import DEFAULT_EXPLANATION_REGISTRY
 from app.ml_engine.explainability.reports import generate_explainability_report
 from app.ml_engine.explainability.shap_global import compute_global_shap_summary
+from app.models.dataset import utc_now
+from app.models.explainability import ExplainabilityRun
 from app.repositories.evaluation_repository import SQLAlchemyEvaluationRepository
 from app.repositories.experiment_repository import SQLAlchemyExperimentRepository
+from app.repositories.explainability_repository import SQLAlchemyExplainabilityRepository
 from app.repositories.optimization_repository import SQLAlchemyOptimizationRepository
 from app.repositories.training_repository import SQLAlchemyTrainingRepository
 from app.schemas.explainability import (
@@ -52,34 +61,28 @@ from app.services.split_manifest_store import SplitManifestStore
 from app.services.training_artifact_store import TrainingArtifactStore
 
 
-class _InMemoryExplainabilityStore:
-    """Bounded LRU store for Phase 10A runs (database persistence added in Phase 10B)."""
-
-    def __init__(self, max_items: int = 32) -> None:
-        self._max_items = max_items
-        self._lock = threading.Lock()
-        self._runs: OrderedDict[str, dict[str, Any]] = OrderedDict()
-
-    def put(self, run_id: str, payload: dict[str, Any]) -> None:
-        with self._lock:
-            self._runs[run_id] = payload
-            self._runs.move_to_end(run_id)
-            while len(self._runs) > self._max_items:
-                self._runs.popitem(last=False)
-
-    def get(self, run_id: str) -> dict[str, Any] | None:
-        with self._lock:
-            item = self._runs.get(run_id)
-            if item is not None:
-                self._runs.move_to_end(run_id)
-            return item
+def _collect_dependency_versions() -> dict[str, str]:
+    return {
+        "python": platform.python_version(),
+        "scikit_learn": sklearn.__version__,
+        "pandas": pd.__version__,
+        "numpy": np.__version__,
+    }
 
 
-_PHASE_10A_RUN_STORE = _InMemoryExplainabilityStore()
+def _json_loads(raw: str | None, default: Any) -> Any:
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return default
 
 
 class ExplainabilityService:
-    """Coordinates trusted artifacts, split manifests, and pure XAI computation."""
+    """Coordinates trusted artifacts, split manifests, SQLite persistence, and XAI computation."""
+
+    RESULTS_STORAGE_CATEGORY = "reports"
 
     def __init__(
         self,
@@ -87,14 +90,12 @@ class ExplainabilityService:
         access_service: DatasetAccessService,
         db_manager: DatabaseManager,
         storage_service: StorageService,
-        run_store: _InMemoryExplainabilityStore | None = None,
     ) -> None:
         self._access = access_service
         self._db = db_manager
         self._storage = storage_service
         self._artifact_store = TrainingArtifactStore(storage_service)
         self._manifest_store = SplitManifestStore(storage_service)
-        self._runs = run_store or _PHASE_10A_RUN_STORE
 
     def list_methods(self) -> dict[str, Any]:
         return {
@@ -322,56 +323,162 @@ class ExplainabilityService:
         )
 
         run_id = str(uuid4())
-        created_at = datetime.now(UTC).isoformat()
-        record = {
-            "run_id": run_id,
-            "artifact_id": resolved_art_id,
-            "artifact_source": resolved_art_src,
-            "evaluation_id": payload.evaluation_id,
-            "evaluation_context": ev_ctx,
-            "model_id": ctx.model_id,
-            "model_display_name": ctx.display_name,
-            "problem_type": ctx.problem_type,
-            "dataset_id": ctx.dataset_id,
-            "experiment_id": ctx.experiment_id,
-            "split_id": ctx.split_id,
-            "status": "completed",
-            "requested_methods": list(payload.methods),
-            "available_sections": sorted(sections.keys()),
-            "data_selection": sel.to_metadata(),
-            "feature_lineage": lineage.to_list(),
-            "sections": sections,
-            "insights": insights,
-            "warnings": warnings,
-            "non_causal_disclaimer": NON_CAUSAL_DISCLAIMER,
-            "created_at": created_at,
-        }
-        self._runs.put(run_id, record)
-        return self._summary_view(record)
+        now = utc_now()
+        dep_versions = _collect_dependency_versions()
+        lineage_list = lineage.to_list()
+        sel_meta = sel.to_metadata()
+        params_dict = payload.model_dump(mode="json")
+
+        payload_blob = json.dumps(
+            {
+                "sections": sections,
+                "feature_lineage": lineage_list,
+            },
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        stored_blob = self._storage.save_stream(
+            self.RESULTS_STORAGE_CATEGORY,
+            io.BytesIO(payload_blob),
+            extension=".json",
+        )
+
+        record = ExplainabilityRun(
+            id=run_id,
+            dataset_id=ctx.dataset_id,
+            experiment_id=ctx.experiment_id,
+            evaluation_id=payload.evaluation_id,
+            artifact_id=resolved_art_id,
+            artifact_source=resolved_art_src,
+            model_id=ctx.model_id,
+            model_display_name=ctx.display_name,
+            problem_type=ctx.problem_type,
+            split_id=ctx.split_id,
+            status="completed",
+            requested_methods_json=json.dumps(list(payload.methods)),
+            available_sections_json=json.dumps(sorted(sections.keys())),
+            data_selection_json=json.dumps(sel_meta),
+            parameters_json=json.dumps(params_dict),
+            feature_lineage_json=json.dumps(lineage_list),
+            insights_json=json.dumps(insights),
+            evaluation_context_json=json.dumps(ev_ctx) if ev_ctx is not None else None,
+            warnings_json=json.dumps(warnings),
+            dependency_versions_json=json.dumps(dep_versions),
+            results_storage_key=stored_blob.storage_key,
+            results_sha256=stored_blob.sha256_checksum,
+            duration_seconds=0.0,
+            started_at=now,
+            completed_at=now,
+        )
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyExplainabilityRepository(session)
+            repo.create(record)
+            return self._record_to_summary(record)
 
     @staticmethod
-    def _summary_view(record: dict[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in record.items() if k != "sections"}
+    def _record_to_summary(rec: ExplainabilityRun) -> dict[str, Any]:
+        return {
+            "run_id": rec.id,
+            "artifact_id": rec.artifact_id,
+            "artifact_source": rec.artifact_source,
+            "evaluation_id": rec.evaluation_id,
+            "evaluation_context": _json_loads(rec.evaluation_context_json, None),
+            "model_id": rec.model_id,
+            "model_display_name": rec.model_display_name,
+            "problem_type": rec.problem_type,
+            "dataset_id": rec.dataset_id,
+            "experiment_id": rec.experiment_id,
+            "split_id": rec.split_id,
+            "status": rec.status,
+            "requested_methods": _json_loads(rec.requested_methods_json, []),
+            "available_sections": _json_loads(rec.available_sections_json, []),
+            "data_selection": _json_loads(rec.data_selection_json, {}),
+            "feature_lineage": _json_loads(rec.feature_lineage_json, []),
+            "insights": _json_loads(rec.insights_json, []),
+            "warnings": _json_loads(rec.warnings_json, []),
+            "dependency_versions": _json_loads(rec.dependency_versions_json, {}),
+            "non_causal_disclaimer": NON_CAUSAL_DISCLAIMER,
+            "created_at": rec.created_at.astimezone(UTC).isoformat(),
+        }
+
+    def _load_sections_blob(self, rec: ExplainabilityRun) -> dict[str, Any]:
+        if not rec.results_storage_key or not rec.results_sha256:
+            return {}
+        try:
+            with self._storage.open_file(
+                self.RESULTS_STORAGE_CATEGORY, rec.results_storage_key
+            ) as fh:
+                raw = fh.read()
+        except StorageError as exc:
+            raise ServiceError(
+                "Persisted explainability results are unavailable in storage.",
+                code="EXPLAINABILITY_RESULTS_MISSING",
+                status_code=404,
+            ) from exc
+        if hashlib.sha256(raw).hexdigest() != rec.results_sha256:
+            raise ServiceError(
+                "Explainability results SHA-256 verification failed.",
+                code="EXPLAINABILITY_INTEGRITY_ERROR",
+                status_code=409,
+            )
+        parsed = json.loads(raw.decode("utf-8"))
+        return dict(parsed.get("sections") or {})
+
+    def list_runs(
+        self,
+        *,
+        dataset_id: str | None = None,
+        experiment_id: str | None = None,
+        artifact_id: str | None = None,
+        evaluation_id: str | None = None,
+        status: str | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        with self._db.session_scope() as session:
+            repo = SQLAlchemyExplainabilityRepository(session)
+            items, total = repo.list_runs(
+                dataset_id=dataset_id,
+                experiment_id=experiment_id,
+                artifact_id=artifact_id,
+                evaluation_id=evaluation_id,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return {
+                "items": [self._record_to_summary(item) for item in items],
+                "pagination": {
+                    "total": total,
+                    "limit": limit,
+                    "offset": offset,
+                    "has_more": (offset + len(items)) < total,
+                },
+            }
 
     def get_run(self, run_id: str) -> dict[str, Any]:
-        rec = self._runs.get(run_id)
-        if rec is None:
-            raise ServiceError(
-                f"Explainability run '{run_id}' was not found.",
-                code="EXPLAINABILITY_RUN_NOT_FOUND",
-                status_code=404,
-            )
-        return self._summary_view(rec)
+        with self._db.session_scope() as session:
+            rec = SQLAlchemyExplainabilityRepository(session).get(run_id)
+            if rec is None:
+                raise ServiceError(
+                    f"Explainability run '{run_id}' was not found.",
+                    code="EXPLAINABILITY_RUN_NOT_FOUND",
+                    status_code=404,
+                )
+            return self._record_to_summary(rec)
 
     def get_run_section(self, run_id: str, section_keys: tuple[str, ...]) -> dict[str, Any]:
-        rec = self._runs.get(run_id)
-        if rec is None:
-            raise ServiceError(
-                f"Explainability run '{run_id}' was not found.",
-                code="EXPLAINABILITY_RUN_NOT_FOUND",
-                status_code=404,
-            )
-        found = {k: rec["sections"][k] for k in section_keys if k in rec["sections"]}
+        with self._db.session_scope() as session:
+            rec = SQLAlchemyExplainabilityRepository(session).get(run_id)
+            if rec is None:
+                raise ServiceError(
+                    f"Explainability run '{run_id}' was not found.",
+                    code="EXPLAINABILITY_RUN_NOT_FOUND",
+                    status_code=404,
+                )
+            summary = self._record_to_summary(rec)
+            sections = self._load_sections_blob(rec)
+        found = {k: sections[k] for k in section_keys if k in sections}
         if not found:
             raise ServiceError(
                 f"Requested section(s) {list(section_keys)} were not computed in run '{run_id}'.",
@@ -380,9 +487,9 @@ class ExplainabilityService:
             )
         return {
             "run_id": run_id,
-            "artifact_id": rec["artifact_id"],
-            "model_id": rec["model_id"],
-            "problem_type": rec["problem_type"],
+            "artifact_id": summary["artifact_id"],
+            "model_id": summary["model_id"],
+            "problem_type": summary["problem_type"],
             "results": found,
             "non_causal_disclaimer": NON_CAUSAL_DISCLAIMER,
         }
@@ -464,14 +571,18 @@ class ExplainabilityService:
         return result
 
     def export_run_report(self, run_id: str, *, fmt: str = "json") -> tuple[str, str, str]:
-        rec = self._runs.get(run_id)
-        if rec is None:
-            raise ServiceError(
-                f"Explainability run '{run_id}' was not found.",
-                code="EXPLAINABILITY_RUN_NOT_FOUND",
-                status_code=404,
-            )
+        with self._db.session_scope() as session:
+            rec = SQLAlchemyExplainabilityRepository(session).get(run_id)
+            if rec is None:
+                raise ServiceError(
+                    f"Explainability run '{run_id}' was not found.",
+                    code="EXPLAINABILITY_RUN_NOT_FOUND",
+                    status_code=404,
+                )
+            summary = self._record_to_summary(rec)
+            sections = self._load_sections_blob(rec)
+        full_rec = {**summary, "sections": sections}
         try:
-            return generate_explainability_report(rec, fmt=fmt)
+            return generate_explainability_report(full_rec, fmt=fmt)
         except ExplainabilityConfigError as exc:
             raise ServiceError(str(exc), code="INVALID_EXPORT_FORMAT", status_code=422) from exc

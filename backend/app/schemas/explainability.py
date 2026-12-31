@@ -18,6 +18,7 @@ from app.ml_engine.explainability.common import (
     MAX_PDP_GRID_RESOLUTION,
     MAX_PERMUTATION_REPEATS,
 )
+from app.schemas.common import PaginationMeta
 
 
 class ExplainabilityRunCreateRequest(BaseModel):
@@ -99,5 +100,11 @@ class ExplainabilityRunSummaryResponse(BaseModel):
     data_selection: dict[str, Any]
     insights: list[dict[str, Any]]
     warnings: list[str]
+    dependency_versions: dict[str, str] = Field(default_factory=dict)
     non_causal_disclaimer: str
     created_at: str
+
+
+class ExplainabilityRunListResponse(BaseModel):
+    items: list[ExplainabilityRunSummaryResponse]
+    pagination: PaginationMeta

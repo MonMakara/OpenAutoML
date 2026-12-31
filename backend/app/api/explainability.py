@@ -1,15 +1,17 @@
 """Independent Explainable AI (XAI) REST API router (Phase 10A)."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.dependencies import get_dataset_access_service
 from app.core.database import DatabaseManager
 from app.core.storage import StorageService
+from app.repositories.explainability_repository import DEFAULT_XAI_LIST_LIMIT, MAX_XAI_LIST_LIMIT
 from app.schemas import ErrorResponse
 from app.schemas.explainability import (
     ExplainabilityRunCreateRequest,
+    ExplainabilityRunListResponse,
     ExplainabilityRunSummaryResponse,
     LocalExplanationRequest,
 )
@@ -59,6 +61,33 @@ def create_explainability_run_endpoint(
 ) -> dict[str, Any]:
     """Compute and store a bounded explanation run for a trusted model artifact."""
     return service.create_run(payload)
+
+
+@router.get(
+    "/api/explainability/runs",
+    response_model=ExplainabilityRunListResponse,
+    responses=_COMMON_ERRORS,
+)
+def list_explainability_runs_endpoint(
+    dataset_id: Annotated[str | None, Query()] = None,
+    experiment_id: Annotated[str | None, Query()] = None,
+    artifact_id: Annotated[str | None, Query()] = None,
+    evaluation_id: Annotated[str | None, Query()] = None,
+    run_status: Annotated[str | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_XAI_LIST_LIMIT)] = DEFAULT_XAI_LIST_LIMIT,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> dict[str, Any]:
+    """List persisted explainability runs with bounded pagination and filters."""
+    return service.list_runs(
+        dataset_id=dataset_id,
+        experiment_id=experiment_id,
+        artifact_id=artifact_id,
+        evaluation_id=evaluation_id,
+        status=run_status,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(
