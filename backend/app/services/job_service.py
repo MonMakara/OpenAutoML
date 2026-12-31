@@ -440,3 +440,9 @@ class JobManagementService:
                 str(exc), code="INVALID_EXECUTION_SETTINGS", status_code=422
             ) from exc
         return self._runtime.settings_manager.get_payload()
+
+    def run_storage_maintenance(self, *, temp_file_max_age_seconds: int = 3600) -> dict[str, Any]:
+        report = self._runtime.run_storage_maintenance(
+            temp_file_max_age_seconds=temp_file_max_age_seconds
+        )
+        return report.to_dict()

@@ -183,3 +183,11 @@ def update_system_settings_endpoint(
 ) -> dict[str, Any]:
     """Validate and apply local execution settings dynamically without weakening security controls."""
     return service.update_system_settings(payload)
+
+
+@router.post("/api/system/maintenance/cleanup", responses=_COMMON_ERRORS)
+def run_storage_maintenance_endpoint(
+    service: JobManagementService = Depends(_get_job_service),  # noqa: B008
+) -> dict[str, Any]:
+    """Safely prune expired events/logs and abandoned temp files without touching active artifacts."""
+    return service.run_storage_maintenance()

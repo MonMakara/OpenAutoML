@@ -24,6 +24,7 @@ from app.jobs.exceptions import (
     JobStateTransitionError,
 )
 from app.jobs.heartbeat import HeartbeatOwnershipService
+from app.jobs.maintenance import JobStorageMaintenanceService, MaintenanceReport
 from app.jobs.models import (
     JobResourceSpec,
     JobStatus,
@@ -135,6 +136,11 @@ class UnifiedJobRuntime:
         )
         self.dependencies = JobDependencyManager(db_manager=db_manager)
         self.observability = JobObservabilityService(
+            db_manager=db_manager,
+            settings=settings,
+            storage_service=self._storage,
+        )
+        self.maintenance = JobStorageMaintenanceService(
             db_manager=db_manager,
             settings=settings,
             storage_service=self._storage,
@@ -514,6 +520,20 @@ class UnifiedJobRuntime:
             "preserves_completed_units": elig["preserves_completed_units"],
             "disclosure": elig["disclosure"],
         }
+
+    def run_storage_maintenance(
+        self,
+        *,
+        temp_file_max_age_seconds: int = 3600,
+    ) -> MaintenanceReport:
+        cfg = self.settings_manager.current
+        active_ids = {h.job_id for h in self.worker_manager.get_active_handles()}
+        return self.maintenance.run_cleanup(
+            log_retention_days=cfg.log_retention_days,
+            event_retention_days=cfg.event_retention_days,
+            temp_file_max_age_seconds=temp_file_max_age_seconds,
+            active_job_ids=active_ids,
+        )
 
     def shutdown(self, *, grace_seconds: float = 3.0) -> ShutdownReport:
         """Stop pump, stop intake, terminate active workers gracefully, preserve queued jobs."""

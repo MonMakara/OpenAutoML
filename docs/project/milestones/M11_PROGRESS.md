@@ -38,8 +38,8 @@
 | 24 | Frontend centralized Job Center (`#/jobs`) | Pending | — | — |
 | 25 | Frontend System Resource Monitoring Dashboard (`#/system/resources`) | Pending | — | — |
 | 26 | Frontend Job Detail & Progress Monitoring page (`#/jobs/<id>`) | Pending | — | — |
-| 27 | Validated local execution settings | Completed | _in this commit_ | `app/jobs/settings_manager.py`, `GET/PATCH /api/system/settings`, `test_jobs_settings.py` (live apply, bounds validation, security-control lockout passed) |
-| 28 | Reference-aware storage & lifecycle maintenance | Pending | — | — |
+| 27 | Validated local execution settings | Completed | `1e51ee6` | `app/jobs/settings_manager.py`, `GET/PATCH /api/system/settings`, `test_jobs_settings.py` (live apply, bounds validation, security-control lockout passed) |
+| 28 | Reference-aware storage & lifecycle maintenance | Completed | _in this commit_ | `app/jobs/maintenance.py`, `POST /api/system/maintenance/cleanup`, `test_jobs_maintenance.py` (preserves active/referenced ML artifacts, prunes expired temp/logs/events passed) |
 | 29 | Performance & scalability benchmarks under concurrent workloads | Pending | — | — |
 | 30 | Security audit & hardening regression tests | Pending | — | — |
 | 31 | Failure injection & lifecycle reliability tests | Pending | — | — |
