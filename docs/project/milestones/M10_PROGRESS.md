@@ -31,9 +31,9 @@
 | 15 | Evidence-based explanation insights | Completed | `347e4bd` | `insights.py`, `test_ml_explainability_insights.py` (22 passed total) |
 | 16 | Explainability API schemas, service & independent router | Completed | `544918d` | `schemas/explainability.py`, `explainability_service.py`, `api/explainability.py`, `test_ml_explainability_api.py` (23 passed total) |
 | 17 | Independent frontend explainability workspace | Completed | `23a2fc1` | `explainabilityApi.js`, `ExplainabilityWorkspacePage.jsx`, Vitest (55 passed) |
-| 18 | Interactive explanation SVG visualizations | Completed | _in this commit_ | `ExplainabilityCharts.jsx`, `ExplainabilityCharts.test.jsx` (56 passed) |
-| 19 | Explainability report generation (JSON/CSV/HTML/MD) | In Progress | — | — |
-| 20 | Phase 10A validation & completion report | Pending | — | — |
+| 18 | Interactive explanation SVG visualizations | Completed | `c2414f1` | `ExplainabilityCharts.jsx`, `ExplainabilityCharts.test.jsx` (56 passed) |
+| 19 | Explainability report generation (JSON/CSV/HTML/MD) | Completed | _in this commit_ | `reports.py`, `/export` route, `test_ml_explainability_reports.py` |
+| 20 | Phase 10A validation & completion report | In Progress | — | — |
 
 ## Phase 10B Implementation Steps (Waiting for Milestone 9)
 

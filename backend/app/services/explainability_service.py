@@ -35,6 +35,7 @@ from app.ml_engine.explainability.native_importance import compute_native_import
 from app.ml_engine.explainability.partial_dependence import compute_partial_dependence
 from app.ml_engine.explainability.permutation import compute_permutation_importance
 from app.ml_engine.explainability.registry import DEFAULT_EXPLANATION_REGISTRY
+from app.ml_engine.explainability.reports import generate_explainability_report
 from app.ml_engine.explainability.shap_global import compute_global_shap_summary
 from app.repositories.experiment_repository import SQLAlchemyExperimentRepository
 from app.repositories.optimization_repository import SQLAlchemyOptimizationRepository
@@ -383,3 +384,16 @@ class ExplainabilityService:
         result["row_index"] = payload.row_index
         result["artifact_id"] = payload.artifact_id
         return result
+
+    def export_run_report(self, run_id: str, *, fmt: str = "json") -> tuple[str, str, str]:
+        rec = self._runs.get(run_id)
+        if rec is None:
+            raise ServiceError(
+                f"Explainability run '{run_id}' was not found.",
+                code="EXPLAINABILITY_RUN_NOT_FOUND",
+                status_code=404,
+            )
+        try:
+            return generate_explainability_report(rec, fmt=fmt)
+        except ExplainabilityConfigError as exc:
+            raise ServiceError(str(exc), code="INVALID_EXPORT_FORMAT", status_code=422) from exc

@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.api.dependencies import get_dataset_access_service
 from app.core.database import DatabaseManager
@@ -119,3 +119,16 @@ def explain_local_prediction_endpoint(
 ) -> dict[str, Any]:
     """Generate a local explanation for a permitted dataset row or manual feature values."""
     return service.explain_local(payload)
+
+
+@router.get("/api/explainability/runs/{run_id}/export", responses=_COMMON_ERRORS)
+def export_explainability_report_endpoint(
+    run_id: str,
+    report_format: str = Query(default="json", alias="format"),
+    service: ExplainabilityService = Depends(_get_explainability_service),  # noqa: B008
+) -> Response:
+    """Export an explainability report as JSON, formula-safe CSV, HTML, or Markdown."""
+    content, media_type, ext = service.export_run_report(run_id, fmt=report_format)
+    safe_id = "".join(c for c in run_id if c.isalnum() or c == "-")[:16] or "report"
+    headers = {"Content-Disposition": f'attachment; filename="xai-report-{safe_id}.{ext}"'}
+    return Response(content=content, media_type=media_type, headers=headers)
