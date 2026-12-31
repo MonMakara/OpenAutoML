@@ -2,7 +2,7 @@
 
 - **Milestone ID:** M10 (Phase 10A: Independent Explainability Engine & Workspace; Phase 10B: Evaluation Integration)
 - **Task ID:** AML-100 — Explainable Artificial Intelligence (XAI)
-- **Current Phase:** `M10A COMPLETE — WAITING FOR MILESTONE 9`
+- **Current Phase:** Phase 10B (Milestone 9 merged on `origin/main` @ `0eeaf3f`)
 - **Current Branch:** `feature/aml-100-explainable-ai`
 - **Base Commit:** `8f6d91b` (`main`, Milestones 1–8 verified; 316 backend tests + 54 frontend tests)
 - **Milestone 9 Status:** Not yet merged on `main` (Phase 10B blocked until M9 merges)
@@ -14,7 +14,7 @@
 
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 1 | Repository & explainability architecture audit (`ADR-011`, `ml_engine/explainability/`) | Completed | `649ed1d` | `ADR-011`, `ml_engine/explainability/`, `test_ml_explainability_architecture.py` (2 passed) |
+| 1 | Repository & explainability architecture audit (`ADR-012`, `ml_engine/explainability/`) | Completed | `649ed1d` | `ADR-012`, `ml_engine/explainability/`, `test_ml_explainability_architecture.py` (2 passed) |
 | 2 | Explainability capability registry | Completed | `7831458` | `registry.py`, `test_ml_explainability_registry.py` (3 passed, 5 total) |
 | 3 | Trusted fitted model artifact integration | Completed | `01796c3` | `artifact_context.py`, `test_ml_explainability_artifact_context.py` (7 passed total) |
 | 4 | Reproducible explanation data selection | Completed | `2bd43b4` | `data_selection.py`, `test_ml_explainability_data_selection.py` (9 passed total) |
@@ -39,8 +39,8 @@
 
 | Step | Title | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
-| 21 | Integrate updated Milestone 9 baseline | Blocked (Waiting for M9) | — | — |
-| 22 | Evaluation system integration | Blocked (Waiting for M9) | — | — |
+| 21 | Integrate updated Milestone 9 baseline | Completed | _in this commit_ | Merged `origin/main` (`0eeaf3f`), upgraded Alembic to `0006`, renumbered `ADR-012`, M9+M10A tests passed |
+| 22 | Evaluation system integration | In Progress | — | — |
 | 23 | Explainability persistence & Alembic migration | Blocked (Waiting for M9) | — | — |
 | 24 | Background execution integration | Blocked (Waiting for M9) | — | — |
 | 25 | Final frontend navigation & workflow integration | Blocked (Waiting for M9) | — | — |
@@ -60,4 +60,4 @@
 - `README.md`, `CHANGELOG.md`, `docs/project/milestone-status.md`, `docs/project/roadmap.md`
 
 ## Architecture Decisions
-- **ADR-011:** Pure, framework-agnostic `backend/app/ml_engine/explainability/` layer above `training/` and `preprocessing/`, reusing `TrainingArtifactStore` and `SplitManifestStore` without retraining or exposing held-out test partitions.
+- **ADR-012:** Pure, framework-agnostic `backend/app/ml_engine/explainability/` layer above `training/` and `preprocessing/`, reusing `TrainingArtifactStore` and `SplitManifestStore` without retraining or exposing held-out test partitions.
