@@ -42,9 +42,9 @@
 | 21 | Integrate updated Milestone 9 baseline | Completed | `290328d` | Merged `origin/main` (`0eeaf3f`), upgraded Alembic to `0006`, renumbered `ADR-012`, M9+M10A tests passed |
 | 22 | Evaluation system integration | Completed | `78758f6` | `evaluation_integration.py`, `evaluation_id` support + calibration/threshold disclosures, `test_ml_explainability_evaluation_integration.py` |
 | 23 | Explainability persistence & Alembic migration | Completed | `c65bb86` | `models/explainability.py`, `0007_create_explainability_tables`, `explainability_repository.py`, `router.py`, `test_ml_explainability_persistence.py` |
-| 24 | Background execution integration | Completed | _in this commit_ | `explainability_executor.py`, `explainability_worker.py`, `main.py` lifespan recovery, `test_ml_explainability_background.py` |
-| 25 | Final frontend navigation & workflow integration | In Progress | — | — |
-| 26 | Combined evaluation + explanation reporting | Blocked (Waiting for M9) | — | — |
+| 24 | Background execution integration | Completed | `311a529` | `explainability_executor.py`, `explainability_worker.py`, `main.py` lifespan recovery, `test_ml_explainability_background.py` |
+| 25 | Final frontend navigation & workflow integration | Completed | _in this commit_ | `App.jsx`, `DashboardPage.jsx`, `EvaluationWorkspacePage.jsx`, `ExplainabilityWorkspacePage.jsx`, Vitest (62 passed) |
+| 26 | Combined evaluation + explanation reporting | In Progress | — | — |
 | 27 | Performance & security audit | Blocked (Waiting for M9) | — | — |
 | 28 | ML reliability & validation boundary audit | Blocked (Waiting for M9) | — | — |
 | 29 | End-to-end testing | Blocked (Waiting for M9) | — | — |

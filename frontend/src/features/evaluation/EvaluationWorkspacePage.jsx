@@ -159,6 +159,16 @@ function EvaluationWorkspacePage({
               ? `${detail.display_name} · ${detail.problem_type.replaceAll("_", " ")} · Source: ${detail.evaluation_source.replaceAll("_", " ")}`
               : `Evaluation ID: ${evaluationId}`}
           </p>
+          {detail?.status === "completed" && detail?.artifact_id && (
+            <p style={{ marginTop: "0.4rem" }}>
+              <a
+                href={`#/explainability?evaluationId=${encodeURIComponent(detail.id)}&artifactId=${encodeURIComponent(detail.artifact_id)}`}
+                className="btn btn-secondary btn-sm"
+              >
+                Explain Selected Model (XAI)
+              </a>
+            </p>
+          )}
         </div>
         <div className="eda-header-actions">
           {!isTerminal && (

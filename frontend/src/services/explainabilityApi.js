@@ -18,8 +18,33 @@ export function createExplainabilityRun(payload, { signal } = {}) {
   });
 }
 
+export function listExplainabilityRuns(params = {}, { signal } = {}) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest(`/api/explainability/runs${suffix}`, { signal });
+}
+
 export function getExplainabilityRun(runId, { signal } = {}) {
   return apiRequest(`/api/explainability/runs/${encodeURIComponent(runId)}`, { signal });
+}
+
+export function getExplainabilityRunStatus(runId, { signal } = {}) {
+  return apiRequest(`/api/explainability/runs/${encodeURIComponent(runId)}/status`, { signal });
+}
+
+export function cancelExplainabilityRun(runId, { signal } = {}) {
+  return apiRequest(`/api/explainability/runs/${encodeURIComponent(runId)}/cancel`, {
+    method: "POST",
+    signal,
+  });
+}
+
+export function getExplainabilityReportUrl(runId, format = "json") {
+  const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+  return `${base}/api/explainability/runs/${encodeURIComponent(runId)}/export?format=${encodeURIComponent(format)}`;
 }
 
 export function getExplainabilityImportance(runId, { signal } = {}) {

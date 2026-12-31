@@ -8,6 +8,7 @@ import FinalEvaluationReviewPage from "./features/evaluation/FinalEvaluationRevi
 import ModelComparisonPage from "./features/evaluation/ModelComparisonPage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
+import ExplainabilityWorkspacePage from "./features/explainability/ExplainabilityWorkspacePage.jsx";
 import OptimizationHistoryPage from "./features/optimization/OptimizationHistoryPage.jsx";
 import OptimizationMonitorPage from "./features/optimization/OptimizationMonitorPage.jsx";
 import OptimizationSetupPage from "./features/optimization/OptimizationSetupPage.jsx";
@@ -23,6 +24,14 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/explainability") {
+    return {
+      view: "explainability",
+      experimentId: params.get("evaluationId") || null,
+      datasetId: null,
+      runId: params.get("artifactId") || null,
+    };
+  }
   if (pathPart === "#/evaluations") {
     return { view: "evaluation_history", experimentId: null, datasetId: null, runId: null };
   }
@@ -132,6 +141,13 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "explainability" && (
+        <ExplainabilityWorkspacePage
+          key={`xai-${route.runId || ""}-${route.experimentId || ""}`}
+          initialArtifactId={route.runId || ""}
+          initialEvaluationId={route.experimentId || ""}
+        />
+      )}
       {route.view === "evaluation_detail" && (
         <EvaluationWorkspacePage key={`eval-${route.runId}`} evaluationId={route.runId} />
       )}

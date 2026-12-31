@@ -17,6 +17,7 @@ const SECTIONS = [
 
 export default function ExplainabilityWorkspacePage({
   initialArtifactId = "",
+  initialEvaluationId = "",
   api = defaultExplainabilityApi,
   chartsRenderer = renderExplainabilityChart,
 }) {
@@ -28,6 +29,7 @@ export default function ExplainabilityWorkspacePage({
   );
 
   const [artifactId, setArtifactId] = useState(initialArtifactId);
+  const [evaluationId, setEvaluationId] = useState(initialEvaluationId);
   const [artifactSource, setArtifactSource] = useState("training");
   const [selectedMethods, setSelectedMethods] = useState([
     "permutation_importance",
@@ -83,8 +85,8 @@ export default function ExplainabilityWorkspacePage({
 
   async function handleRunExplanations(event) {
     event.preventDefault();
-    if (!artifactId.trim()) {
-      setRunError("Please enter a valid model artifact ID.");
+    if (!artifactId.trim() && !evaluationId.trim()) {
+      setRunError("Please enter a valid model artifact ID or evaluation ID.");
       return;
     }
     if (selectedMethods.length === 0) {
@@ -96,7 +98,8 @@ export default function ExplainabilityWorkspacePage({
     setRunError("");
     try {
       const payload = {
-        artifact_id: artifactId.trim(),
+        artifact_id: artifactId.trim() || null,
+        evaluation_id: evaluationId.trim() || null,
         artifact_source: artifactSource,
         methods: selectedMethods,
         target_class: targetClass.trim() || null,
@@ -139,8 +142,8 @@ export default function ExplainabilityWorkspacePage({
 
   async function handleRunLocal(event) {
     event.preventDefault();
-    if (!artifactId.trim()) {
-      setLocalError("Please enter a valid model artifact ID.");
+    if (!artifactId.trim() && !evaluationId.trim()) {
+      setLocalError("Please enter a valid model artifact ID or evaluation ID.");
       return;
     }
     const parsedRow = Number(localRowIndex);
@@ -153,7 +156,8 @@ export default function ExplainabilityWorkspacePage({
     setLocalError("");
     try {
       const res = await api.explainLocalPrediction({
-        artifact_id: artifactId.trim(),
+        artifact_id: artifactId.trim() || null,
+        evaluation_id: evaluationId.trim() || null,
         artifact_source: artifactSource,
         row_index: Math.floor(parsedRow),
         method: localMethod,
@@ -206,6 +210,16 @@ export default function ExplainabilityWorkspacePage({
               onChange={(e) => setArtifactId(e.target.value)}
               placeholder="e.g. artifact UUID"
               aria-label="Model Artifact ID"
+            />
+          </label>
+          <label className="xai-field">
+            <span>Evaluation ID (Optional)</span>
+            <input
+              type="text"
+              value={evaluationId}
+              onChange={(e) => setEvaluationId(e.target.value)}
+              placeholder="e.g. Milestone 9 evaluation UUID"
+              aria-label="Evaluation ID"
             />
           </label>
           <label className="xai-field">
@@ -478,10 +492,27 @@ export default function ExplainabilityWorkspacePage({
       {activeSection === "reports" && (
         <section className="xai-card" aria-label="Explanation Reports">
           <h2>Explanation Reports</h2>
-          <p className="xai-meta-note">
-            Exportable JSON, CSV, HTML, and Markdown explainability summaries are supported via the
-            report generator.
-          </p>
+          {!runSummary ? (
+            <p className="xai-meta-note">
+              Run explanations above to generate downloadable JSON, CSV, HTML, and Markdown reports.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
+              {["json", "csv", "html", "markdown"].map((fmt) => (
+                <a
+                  key={fmt}
+                  href={
+                    api.getExplainabilityReportUrl
+                      ? api.getExplainabilityReportUrl(runSummary.run_id, fmt)
+                      : `#/explainability`
+                  }
+                  className="xai-tab"
+                >
+                  Download {fmt.toUpperCase()}
+                </a>
+              ))}
+            </div>
+          )}
         </section>
       )}
     </main>
