@@ -15,8 +15,8 @@
 | 1 | Architecture audit & lifecycle tracking foundation (`ADR-015`) | Completed | `34a8444` | Audited M1–M11 entities, created `ADR-015`, `app/lifecycle/{__init__,exceptions}.py`, `test_lifecycle_architecture.py` |
 | 2 | Database integration & Alembic migration `0009_create_lifecycle_and_registry_tables` | Completed | `ebe213d` | `models/lifecycle.py` (10 tables), additive `experiments` columns, Alembic `0009` (revises `0008`), `repositories/lifecycle_repository.py`, `test_lifecycle_persistence.py` passed |
 | 3 | Experiment lifecycle management (archive/restore/pin/notes/search/filter) | Completed | `93e4893` | `app/lifecycle/experiment_lifecycle.py` (archive, restore, pin, metadata/notes, search/filter/sort, snapshot immutability; `test_lifecycle_experiments.py` passed) |
-| 4 | Immutable dataset version tracking | Completed | _in this commit_ | `app/lifecycle/dataset_versions.py` (lazy v1 backfill, atomic versioned upload, schema fingerprint, restore access, experiment binding; `test_lifecycle_dataset_versions.py` passed) |
-| 5 | Dataset version comparison | Pending | — | — |
+| 4 | Immutable dataset version tracking | Completed | `143b92b` | `app/lifecycle/dataset_versions.py` (lazy v1 backfill, atomic versioned upload, schema fingerprint, restore access, experiment binding; `test_lifecycle_dataset_versions.py` passed) |
+| 5 | Dataset version comparison | Completed | _in this commit_ | `app/lifecycle/dataset_comparison.py` (schema/type/missing/duplicate/numerical deltas, compatibility impact, honest no-row-diff disclosure; `test_lifecycle_dataset_comparison.py` passed) |
 | 6 | Configuration version tracking & structured diffing | Pending | — | — |
 | 7 | Unified experiment activity timeline | Pending | — | — |
 | 8 | Centralized model registry architecture | Pending | — | — |

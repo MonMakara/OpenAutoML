@@ -62,8 +62,13 @@ def _extract_schema_summary(
                 "unique_count": c.get("unique_count", 0),
             }
         )
-        if c.get("statistics"):
-            num_summary[col_name] = c["statistics"]
+        stats = {
+            k: c[k]
+            for k in ("min", "max", "mean", "median", "std", "q1", "q3")
+            if c.get(k) is not None
+        }
+        if stats:
+            num_summary[col_name] = stats
     fp = compute_schema_fingerprint(cols)
     schema_payload = {
         "file_format": file_format,
