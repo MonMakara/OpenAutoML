@@ -28,8 +28,8 @@
 | 14 | Capability-aware checkpoint & resume registry | Completed | `3ae0727` | `app/jobs/resume.py` (`RESUME_CAPABILITY_REGISTRY`, continuation vs restart honesty, checksum & immutability guards, `test_jobs_resume.py` passed) |
 | 15 | Idempotent application startup reconciliation & restart recovery | Completed | `9f2e2be` | `app/jobs/recovery.py` (`StartupRecoveryCoordinator`, dead/cancelling/live/queued reconciliation + temp log cleanup, `test_jobs_recovery.py` passed) |
 | 16 | Controlled graceful shutdown coordinator | Completed | `28dbde0` | `app/jobs/shutdown.py` (`GracefulShutdownCoordinator`, stops intake, preserves queued, marks interrupted, releases lease/reservations, `test_jobs_shutdown.py` passed) |
-| 17 | Validated job dependency DAG (cycle & prerequisite checks) | Completed | _in this commit_ | `app/jobs/dependencies.py` (`JobDependencyManager`, compatibility matrix, DFS cycle rejection, blocked reasons, held-out confirmation guard, `test_jobs_dependencies.py` passed) |
-| 18 | Bounded structured job events & redacted logs | Pending | — | — |
+| 17 | Validated job dependency DAG (cycle & prerequisite checks) | Completed | `12962b8` | `app/jobs/dependencies.py` (`JobDependencyManager`, compatibility matrix, DFS cycle rejection, blocked reasons, held-out confirmation guard, `test_jobs_dependencies.py` passed) |
+| 18 | Bounded structured job events & redacted logs | Completed | _in this commit_ | `app/jobs/events.py` (`JobObservabilityService`, secret/path/row redaction, paginated events, bounded attempt logs, retention pruning, `test_jobs_events.py` passed) |
 | 19 | Integrate existing training workloads into unified job manager | Pending | — | — |
 | 20 | Integrate existing optimization workloads into unified scheduling | Pending | — | — |
 | 21 | Integrate existing evaluation workloads (preserving M9 immutability) | Pending | — | — |
