@@ -40,8 +40,8 @@
 | 26 | Frontend Job Detail & Progress Monitoring page (`#/jobs/<id>`) | Completed | `9c240ef` | `features/jobs/{JobDetailPage.jsx,JobDetailPage.test.jsx}`, `App.jsx` (lifecycle, attempts, events, redacted logs, gated actions; Vitest, ESLint, Vite build passed) |
 | 27 | Validated local execution settings | Completed | `1e51ee6` | `app/jobs/settings_manager.py`, `GET/PATCH /api/system/settings`, `test_jobs_settings.py` (live apply, bounds validation, security-control lockout passed) |
 | 28 | Reference-aware storage & lifecycle maintenance | Completed | `d192cff` | `app/jobs/maintenance.py`, `POST /api/system/maintenance/cleanup`, `test_jobs_maintenance.py` (preserves active/referenced ML artifacts, prunes expired temp/logs/events passed) |
-| 29 | Performance & scalability benchmarks under concurrent workloads | Completed | _in this commit_ | `tests/test_jobs_performance.py` (`[M11 BENCH]` verified submission, claim, worker e2e, concurrent API, 251-job pagination timings) |
-| 30 | Security audit & hardening regression tests | Pending | — | — |
+| 29 | Performance & scalability benchmarks under concurrent workloads | Completed | `67e67eb` | `tests/test_jobs_performance.py` (`[M11 BENCH]` submit=1.07ms, claim=2.69ms, worker_e2e=403.9ms, api_health=3.11ms, history_251=6.62ms) |
+| 30 | Security audit & hardening regression tests | Completed | _in this commit_ | `tests/test_jobs_security.py` (AST audit, injection rejection, PID reuse guard, fencing tokens, DoS cap, redaction, settings lockouts passed) |
 | 31 | Failure injection & lifecycle reliability tests | Pending | — | — |
 | 32 | Forward scalability architecture documentation (`ADR-014`) | Pending | — | — |
 | 33 | Complete backend & frontend quality gates | Pending | — | — |
