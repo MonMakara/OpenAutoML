@@ -20,6 +20,7 @@ import {
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import LineageGraphPanel from "./LineageGraphPanel.jsx";
+import PortabilityPanel from "./PortabilityPanel.jsx";
 import "./lifecycle.css";
 
 const DEFAULT_API = {
@@ -46,6 +47,7 @@ const TABS = [
   { id: "versions", label: "Config Versions" },
   { id: "lineage", label: "Lineage Graph" },
   { id: "notes", label: "Tags & Notes" },
+  { id: "portability", label: "Export & Import" },
 ];
 
 const NOTE_CATEGORIES = [
@@ -631,6 +633,12 @@ function ExperimentLifecyclePage({
                   </article>
                 ))}
               </div>
+            </section>
+          )}
+
+          {activeTab === "portability" && (
+            <section className="card">
+              <PortabilityPanel experimentId={experimentId} datasetId={overview.dataset_id} />
             </section>
           )}
 

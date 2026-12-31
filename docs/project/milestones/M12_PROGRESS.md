@@ -39,8 +39,8 @@
 | 25 | Frontend Centralized Model Registry (`#/models`) | Completed | `9dfac5d` | `ModelRegistryPage.jsx` (`#/models`, Dashboard link, zero external uploads, lifecycle states + non-deployment disclosure, SHA-256 verification, Model Card viewer/export), `ModelRegistryPage.test.jsx` + ESLint + Vite build passed |
 | 26 | Frontend Interactive Accessible SVG Lineage Visualization | Completed | `11ab34a` | `LineageGraphPanel.jsx` (zero-dependency SVG DAG + table fallback + missing-reference warnings embedded in Experiment Hub & Model Registry), `LineageGraphPanel.test.jsx` + ESLint + Vite build passed |
 | 27 | Frontend Reproducibility Workspace | Completed | `faf7b34` | `ReproducibilityWorkspacePage.jsx` (`#/reproducibility`, Dashboard link, preflight check, Job Center routing, tolerance-aware verification & honest scope notice), `ReproducibilityWorkspacePage.test.jsx` + ESLint + Vite build passed |
-| 28 | Frontend Historical Comparison extension | Completed | _in this commit_ | `HistoricalComparisonPanel.jsx` integrated into `ModelComparisonPage.jsx` (runs + registered model versions, strict compatibility gating, descriptive non-ranked mode), `HistoricalComparisonPanel.test.jsx` + ESLint + Vite build passed |
-| 29 | Frontend Safe Import & Export Portability tools | Pending | — | — |
+| 28 | Frontend Historical Comparison extension | Completed | `091180c` | `HistoricalComparisonPanel.jsx` integrated into `ModelComparisonPage.jsx` (runs + registered model versions, strict compatibility gating, descriptive non-ranked mode), `HistoricalComparisonPanel.test.jsx` + ESLint + Vite build passed |
+| 29 | Frontend Safe Import & Export Portability tools | Completed | _in this commit_ | `PortabilityPanel.jsx` integrated into `ExperimentLifecyclePage.jsx` (JSON/manifest/CSV/Markdown exports + review-gated untrusted JSON import blocking binary uploads), `PortabilityPanel.test.jsx` + full frontend suite + ESLint + Vite build passed |
 | 30 | Performance & scalability benchmarks | Pending | — | — |
 | 31 | Security & privacy audit regression tests | Pending | — | — |
 | 32 | Machine learning reliability & lineage integrity audit | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 29 (Frontend Safe Import & Export Portability Tools):** Build `PortabilityPanel.jsx` embedded in `ExperimentLifecyclePage.jsx` for safe JSON/manifest/CSV/Markdown exports and review-gated untrusted JSON experiment import.
+- **Step 30 (Performance & Scalability Benchmarks):** Add `backend/tests/test_lifecycle_performance.py` measuring real `[M12 BENCH]` timings across 100+ datasets/versions/configs/timeline/lineage/manifests/registry records.
