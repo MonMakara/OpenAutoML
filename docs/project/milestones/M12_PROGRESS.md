@@ -24,8 +24,8 @@
 | 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Completed | `a6d8cf3` | Evidence-gated `validated` transitions, atomic preferred alias swap, full `ModelLifecycleEvent` history, non-deployment disclosure |
 | 11 | Structured model cards (auto facts vs user fields + export) | Completed | `00c14b9` | `app/lifecycle/model_cards.py` (auto facts vs user descriptions, non-fabrication of missing env/fairness, high-stakes disclaimer, Markdown renderer; `test_lifecycle_model_cards.py` passed) |
 | 12 | Complete forward & backward artifact lineage | Completed | `a9de893` | `app/lifecycle/lineage.py` (bounded acyclic DAG across datasets, splits, runs, artifacts, registry, evals, XAI, reproductions + missing-reference reporting; `test_lifecycle_lineage.py` passed) |
-| 13 | Execution environment snapshots | Completed | _in this commit_ | `app/lifecycle/environment.py` (real runtime/package capture via `importlib.metadata`, pure-Python `.git/HEAD` read, zero secrets/paths, snapshot diffing; `test_lifecycle_environment.py` passed) |
-| 14 | Portable deterministic reproduction manifests | Pending | — | — |
+| 13 | Execution environment snapshots | Completed | `0c8b037` | `app/lifecycle/environment.py` (real runtime/package capture via `importlib.metadata`, pure-Python `.git/HEAD` read, zero secrets/paths, snapshot diffing; `test_lifecycle_environment.py` passed) |
+| 14 | Portable deterministic reproduction manifests | Completed | _in this commit_ | `app/lifecycle/reproduction_manifest.py` (strict Pydantic schema, deterministic SHA-256, tamper detection, zero paths/binaries; `test_lifecycle_manifest.py` passed) |
 | 15 | Controlled experiment reproduction engine (M11 job integration) | Pending | — | — |
 | 16 | Tolerance-aware reproducibility verification | Pending | — | — |
 | 17 | Compatible cross-experiment & historical run comparison | Pending | — | — |
