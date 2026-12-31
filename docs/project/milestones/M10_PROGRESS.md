@@ -21,9 +21,9 @@
 | 5 | Feature lineage & explanation mapping | Completed | `02c85f8` | `feature_mapping.py`, `test_ml_explainability_feature_mapping.py` (10 passed total) |
 | 6 | Model-native feature importance | Completed | `d3c5c96` | `native_importance.py`, `test_ml_explainability_native_importance.py` (11 passed total) |
 | 7 | Linear model coefficient explanations | Completed | `843f78f` | `linear_coefficients.py`, `test_ml_explainability_linear_coefficients.py` (12 passed total) |
-| 8 | Leakage-safe permutation importance | Completed | _in this commit_ | `permutation.py`, `test_ml_explainability_permutation.py` (13 passed total) |
-| 9 | Optional SHAP integration | In Progress | — | — |
-| 10 | Global SHAP explanations | Pending | — | — |
+| 8 | Leakage-safe permutation importance | Completed | `5bc831c` | `permutation.py`, `test_ml_explainability_permutation.py` (13 passed total) |
+| 9 | Optional SHAP integration | Completed | _in this commit_ | `shap_explainer.py`, `test_ml_explainability_shap.py` (15 passed total) |
+| 10 | Global SHAP explanations | In Progress | — | — |
 | 11 | Local prediction explanations | Pending | — | — |
 | 12 | Optional LIME integration | Pending | — | — |
 | 13 | Partial dependence analysis | Pending | — | — |
