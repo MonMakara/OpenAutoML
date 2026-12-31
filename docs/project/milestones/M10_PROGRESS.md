@@ -1,0 +1,63 @@
+# Milestone 10 Progress Tracker (`AML-100`)
+
+- **Milestone ID:** M10 (Phase 10A: Independent Explainability Engine & Workspace; Phase 10B: Evaluation Integration)
+- **Task ID:** AML-100 — Explainable Artificial Intelligence (XAI)
+- **Current Phase:** Phase 10A
+- **Current Branch:** `feature/aml-100-explainable-ai`
+- **Base Commit:** `8f6d91b` (`main`, Milestones 1–8 verified; 316 backend tests + 54 frontend tests)
+- **Milestone 9 Status:** Not yet merged on `main` (Phase 10B blocked until M9 merges)
+- **Status Legend:** `Pending` | `In Progress` | `Completed` | `Blocked`
+
+---
+
+## Phase 10A Implementation Steps
+
+| Step | Title | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Repository & explainability architecture audit (`ADR-011`, `ml_engine/explainability/`) | Completed | _in this commit_ | `ADR-011`, `ml_engine/explainability/`, `test_ml_explainability_architecture.py` (2 passed) |
+| 2 | Explainability capability registry | In Progress | — | — |
+| 3 | Trusted fitted model artifact integration | Pending | — | — |
+| 4 | Reproducible explanation data selection | Pending | — | — |
+| 5 | Feature lineage & explanation mapping | Pending | — | — |
+| 6 | Model-native feature importance | Pending | — | — |
+| 7 | Linear model coefficient explanations | Pending | — | — |
+| 8 | Leakage-safe permutation importance | Pending | — | — |
+| 9 | Optional SHAP integration | Pending | — | — |
+| 10 | Global SHAP explanations | Pending | — | — |
+| 11 | Local prediction explanations | Pending | — | — |
+| 12 | Optional LIME integration | Pending | — | — |
+| 13 | Partial dependence analysis | Pending | — | — |
+| 14 | Individual conditional expectation (ICE) analysis | Pending | — | — |
+| 15 | Evidence-based explanation insights | Pending | — | — |
+| 16 | Explainability API schemas, service & independent router | Pending | — | — |
+| 17 | Independent frontend explainability workspace | Pending | — | — |
+| 18 | Interactive explanation SVG visualizations | Pending | — | — |
+| 19 | Explainability report generation (JSON/CSV/HTML/MD) | Pending | — | — |
+| 20 | Phase 10A validation & completion report | Pending | — | — |
+
+## Phase 10B Implementation Steps (Waiting for Milestone 9)
+
+| Step | Title | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 21 | Integrate updated Milestone 9 baseline | Blocked (Waiting for M9) | — | — |
+| 22 | Evaluation system integration | Blocked (Waiting for M9) | — | — |
+| 23 | Explainability persistence & Alembic migration | Blocked (Waiting for M9) | — | — |
+| 24 | Background execution integration | Blocked (Waiting for M9) | — | — |
+| 25 | Final frontend navigation & workflow integration | Blocked (Waiting for M9) | — | — |
+| 26 | Combined evaluation + explanation reporting | Blocked (Waiting for M9) | — | — |
+| 27 | Performance & security audit | Blocked (Waiting for M9) | — | — |
+| 28 | ML reliability & validation boundary audit | Blocked (Waiting for M9) | — | — |
+| 29 | End-to-end testing | Blocked (Waiting for M9) | — | — |
+| 30 | Final documentation & Milestone 10 report | Blocked (Waiting for M9) | — | — |
+
+---
+
+## Shared Files Deferred to Phase 10B (Conflict Prevention)
+- `backend/app/api/router.py` (mounting `explainability.router`)
+- `backend/app/models/` & `backend/alembic/versions/` (explainability persistence tables)
+- `backend/app/services/` background worker integration & `app/main.py` lifespan recovery
+- `frontend/src/App.jsx`, `frontend/src/pages/DashboardPage.jsx`, and Milestone 9 evaluation pages
+- `README.md`, `CHANGELOG.md`, `docs/project/milestone-status.md`, `docs/project/roadmap.md`
+
+## Architecture Decisions
+- **ADR-011:** Pure, framework-agnostic `backend/app/ml_engine/explainability/` layer above `training/` and `preprocessing/`, reusing `TrainingArtifactStore` and `SplitManifestStore` without retraining or exposing held-out test partitions.
