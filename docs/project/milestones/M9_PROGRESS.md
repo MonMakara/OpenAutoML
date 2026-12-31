@@ -33,13 +33,13 @@
 | 19 | Deterministic evidence-based evaluation insights | Completed | `457e0b9` | `insights.py` (evidence-backed classification, regression, calibration, generalization & reuse insights) |
 | 20 | Evaluation persistence & Alembic migration `0006` | Completed | `83ed098` | `models/evaluation.py`, `0006_create_evaluation_tables.py`, `evaluation_repository.py` (immutability, idempotency, reuse lookup) |
 | 21 | Bounded background evaluation worker & recovery | Completed | `6786f37` | `evaluation_worker.py`, `evaluation_executor.py`, `main.py` lifespan recovery & subprocess test passed |
-| 22 | Model Evaluation REST API endpoints | Pending | — | — |
+| 22 | Model Evaluation REST API endpoints | Completed | _in this commit_ | `schemas/evaluation.py`, `evaluation_service.py`, `api/evaluation.py` (17 endpoints, idempotency, compare, 4 report formats) |
 | 23 | Frontend unified Model Evaluation Workspace | Pending | — | — |
 | 24 | Frontend Classification Evaluation Dashboard | Pending | — | — |
 | 25 | Frontend Regression Evaluation Dashboard | Pending | — | — |
 | 26 | Frontend Comprehensive Model Comparison Dashboard | Pending | — | — |
 | 27 | Frontend Controlled Final Held-Out Evaluation Workflow | Pending | — | — |
-| 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Completed | _in this commit_ | `reports.py` (16-section JSON, formula-safe CSV, HTML-escaped printable HTML, Markdown) |
+| 28 | Downloadable multi-format evaluation reports (JSON/CSV/HTML/MD) | Completed | `7db9502` | `reports.py` (16-section JSON, formula-safe CSV, HTML-escaped printable HTML, Markdown) |
 | 29 | Frontend Evaluation History Workspace | Pending | — | — |
 | 30 | Performance & scalability review + real CPU benchmarks | Pending | — | — |
 | 31 | Security review & hardening regression tests | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-011:** Build `backend/app/ml_engine/evaluation/` as a pure, web/DB/pickle-free unified evaluation package atop existing `training/` and `optimization/` outputs (`compute_classification_metrics`, `compute_regression_metrics`, `METRICS_REGISTRY`, `TrainingArtifactStore`, `SplitManifestStore`). Persist immutable evaluations in SQLite via Alembic migration `0006` (`model_evaluations`), store large bounded diagnostic/prediction JSON payloads in `LocalStorageService("reports")`, and execute heavy evaluations asynchronously via isolated subprocesses (`EvaluationJobManager`).
 
 ## Next Implementation Action
-- **Step 22:** Implement Model Evaluation REST API (`schemas/evaluation.py`, `services/evaluation_service.py`, `api/evaluation.py`, mounted in `api/router.py`) exposing all evaluation, diagnostic, comparison, test-usage, cancel & report endpoints with full integration tests.
+- **Step 23:** Build `frontend/src/services/evaluationApi.js`, `frontend/src/features/evaluation/evaluation.css`, and unified `EvaluationWorkspacePage.jsx` (`#/evaluations/<evaluation_id>`) with routes wired in `App.jsx` and Vitest tests.
