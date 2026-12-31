@@ -381,7 +381,7 @@ export function IcePlotChart({ data }) {
   );
 }
 
-export function renderExplainabilityChart(sectionKey, payload) {
+export function ExplainabilityChartView({ sectionKey, payload }) {
   if (!payload) return null;
   if (sectionKey === "importance") {
     return (

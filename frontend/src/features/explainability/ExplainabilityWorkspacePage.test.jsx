@@ -26,10 +26,12 @@ describe("ExplainabilityWorkspacePage", () => {
       }),
       createExplainabilityRun: vi.fn().mockResolvedValue({
         run_id: "xai-1",
+        evaluation_id: "eval-9",
         model_display_name: "Logistic Regression",
         problem_type: "binary_classification",
         available_sections: ["permutation_importance"],
         data_selection: { background: { sample_size: 40, partition: "train" } },
+        feature_lineage: [{ original_feature: "f1", transformed_features: ["num__f1"] }],
         insights: [
           {
             method: "permutation_importance",
@@ -39,6 +41,8 @@ describe("ExplainabilityWorkspacePage", () => {
           },
         ],
       }),
+      getExplainabilityReportUrl: vi.fn((id, fmt) => `/api/explainability/runs/${id}/export?format=${fmt}`),
+      getCombinedReportUrl: vi.fn((id, fmt) => `/api/explainability/runs/${id}/combined-report?format=${fmt}`),
       getExplainabilityImportance: vi.fn().mockResolvedValue({
         results: {
           permutation_importance: {
@@ -63,5 +67,12 @@ describe("ExplainabilityWorkspacePage", () => {
       expect(mockApi.createExplainabilityRun).toHaveBeenCalledTimes(1);
     });
     expect(screen.getByText(/Shuffling f1 changed f1 by 0.25/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "#/");
+
+    fireEvent.click(screen.getByRole("button", { name: "Explanation Reports" }));
+    expect(screen.getByRole("link", { name: "Combined JSON" })).toHaveAttribute(
+      "href",
+      "/api/explainability/runs/xai-1/combined-report?format=json"
+    );
   });
 });

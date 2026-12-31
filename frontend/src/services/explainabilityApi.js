@@ -47,6 +47,11 @@ export function getExplainabilityReportUrl(runId, format = "json") {
   return `${base}/api/explainability/runs/${encodeURIComponent(runId)}/export?format=${encodeURIComponent(format)}`;
 }
 
+export function getCombinedReportUrl(runId, format = "json") {
+  const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+  return `${base}/api/explainability/runs/${encodeURIComponent(runId)}/combined-report?format=${encodeURIComponent(format)}`;
+}
+
 export function getExplainabilityImportance(runId, { signal } = {}) {
   return apiRequest(`/api/explainability/runs/${encodeURIComponent(runId)}/importance`, { signal });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import * as defaultExplainabilityApi from "../../services/explainabilityApi.js";
-import { renderExplainabilityChart } from "./ExplainabilityCharts.jsx";
+import { ExplainabilityChartView } from "./ExplainabilityCharts.jsx";
 import "./explainability.css";
 
 const SECTIONS = [
@@ -19,7 +19,7 @@ export default function ExplainabilityWorkspacePage({
   initialArtifactId = "",
   initialEvaluationId = "",
   api = defaultExplainabilityApi,
-  chartsRenderer = renderExplainabilityChart,
+  chartsRenderer = null,
 }) {
   const [methodsCatalog, setMethodsCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -177,6 +177,13 @@ export default function ExplainabilityWorkspacePage({
     sectionPayloads.linear_coefficients ||
     null;
 
+  function renderSectionChart(sectionKey, payload) {
+    if (chartsRenderer) {
+      return chartsRenderer(sectionKey, payload);
+    }
+    return <ExplainabilityChartView sectionKey={sectionKey} payload={payload} />;
+  }
+
   return (
     <main className="xai-workspace">
       <header className="xai-header">
@@ -186,6 +193,14 @@ export default function ExplainabilityWorkspacePage({
             Inspect global feature importance, linear coefficients, SHAP, partial dependence, ICE,
             and local prediction explanations on permitted development data.
           </p>
+        </div>
+        <div className="xai-tabs" style={{ margin: 0 }}>
+          <a href="#/" className="xai-tab">
+            Dashboard
+          </a>
+          <a href="#/evaluations" className="xai-tab">
+            Evaluations
+          </a>
         </div>
       </header>
 
@@ -372,10 +387,8 @@ export default function ExplainabilityWorkspacePage({
           <h2>Feature Importance &amp; Linear Coefficients</h2>
           {!importanceData ? (
             <p className="xai-meta-note">No feature importance section computed yet.</p>
-          ) : chartsRenderer ? (
-            chartsRenderer("importance", sectionPayloads)
           ) : (
-            <pre>{JSON.stringify(importanceData, null, 2)}</pre>
+            renderSectionChart("importance", sectionPayloads)
           )}
         </section>
       )}
@@ -387,10 +400,8 @@ export default function ExplainabilityWorkspacePage({
             <p className="xai-meta-note">
               SHAP summary is unavailable or was not included in this run.
             </p>
-          ) : chartsRenderer ? (
-            chartsRenderer("shap", sectionPayloads.shap)
           ) : (
-            <pre>{JSON.stringify(sectionPayloads.shap, null, 2)}</pre>
+            renderSectionChart("shap", sectionPayloads.shap)
           )}
         </section>
       )}
@@ -442,11 +453,7 @@ export default function ExplainabilityWorkspacePage({
                 <strong>Output Space:</strong> {localResult.output_space} ·{" "}
                 <strong>Method:</strong> {localResult.method}
               </p>
-              {chartsRenderer ? (
-                chartsRenderer("local", localResult)
-              ) : (
-                <pre>{JSON.stringify(localResult, null, 2)}</pre>
-              )}
+              {renderSectionChart("local", localResult)}
             </div>
           )}
         </section>
@@ -468,10 +475,8 @@ export default function ExplainabilityWorkspacePage({
           <h2>Partial Dependence Analysis</h2>
           {!sectionPayloads.partial_dependence ? (
             <p className="xai-meta-note">No partial dependence section computed yet.</p>
-          ) : chartsRenderer ? (
-            chartsRenderer("pdp", sectionPayloads.partial_dependence)
           ) : (
-            <pre>{JSON.stringify(sectionPayloads.partial_dependence, null, 2)}</pre>
+            renderSectionChart("pdp", sectionPayloads.partial_dependence)
           )}
         </section>
       )}
@@ -481,10 +486,8 @@ export default function ExplainabilityWorkspacePage({
           <h2>Individual Conditional Expectation (ICE)</h2>
           {!sectionPayloads.ice ? (
             <p className="xai-meta-note">No ICE section computed yet.</p>
-          ) : chartsRenderer ? (
-            chartsRenderer("ice", sectionPayloads.ice)
           ) : (
-            <pre>{JSON.stringify(sectionPayloads.ice, null, 2)}</pre>
+            renderSectionChart("ice", sectionPayloads.ice)
           )}
         </section>
       )}
@@ -497,21 +500,43 @@ export default function ExplainabilityWorkspacePage({
               Run explanations above to generate downloadable JSON, CSV, HTML, and Markdown reports.
             </p>
           ) : (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
-              {["json", "csv", "html", "markdown"].map((fmt) => (
-                <a
-                  key={fmt}
-                  href={
-                    api.getExplainabilityReportUrl
-                      ? api.getExplainabilityReportUrl(runSummary.run_id, fmt)
-                      : `#/explainability`
-                  }
-                  className="xai-tab"
-                >
-                  Download {fmt.toUpperCase()}
-                </a>
-              ))}
-            </div>
+            <>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
+                {["json", "csv", "html", "markdown"].map((fmt) => (
+                  <a
+                    key={fmt}
+                    href={
+                      api.getExplainabilityReportUrl
+                        ? api.getExplainabilityReportUrl(runSummary.run_id, fmt)
+                        : "#/explainability"
+                    }
+                    className="xai-tab"
+                  >
+                    Download {fmt.toUpperCase()}
+                  </a>
+                ))}
+              </div>
+              {runSummary.evaluation_id && (
+                <div style={{ marginTop: "1rem" }}>
+                  <h3>Combined Evaluation &amp; Explanation Report</h3>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
+                    {["json", "html", "markdown"].map((fmt) => (
+                      <a
+                        key={`comb-${fmt}`}
+                        href={
+                          api.getCombinedReportUrl
+                            ? api.getCombinedReportUrl(runSummary.run_id, fmt)
+                            : "#/explainability"
+                        }
+                        className="xai-tab"
+                      >
+                        Combined {fmt.toUpperCase()}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}
