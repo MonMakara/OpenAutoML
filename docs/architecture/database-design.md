@@ -1,6 +1,6 @@
 # Database Design
 
-> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`, Milestone 4), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`, Milestone 5), and `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`, Milestone 6 / `AML-060`) are **Implemented**. Final held-out evaluation reports and external model exports remain **Planned (Milestones 7+)**.
+> **Status:** SQLAlchemy 2.x + Alembic foundation, `datasets` (Migration `0001`), `preprocessing_configurations` (Migration `0002`), `experiments` / `dataset_splits` / `experiment_snapshots` (Migration `0003`), `training_runs` / `training_candidates` / `training_artifacts` (Migration `0004`), `optimization_runs` / `optimization_trials` / `optimization_artifacts` (Migration `0005`), and `model_evaluations` (Migration `0006`, Milestone 9 / `AML-090`) are **Implemented**. Explainability artifacts and prediction job records remain **Planned (Milestone 10+)**.
 
 ---
 
@@ -106,8 +106,8 @@ alembic current
 
 ## 4. Planned Core Entities (Not Yet Implemented)
 
-1. **`evaluation_reports`** (Milestone 9): Held-out test evaluation results, confusion matrices, ROC/PR curves, and explainability artifacts linked to `training_artifacts.id`.
-2. **`prediction_jobs`** (Milestone 10): Audited batch/single prediction requests linked to verified `training_artifacts.id`.
+1. **`explainability_reports`** (Milestone 10): SHAP, permutation importance, and PDP/ICE explanation artifacts linked to verified model artifacts.
+2. **`prediction_jobs`** (Milestone 10+): Audited batch/single prediction requests linked to verified `training_artifacts.id` / `optimization_artifacts.id`.
 
 ---
 
@@ -137,3 +137,14 @@ ORM Models: `backend/app/models/optimization.py` (`OptimizationRun`, `Optimizati
 - **`optimization_artifacts`:** Persists development-only refit artifact metadata and SHA-256 checksums (`storage_key` stored internally in `LocalStorageService("models")`, never exposed via API).
 
 **Single-DB State Policy (ADR-010):** OpenAutoML's SQLite database is the sole authoritative state store for all optimization runs, including optional Optuna TPE studies (which execute in-memory inside the worker without creating secondary SQLite databases).
+
+---
+
+## 2.9 Implemented Table: `model_evaluations` (Migration `0006` — Milestone 9)
+
+Migration: `backend/alembic/versions/0006_create_evaluation_tables.py` (revises `0005_create_optimization_tables`)  
+ORM Model: `backend/app/models/evaluation.py` (`ModelEvaluation`)
+
+- **`model_evaluations`:** Persists unified classification and regression evaluation metadata (`experiment_id`, `snapshot_id`, `dataset_id`, `dataset_checksum`, `split_id`, `training_run_id`, `optimization_run_id`, `candidate_or_trial_id`, `artifact_id`, `artifact_source`, `model_id`, `display_name`, `name`, `problem_type`, `evaluation_source`, `primary_metric`, `primary_metric_value`, `status`, `is_immutable`, `idempotency_fingerprint`, `n_observations`, `unique_observations`, `duration_seconds`, `cancel_requested`, `worker_pid`), compact JSON summaries (`evaluation_config_json`, `threshold_config_json`, `calibration_config_json`, `metrics_summary_json`, `diagnostics_summary_json`, `insights_json`, `test_reuse_json`, `software_versions_json`, `warnings_json`), and internal `diagnostics_storage_key` (never exposed via API).
+- **Immutability & Idempotency:** Completed `held_out_test` evaluations set `is_immutable = True`, and `SQLAlchemyEvaluationRepository.update_fields()` raises `DatabaseError` on any attempted overwrite. Equivalent submissions deduplicate via unique/indexed `idempotency_fingerprint`, and `(dataset_id, split_id, evaluation_source, status)` indexes power fast cross-run held-out test-reuse tracking.
+- **Bounded Diagnostic Blob Storage:** Full diagnostic JSON payloads (`<= 10 MiB`, strict `allow_nan=False`) are written atomically via `LocalStorageService("reports")` referenced only by `diagnostics_storage_key`.

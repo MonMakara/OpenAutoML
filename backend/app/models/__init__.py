@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models for OpenAutoML."""
 
 from app.models.dataset import Dataset, DatasetFormat, DatasetStatus, UTCDateTime, utc_now
+from app.models.evaluation import ModelEvaluation
 from app.models.experiment import DatasetSplit, Experiment, ExperimentSnapshot
 from app.models.optimization import OptimizationArtifact, OptimizationRun, OptimizationTrial
 from app.models.preprocessing import PreprocessingConfiguration
@@ -13,6 +14,7 @@ __all__ = [
     "DatasetStatus",
     "Experiment",
     "ExperimentSnapshot",
+    "ModelEvaluation",
     "OptimizationArtifact",
     "OptimizationRun",
     "OptimizationTrial",

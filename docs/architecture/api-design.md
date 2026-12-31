@@ -154,10 +154,10 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 9+, Not Yet Implemented)
+## 5. Planned Future Endpoints (Milestones 10+, Not Yet Implemented)
 
-- Held-out final test evaluation & explainability endpoints (Milestone 9)
-- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 10)
+- Model explainability endpoints (SHAP, permutation feature importance, PDP/ICE — Milestone 10)
+- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 10+)
 
 ---
 
@@ -197,5 +197,29 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 | `POST` | `/api/optimization/runs/{run_id}/refit` | Refit an eligible trial strictly on permitted development data and save SHA-256-verified internal artifact (`201`) |
 | `GET` | `/api/optimization/runs/{run_id}/export` | Download portable JSON summary or formula-injection-neutralized CSV trial report (`?format=json\|csv`) |
 | `POST` | `/api/optimization/configs/validate-import` | Validate an imported portable JSON optimization configuration strictly without code execution |
+
+---
+
+## Model Evaluation & Comparison API (Milestone 9 — `AML-090`)
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/evaluations` | Validate, idempotently deduplicate (`200` if reused, `201` if new), and submit a bounded model evaluation (requires `confirmed_final_evaluation=true` for `held_out_test`) |
+| `GET` | `/api/evaluations` | List persisted evaluations with bounded pagination and optional filters (`experiment_id`, `dataset_id`, `problem_type`, `evaluation_source`, `status`) |
+| `GET` | `/api/evaluations/test-usage` | Inspect prior held-out test evaluations for `(dataset_id, split_id)` before final confirmation |
+| `POST` | `/api/evaluations/compare` | Compare compatible candidates across training runs, optimization runs, and persisted evaluations (strictly separates incompatible groups and held-out reports) |
+| `GET` | `/api/evaluations/{evaluation_id}` | Retrieve API-safe evaluation details, summary metrics, insights, warnings, and test-reuse summary (omits `diagnostics_storage_key`) |
+| `GET` | `/api/evaluations/{evaluation_id}/status` | Poll genuine background execution status |
+| `GET` | `/api/evaluations/{evaluation_id}/metrics` | Retrieve detailed classification report or comprehensive 10-metric regression report |
+| `GET` | `/api/evaluations/{evaluation_id}/diagnostics` | Retrieve full bounded evaluation diagnostics, uncertainty, baseline, and generalization summaries |
+| `GET` | `/api/evaluations/{evaluation_id}/confusion-matrix` | Classification only (`422` on regression): raw and normalized (`true`/`pred`/`all`) confusion matrices |
+| `GET` | `/api/evaluations/{evaluation_id}/roc` | Classification only (`422` on regression): binary or multiclass OvR ROC curves and AUC |
+| `GET` | `/api/evaluations/{evaluation_id}/precision-recall` | Classification only (`422` on regression): binary or multiclass OvR PR curves, AP, and trapezoidal PR-AUC |
+| `GET` | `/api/evaluations/{evaluation_id}/calibration` | Classification only (`422` on regression): reliability curves, Brier score, ECE, and log loss |
+| `GET` | `/api/evaluations/{evaluation_id}/threshold-analysis` | Classification only (`422` on regression): binary threshold sweep (`selection_allowed=false` on held-out test) |
+| `GET` | `/api/evaluations/{evaluation_id}/errors` | Classification only (`422` on regression): bounded, redacted misclassification diagnostics |
+| `GET` | `/api/evaluations/{evaluation_id}/residuals` | Regression only (`422` on classification): full-data residual summaries, bounded scatters, Q-Q, order, target ranges, and largest errors |
+| `POST` | `/api/evaluations/{evaluation_id}/cancel` | Safely request cancellation of an active background evaluation |
+| `GET` | `/api/evaluations/{evaluation_id}/report` | Download report (`?format=json\|csv\|html\|markdown`) with `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and strict CSP on HTML |
 
 All validation error responses (`422`) sanitize non-finite floats (`NaN`/`Inf`) into valid RFC 8259 JSON before serialization.
