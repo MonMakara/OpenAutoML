@@ -19,10 +19,10 @@
 | 5 | Dataset version comparison | Completed | `43821f1` | `app/lifecycle/dataset_comparison.py` (schema/type/missing/duplicate/numerical deltas, compatibility impact, honest no-row-diff disclosure; `test_lifecycle_dataset_comparison.py` passed) |
 | 6 | Configuration version tracking & structured diffing | Completed | `55a60da` | `app/lifecycle/config_versions.py` (immutable versions across 6 config types + M5 snapshot integration + structured categorized diffs; `test_lifecycle_config_versions.py` passed) |
 | 7 | Unified experiment activity timeline | Completed | `dae91c5` | `app/lifecycle/timeline.py` (chronological user vs system timeline across splits, snapshots, runs, refits, registry, evals, XAI, reproductions; `test_lifecycle_timeline.py` passed) |
-| 8 | Centralized model registry architecture | Completed | _in this commit_ | `app/lifecycle/model_registry.py` (`RegisteredModel`, zero-copy immutable `ModelVersion`, SHA-256 verification; `test_lifecycle_model_registry.py` passed) |
-| 9 | Model version management & schema compatibility | Completed | _in this commit_ | Strict problem-type, target & input feature schema compatibility guards, atomic sequential version numbering |
-| 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Completed | _in this commit_ | Evidence-gated `validated` transitions, atomic preferred alias swap, full `ModelLifecycleEvent` history, non-deployment disclosure |
-| 11 | Structured model cards (auto facts vs user fields + export) | Pending | — | — |
+| 8 | Centralized model registry architecture | Completed | `a6d8cf3` | `app/lifecycle/model_registry.py` (`RegisteredModel`, zero-copy immutable `ModelVersion`, SHA-256 verification; `test_lifecycle_model_registry.py` passed) |
+| 9 | Model version management & schema compatibility | Completed | `a6d8cf3` | Strict problem-type, target & input feature schema compatibility guards, atomic sequential version numbering |
+| 10 | Model lifecycle states (`candidate`/`validated`/`preferred`/`archived`) | Completed | `a6d8cf3` | Evidence-gated `validated` transitions, atomic preferred alias swap, full `ModelLifecycleEvent` history, non-deployment disclosure |
+| 11 | Structured model cards (auto facts vs user fields + export) | Completed | _in this commit_ | `app/lifecycle/model_cards.py` (auto facts vs user descriptions, non-fabrication of missing env/fairness, high-stakes disclaimer, Markdown renderer; `test_lifecycle_model_cards.py` passed) |
 | 12 | Complete forward & backward artifact lineage | Pending | — | — |
 | 13 | Execution environment snapshots | Pending | — | — |
 | 14 | Portable deterministic reproduction manifests | Pending | — | — |
