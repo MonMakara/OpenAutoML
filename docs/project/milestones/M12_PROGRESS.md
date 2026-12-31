@@ -32,8 +32,8 @@
 | 18 | Experiment & model tags, notes, search & sanitization | Completed | `3ee101c` | `app/lifecycle/organization.py` (Unicode tags, HTML/JS-sanitized notes, category validation; `test_lifecycle_organization.py` passed) |
 | 19 | Safe experiment exports (JSON/CSV/Markdown/Model Card) | Completed | `fbe14d9` | `app/lifecycle/exporter.py` (JSON config, manifest, formula-safe CSV, Markdown; excludes raw data, secrets, OS paths & binaries; `test_lifecycle_export.py` passed) |
 | 20 | Safe untrusted experiment/manifest import & review | Completed | `8beafe9` | `app/lifecycle/importer.py` (512 KiB cap, zero NUL/NaN/forbidden keys/pickle/joblib, review confirmation gate, fresh draft creation; `test_lifecycle_import.py` passed) |
-| 21 | Reference-aware deletion & archival lifecycle management | Completed | _in this commit_ | `app/lifecycle/reference_lifecycle.py` (dependency inspection + safe deletion blocking active jobs, non-archived models & preserving immutable evaluations; `test_lifecycle_references.py` passed) |
-| 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Pending | — | — |
+| 21 | Reference-aware deletion & archival lifecycle management | Completed | `e02fc8c` | `app/lifecycle/reference_lifecycle.py` (dependency inspection + safe deletion blocking active jobs, non-archived models & preserving immutable evaluations; `test_lifecycle_references.py` passed) |
+| 22 | Experiment, Dataset Version, Model Registry & Reproduction REST APIs | Completed | _in this commit_ | `schemas/lifecycle.py`, `services/lifecycle_service.py`, `api/lifecycle.py`, `api/router.py` (all M12 REST routes, safe headers, 404/409/422 mapping, zero `storage_key` leaks; `test_lifecycle_api.py` passed) |
 | 23 | Frontend Enhanced Experiment Workspace | Pending | — | — |
 | 24 | Frontend Dataset Version Management interface | Pending | — | — |
 | 25 | Frontend Centralized Model Registry (`#/models`) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-015:** Pure, web-agnostic `backend/app/lifecycle/` domain layer + additive Alembic migration `0009_create_lifecycle_and_registry_tables` extending M1–M11 tables without duplicating raw datasets, `.joblib` binaries, or worker infrastructure.
 
 ## Next Implementation Action
-- **Step 22 (REST APIs):** Implement `backend/app/schemas/lifecycle.py`, `backend/app/services/lifecycle_service.py`, `backend/app/api/lifecycle.py`, mount in `backend/app/api/router.py`, and add `backend/tests/test_lifecycle_api.py`.
+- **Steps 23–29 (Frontend Workspaces):** Build `frontend/src/services/lifecycleApi.js` and the unified Experiment Lifecycle Hub, Dataset Versions Panel, Model Registry (`#/models`), Interactive SVG Lineage Visualization, Reproducibility Workspace (`#/reproducibility`), Historical Comparison extension, and Safe Import/Export Portability tools.
