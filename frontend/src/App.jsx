@@ -9,6 +9,7 @@ import ModelComparisonPage from "./features/evaluation/ModelComparisonPage.jsx";
 import ExperimentManagementPage from "./features/experiments/ExperimentManagementPage.jsx";
 import ExperimentWizardPage from "./features/experiments/ExperimentWizardPage.jsx";
 import ExplainabilityWorkspacePage from "./features/explainability/ExplainabilityWorkspacePage.jsx";
+import PredictionWorkspacePage from "./features/inference/PredictionWorkspacePage.jsx";
 import JobCenterPage from "./features/jobs/JobCenterPage.jsx";
 import JobDetailPage from "./features/jobs/JobDetailPage.jsx";
 import SystemResourcesPage from "./features/jobs/SystemResourcesPage.jsx";
@@ -30,6 +31,9 @@ function parseRouteFromHash(hash) {
   const [pathPart, queryPart] = value.split("?");
   const params = new URLSearchParams(queryPart || "");
 
+  if (pathPart === "#/predictions") {
+    return { view: "predictions", experimentId: null, datasetId: null, runId: null };
+  }
   if (pathPart === "#/reproducibility") {
     return { view: "reproducibility", experimentId: null, datasetId: null, runId: null };
   }
@@ -176,6 +180,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {route.view === "predictions" && <PredictionWorkspacePage />}
       {route.view === "reproducibility" && <ReproducibilityWorkspacePage />}
       {route.view === "model_registry" && <ModelRegistryPage />}
       {route.view === "system_resources" && <SystemResourcesPage />}
