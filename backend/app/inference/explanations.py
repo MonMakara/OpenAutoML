@@ -59,8 +59,10 @@ def _load_permitted_background_frame(
                     max_xlsx_compression_ratio=settings.max_xlsx_compression_ratio,
                 )
                 if split_key and split_sha:
-                    manifest = SplitManifestStore(storage).load_manifest(
-                        split_key, expected_sha256=split_sha
+                    manifest = SplitManifestStore(storage).load_verified(
+                        storage_key=split_key,
+                        expected_dataset_checksum=ctx.dataset_checksum or "",
+                        expected_manifest_sha256=split_sha,
                     )
                     train_indices = list(manifest.get("train_indices") or [])[
                         :MAX_LOCAL_BACKGROUND_ROWS
