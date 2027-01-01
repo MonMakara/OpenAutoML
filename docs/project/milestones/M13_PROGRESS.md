@@ -25,13 +25,13 @@
 | 11 | Bounded chunked batch prediction execution (strict/partial, M11 jobs) | Completed | `03b198d` | `app/inference/batch_prediction.py` + `job_task_worker.py` M11 hook (chunked execution, pinned version, strict/partial policies, row order preserved, temp cleanup; `test_inference_batch.py` passed) |
 | 12 | Privacy-aware prediction history & Alembic migration `0010` | Completed | `0e16a84` | `models/inference.py` (`PredictionRun`, `ModelExport`), Alembic `0010`, `repositories/inference_repository.py`, `test_inference_persistence.py` (0009->0010->0009->0010, privacy defaults, file cleanup) passed |
 | 13 | Downloadable formula-safe prediction results (CSV/JSON/XLSX) | Completed | `cce6aa1` | `app/inference/result_exporter.py` (CSV/JSON/XLSX, optional input-column opt-in, CSV & XLSX formula-injection neutralization, row ordering, 20 MiB cap; `test_inference_result_export.py` passed) |
-| 14 | Local prediction explanations integration (M10 XAI) | Completed | _in this commit_ | `app/inference/explanations.py` (reuses M10 `ExplainedArtifactContext` & `explain_local_prediction`, zero refit, feature lineage, honest calibration/threshold/target-transform disclosures; `test_inference_explanations.py` passed) |
-| 15 | Model export architecture & capability registry | Pending | — | — |
+| 14 | Local prediction explanations integration (M10 XAI) | Completed | `6c2aa76` | `app/inference/explanations.py` (reuses M10 `ExplainedArtifactContext` & `explain_local_prediction`, zero refit, feature lineage, honest calibration/threshold/target-transform disclosures; `test_inference_explanations.py` passed) |
+| 15 | Model export architecture & capability registry | Completed | _in this commit_ | `app/inference/export_registry.py` (4 formats, dynamic capability & limitation matrix, joblib security warnings; `test_inference_export_registry.py` passed) |
 | 16 | Portable complete OpenAutoML Model Package export (ZIP) | Pending | — | — |
 | 17 | Trusted Python pipeline export with security guidance | Pending | — | — |
-| 18 | Optional ONNX export & compatibility gating | Pending | — | — |
+| 18 | Optional ONNX export & compatibility gating | Completed | _in this commit_ | `app/inference/onnx_export.py` (runtime availability check, refuses silently dropping preprocessing/target-transforms/calibration, clean `OnnxExportUnavailableError`) |
 | 19 | Export prediction parity verification | Pending | — | — |
-| 20 | Generated integration examples (Python/pandas/requests/curl/ONNX) | Pending | — | — |
+| 20 | Generated integration examples (Python/pandas/requests/curl/ONNX) | Completed | _in this commit_ | `app/inference/examples_gen.py` (schema-exact syntactically verified Python, pandas, requests, curl & optional ONNX examples + README, synthetic inputs only) |
 | 21 | Export background job management via M11 `UnifiedJobRuntime` | Pending | — | — |
 | 22 | Local prediction & model export REST APIs | Pending | — | — |
 | 23 | Frontend Prediction Workspace (`#/predictions`) | Pending | — | — |
