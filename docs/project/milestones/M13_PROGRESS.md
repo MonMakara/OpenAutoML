@@ -13,8 +13,8 @@
 | Step | Description | Status | Commit | Validation Summary |
 | --- | --- | --- | --- | --- |
 | 1 | Architecture audit & inference foundation (`ADR-016`) | Completed | `13d375e` | Audited M1–M12 registry, `ClassificationArtifactStore`, M9 predictions, M10 XAI, M11 `job_task_worker`; created `ADR-016`, `app/inference/{__init__,exceptions}.py`, `test_inference_architecture.py` |
-| 2 | Registered model resolution & integrity verification | Completed | _in this commit_ | `app/inference/model_resolver.py` (`RegisteredModelResolver`, `BoundedArtifactModelCache`, alias pinning, archived policy, SHA-256 check, dependency drift warnings; `test_inference_resolver.py` passed) |
-| 3 | Prediction input schema derivation from fitted models | Pending | — | — |
+| 2 | Registered model resolution & integrity verification | Completed | `e72d9b3` | `app/inference/model_resolver.py` (`RegisteredModelResolver`, `BoundedArtifactModelCache`, alias pinning, archived policy, SHA-256 check, dependency drift warnings; `test_inference_resolver.py` passed) |
+| 3 | Prediction input schema derivation from fitted models | Completed | _in this commit_ | `app/inference/input_schema.py` (original vs generated vs transformed features, observed stats, categories, synthetic example, target exclusion; `test_inference_input_schema.py` passed) |
 | 4 | Secure prediction input validation | Pending | — | — |
 | 5 | Shared fitted-pipeline prediction engine (zero-refit) | Pending | — | — |
 | 6 | Classification prediction outputs (binary/multiclass, calibration, threshold) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 3 (Prediction Input Schema):** Implement `backend/app/inference/input_schema.py` deriving original input feature schemas, types, observed training ranges/categories (non-blocking), nullable flags, and transformed estimator feature lineage from the fitted pipeline & dataset metadata.
+- **Step 4 (Prediction Input Validation):** Implement `backend/app/inference/input_validation.py` validating single and row-level inputs (types, required/unknown columns, NaN/Inf, dates, string lengths, feature counts) with actionable field-level errors without silently mutating or imputing outside the fitted pipeline.
