@@ -1,0 +1,60 @@
+# Milestone 13 Progress Tracker (`AML-130`)
+
+- **Milestone:** 13 — Model Export, Prediction and Local Inference
+- **Task ID:** `AML-130`
+- **Branch:** `feature/aml-130-model-export-prediction`
+- **Base Commit (`main`):** `da19963` (Milestones 1–12 verified, merged & pushed; 458 backend tests + 72 frontend tests across 46 files; Alembic head `0009_create_lifecycle_and_registry_tables`)
+- **Progress Policy:** Updated inside the same commit as every validated implementation step (no progress-only commits).
+
+---
+
+## Implementation Steps
+
+| Step | Description | Status | Commit | Validation Summary |
+| --- | --- | --- | --- | --- |
+| 1 | Architecture audit & inference foundation (`ADR-016`) | Completed | _in this commit_ | Audited M1–M12 registry, `ClassificationArtifactStore`, M9 predictions, M10 XAI, M11 `job_task_worker`; created `ADR-016`, `app/inference/{__init__,exceptions}.py`, `test_inference_architecture.py` |
+| 2 | Registered model resolution & integrity verification | Pending | — | — |
+| 3 | Prediction input schema derivation from fitted models | Pending | — | — |
+| 4 | Secure prediction input validation | Pending | — | — |
+| 5 | Shared fitted-pipeline prediction engine (zero-refit) | Pending | — | — |
+| 6 | Classification prediction outputs (binary/multiclass, calibration, threshold) | Pending | — | — |
+| 7 | Regression prediction outputs (inverse target transforms, units) | Pending | — | — |
+| 8 | Evidence-based prediction input & scope warnings | Pending | — | — |
+| 9 | Single prediction API (`POST /api/models/versions/{id}/predict`) | Pending | — | — |
+| 10 | Secure batch prediction CSV/XLSX upload & column mapping | Pending | — | — |
+| 11 | Bounded chunked batch prediction execution (strict/partial, M11 jobs) | Pending | — | — |
+| 12 | Privacy-aware prediction history & Alembic migration `0010` | Pending | — | — |
+| 13 | Downloadable formula-safe prediction results (CSV/JSON/XLSX) | Pending | — | — |
+| 14 | Local prediction explanations integration (M10 XAI) | Pending | — | — |
+| 15 | Model export architecture & capability registry | Pending | — | — |
+| 16 | Portable complete OpenAutoML Model Package export (ZIP) | Pending | — | — |
+| 17 | Trusted Python pipeline export with security guidance | Pending | — | — |
+| 18 | Optional ONNX export & compatibility gating | Pending | — | — |
+| 19 | Export prediction parity verification | Pending | — | — |
+| 20 | Generated integration examples (Python/pandas/requests/curl/ONNX) | Pending | — | — |
+| 21 | Export background job management via M11 `UnifiedJobRuntime` | Pending | — | — |
+| 22 | Local prediction & model export REST APIs | Pending | — | — |
+| 23 | Frontend Prediction Workspace (`#/predictions`) | Pending | — | — |
+| 24 | Frontend dynamic schema-driven single prediction form | Pending | — | — |
+| 25 | Frontend classification prediction results & probability chart | Pending | — | — |
+| 26 | Frontend regression prediction results visualization | Pending | — | — |
+| 27 | Frontend batch prediction workflow & Job Center monitoring | Pending | — | — |
+| 28 | Frontend Model Export workspace integrated in Model Registry | Pending | — | — |
+| 29 | Frontend prediction & export history views | Pending | — | — |
+| 30 | Inference performance & bounded artifact caching benchmarks | Pending | — | — |
+| 31 | Security & privacy audit regression tests | Pending | — | — |
+| 32 | Machine learning reliability & training-inference parity audit | Pending | — | — |
+| 33 | Complete backend & frontend quality gates (M1–M13) | Pending | — | — |
+| 34 | End-to-end verification (classification, multiclass, regression, batch, export, parity, restart) | Pending | — | — |
+| 35 | Final documentation & 36-section Milestone 13 report | Pending | — | — |
+
+---
+
+## Known Blockers
+- None. `onnx`/`skl2onnx`/`onnxruntime` are not installed in the base environment; optional ONNX export will dynamically detect availability and degrade gracefully without blocking core functionality.
+
+## Important Architecture Decisions
+- **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
+
+## Next Implementation Action
+- **Step 2 (Registered Model Resolution):** Implement `backend/app/inference/model_resolver.py` resolving registered model IDs, explicit versions, `preferred` aliases, and verified artifacts with checksum/archived/dependency checks, plus `backend/tests/test_inference_resolver.py`.
