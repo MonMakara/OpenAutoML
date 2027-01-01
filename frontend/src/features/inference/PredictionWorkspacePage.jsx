@@ -9,6 +9,7 @@ import { getRegisteredModel, listRegisteredModels } from "../../services/lifecyc
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../lifecycle/lifecycle.css";
+import BatchPredictionPanel from "./BatchPredictionPanel.jsx";
 import PredictionResultView from "./PredictionResultView.jsx";
 import SinglePredictionForm from "./SinglePredictionForm.jsx";
 import "./inference.css";
@@ -315,7 +316,7 @@ function PredictionWorkspacePage({
               {renderBatchTab ? (
                 renderBatchTab(selectedVersionId, schema)
               ) : (
-                <p className="muted">Batch prediction panel loading...</p>
+                <BatchPredictionPanel modelVersionId={selectedVersionId} />
               )}
             </section>
           )}

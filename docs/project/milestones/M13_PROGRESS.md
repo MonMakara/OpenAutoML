@@ -34,11 +34,11 @@
 | 20 | Generated integration examples (Python/pandas/requests/curl/ONNX) | Completed | `7284dcc` | `app/inference/examples_gen.py` (schema-exact syntactically verified Python, pandas, requests, curl & optional ONNX examples + README, synthetic inputs only) |
 | 21 | Export background job management via M11 `UnifiedJobRuntime` | Completed | `11649bc` | `ModelExportService` (`stage_export`/`execute_staged_export`) wired into `job_task_worker.py` (`task_kind="model_export"`) + SHA-256 download verification |
 | 22 | Local prediction & model export REST APIs | Completed | `b189769` | `api/inference.py` (18 endpoints mounted in `api/router.py`, M11 background batch & export jobs, safe download headers, privacy defaults; `test_inference_api.py` passed) |
-| 23 | Frontend Prediction Workspace (`#/predictions`) | Completed | _in this commit_ | `services/inferenceApi.js`, `PredictionWorkspacePage.jsx` (`#/predictions`, Dashboard link, model/version selector) |
-| 24 | Frontend dynamic schema-driven single prediction form | Completed | _in this commit_ | `SinglePredictionForm.jsx` (numerical/categorical/boolean/datetime/text controls, null flags, opt-in raw retention, synthetic example) |
-| 25 | Frontend classification prediction results & probability chart | Completed | _in this commit_ | `PredictionResultView.jsx` (SVG probability bar chart, threshold & probability-source notices, no fake confidence, local explanation trigger) |
-| 26 | Frontend regression prediction results visualization | Completed | _in this commit_ | `PredictionResultView.jsx` (original-unit value, target units, transform disclosure, no fake intervals; `PredictionWorkspacePage.test.jsx` passed) |
-| 27 | Frontend batch prediction workflow & Job Center monitoring | Pending | — | — |
+| 23 | Frontend Prediction Workspace (`#/predictions`) | Completed | `fd82496` | `services/inferenceApi.js`, `PredictionWorkspacePage.jsx` (`#/predictions`, Dashboard link, model/version selector) |
+| 24 | Frontend dynamic schema-driven single prediction form | Completed | `fd82496` | `SinglePredictionForm.jsx` (numerical/categorical/boolean/datetime/text controls, null flags, opt-in raw retention, synthetic example) |
+| 25 | Frontend classification prediction results & probability chart | Completed | `fd82496` | `PredictionResultView.jsx` (SVG probability bar chart, threshold & probability-source notices, no fake confidence, local explanation trigger) |
+| 26 | Frontend regression prediction results visualization | Completed | `fd82496` | `PredictionResultView.jsx` (original-unit value, target units, transform disclosure, no fake intervals; `PredictionWorkspacePage.test.jsx` passed) |
+| 27 | Frontend batch prediction workflow & Job Center monitoring | Completed | _in this commit_ | `BatchPredictionPanel.jsx` (CSV/XLSX inspect, explicit column mapping, strict/partial policies, M11 Job Center link, paginated preview, CSV/JSON/XLSX downloads; `BatchPredictionPanel.test.jsx` passed) |
 | 28 | Frontend Model Export workspace integrated in Model Registry | Pending | — | — |
 | 29 | Frontend prediction & export history views | Pending | — | — |
 | 30 | Inference performance & bounded artifact caching benchmarks | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 27 (Frontend Batch Prediction Workflow):** Build `BatchPredictionPanel.jsx` (upload CSV/XLSX, inspect columns, map features, strict/partial failure policy, M11 Job Center monitoring, paginated results preview, CSV/JSON/XLSX downloads) and embed into `PredictionWorkspacePage.jsx`.
+- **Step 28 (Frontend Model Export Workspace):** Build `ModelExportPanel.jsx` (export format capability matrix, parity status, downloads, tabbed integration examples) and integrate cleanly into `ModelRegistryPage.jsx`.
