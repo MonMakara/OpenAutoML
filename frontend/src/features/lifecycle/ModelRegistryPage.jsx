@@ -13,6 +13,7 @@ import {
 } from "../../services/lifecycleApi.js";
 import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
+import ModelExportPanel from "../inference/ModelExportPanel.jsx";
 import LineageGraphPanel from "./LineageGraphPanel.jsx";
 import "./lifecycle.css";
 
@@ -34,6 +35,7 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [selectedModel, setSelectedModel] = useState(null);
   const [selectedVersion, setSelectedVersion] = useState(null);
+  const [exportVersion, setExportVersion] = useState(null);
   const [modelCard, setModelCard] = useState(null);
   const [integrity, setIntegrity] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -225,6 +227,9 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
         </a>
         <a href="#/reproducibility" className="btn btn-secondary btn-sm">
           Reproducibility
+        </a>
+        <a href="#/predictions" className="btn btn-secondary btn-sm">
+          Predictions
         </a>
       </nav>
 
@@ -495,6 +500,13 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
+                            onClick={() => setExportVersion(v)}
+                          >
+                            Export & Examples
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
                             onClick={() => handleVerifyIntegrity(v.id)}
                           >
                             Verify SHA-256
@@ -619,6 +631,12 @@ function ModelRegistryPage({ api = DEFAULT_API, renderLineagePanel }) {
                 )}
               </div>
             </div>
+          )}
+          {exportVersion && (
+            <ModelExportPanel
+              modelVersionId={exportVersion.id}
+              versionLabel={`${selectedModel.name} v${exportVersion.version_number}`}
+            />
           )}
         </section>
       )}
