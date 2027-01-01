@@ -24,8 +24,8 @@
 | 10 | Secure batch prediction CSV/XLSX upload & column mapping | Completed | `03b198d` | `app/inference/batch_prediction.py` (`inspect_uploaded_batch_file`, `stage_batch_prediction`, `load_dataset` reuse, explicit column mapping, zero target requirement) |
 | 11 | Bounded chunked batch prediction execution (strict/partial, M11 jobs) | Completed | `03b198d` | `app/inference/batch_prediction.py` + `job_task_worker.py` M11 hook (chunked execution, pinned version, strict/partial policies, row order preserved, temp cleanup; `test_inference_batch.py` passed) |
 | 12 | Privacy-aware prediction history & Alembic migration `0010` | Completed | `0e16a84` | `models/inference.py` (`PredictionRun`, `ModelExport`), Alembic `0010`, `repositories/inference_repository.py`, `test_inference_persistence.py` (0009->0010->0009->0010, privacy defaults, file cleanup) passed |
-| 13 | Downloadable formula-safe prediction results (CSV/JSON/XLSX) | Completed | _in this commit_ | `app/inference/result_exporter.py` (CSV/JSON/XLSX, optional input-column opt-in, CSV & XLSX formula-injection neutralization, row ordering, 20 MiB cap; `test_inference_result_export.py` passed) |
-| 14 | Local prediction explanations integration (M10 XAI) | Pending | — | — |
+| 13 | Downloadable formula-safe prediction results (CSV/JSON/XLSX) | Completed | `cce6aa1` | `app/inference/result_exporter.py` (CSV/JSON/XLSX, optional input-column opt-in, CSV & XLSX formula-injection neutralization, row ordering, 20 MiB cap; `test_inference_result_export.py` passed) |
+| 14 | Local prediction explanations integration (M10 XAI) | Completed | _in this commit_ | `app/inference/explanations.py` (reuses M10 `ExplainedArtifactContext` & `explain_local_prediction`, zero refit, feature lineage, honest calibration/threshold/target-transform disclosures; `test_inference_explanations.py` passed) |
 | 15 | Model export architecture & capability registry | Pending | — | — |
 | 16 | Portable complete OpenAutoML Model Package export (ZIP) | Pending | — | — |
 | 17 | Trusted Python pipeline export with security guidance | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 14 (Local Prediction Explanations Integration):** Implement `backend/app/inference/explanations.py` reusing Milestone 10 `ExplainedArtifactContext` and `explain_local_prediction` with exact model version alignment, zero refitting, and honest calibration/threshold/target-transform output-space disclosures.
+- **Steps 15–21 (Model Export Capability Registry, Portable Package ZIP, Trusted Python Export, Optional ONNX Export, Parity Verification, Generated Examples & M11 Export Jobs):** Implement `backend/app/inference/export_registry.py`, `backend/app/inference/examples_gen.py`, `backend/app/inference/onnx_export.py`, `backend/app/inference/parity.py`, and `backend/app/inference/exporter.py`.
