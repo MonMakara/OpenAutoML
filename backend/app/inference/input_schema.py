@@ -129,18 +129,52 @@ def _inspect_fitted_pipeline_metadata(pipeline: Any) -> dict[str, Any]:
     imputer_by_col: dict[str, str] = {}
     post_user_features: list[str] = []
 
+    model_spec = getattr(pipeline, "model_spec", None)
+    supports_native_missing = bool(getattr(model_spec, "supports_missing_values", False))
+    user_prep = getattr(pipeline, "user_preprocessor_", None)
+    has_user_missing_handler = bool(
+        user_prep is not None
+        and getattr(user_prep, "config", None) is not None
+        and getattr(getattr(user_prep, "config", None), "missing_values", None) is not None
+    )
+
+    def _transformer_has_imputer(transformer: Any) -> bool:
+        if transformer is None or transformer == "passthrough":
+            return False
+        if hasattr(transformer, "named_steps"):
+            for step_name, step_obj in transformer.named_steps.items():
+                if "imput" in str(step_name).lower() or "imput" in type(step_obj).__name__.lower():
+                    return True
+            return False
+        return "imput" in type(transformer).__name__.lower()
+
     adapter = getattr(pipeline, "model_adapter_", None)
     if adapter is not None and hasattr(adapter, "transformers_"):
         for name, transformer, cols in adapter.transformers_:
             col_list = [str(c) for c in cols] if isinstance(cols, (list, tuple, np.ndarray)) else []
+            has_imp = _transformer_has_imputer(transformer)
             if name == "num":
                 numeric_cols.update(col_list)
                 for col in col_list:
-                    imputer_by_col[col] = "median_imputation"
+                    if has_imp:
+                        imputer_by_col[col] = "median_imputation"
+                    elif has_user_missing_handler:
+                        imputer_by_col[col] = "user_pipeline_imputation"
+                    elif supports_native_missing:
+                        imputer_by_col[col] = "estimator_native_missing"
+                    else:
+                        imputer_by_col[col] = "not_imputed"
             elif name == "cat":
                 categorical_cols.update(col_list)
                 for col in col_list:
-                    imputer_by_col[col] = "most_frequent_imputation"
+                    if has_imp:
+                        imputer_by_col[col] = "most_frequent_imputation"
+                    elif has_user_missing_handler:
+                        imputer_by_col[col] = "user_pipeline_imputation"
+                    elif supports_native_missing:
+                        imputer_by_col[col] = "estimator_native_missing"
+                    else:
+                        imputer_by_col[col] = "not_imputed"
                 # Extract OneHotEncoder categories if fitted
                 ohe = None
                 if hasattr(transformer, "named_steps"):

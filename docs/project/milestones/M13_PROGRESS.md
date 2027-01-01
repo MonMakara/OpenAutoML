@@ -40,8 +40,8 @@
 | 26 | Frontend regression prediction results visualization | Completed | `fd82496` | `PredictionResultView.jsx` (original-unit value, target units, transform disclosure, no fake intervals; `PredictionWorkspacePage.test.jsx` passed) |
 | 27 | Frontend batch prediction workflow & Job Center monitoring | Completed | `9b8e982` | `BatchPredictionPanel.jsx` (CSV/XLSX inspect, explicit column mapping, strict/partial policies, M11 Job Center link, paginated preview, CSV/JSON/XLSX downloads; `BatchPredictionPanel.test.jsx` passed) |
 | 28 | Frontend Model Export workspace integrated in Model Registry | Completed | `c55e75d` | `ModelExportPanel.jsx` integrated into `ModelRegistryPage.jsx` (format capability matrix, ONNX unavailability reasons, parity verification, package downloads, tabbed integration examples; `ModelExportPanel.test.jsx` & `ModelRegistryPage.test.jsx` passed) |
-| 29 | Frontend prediction & export history views | Completed | _in this commit_ | `InferenceHistoryPanel.jsx` integrated into `PredictionWorkspacePage.jsx` (filterable/paginated prediction & export history, privacy retention labels, downloads, delete; full frontend suite passed) |
-| 30 | Inference performance & bounded artifact caching benchmarks | Pending | — | — |
+| 29 | Frontend prediction & export history views | Completed | `316111c` | `InferenceHistoryPanel.jsx` integrated into `PredictionWorkspacePage.jsx` (filterable/paginated prediction & export history, privacy retention labels, downloads, delete; 50/50 frontend test files, 77/77 tests passed) |
+| 30 | Inference performance & bounded artifact caching benchmarks | Completed | _in this commit_ | `test_inference_performance.py` (`cold=3.72ms`, `warm_cache=0.22ms`, `single_mean=5.59ms`, `single_p95=5.75ms`, `concurrent_80=640.98ms`, `batch_2000=74.96ms / 26,680 rows/s`, `zip_export+parity=36.46ms`); fixed honest passthrough `not_imputed` schema detection in `input_schema.py` & export response field alignment in `ModelExportPanel`/`InferenceHistoryPanel` |
 | 31 | Security & privacy audit regression tests | Pending | — | — |
 | 32 | Machine learning reliability & training-inference parity audit | Pending | — | — |
 | 33 | Complete backend & frontend quality gates (M1–M13) | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 30 (Performance & Caching Benchmarks):** Implement and run `backend/tests/test_inference_performance.py` to measure cold artifact load vs bounded cache hit latency, single prediction latency, 2,000-row batch throughput, portable ZIP export & parity verification duration, and concurrent thread safety.
+- **Step 31 (Security & Privacy Audit Regression Tests):** Implement `backend/tests/test_inference_security.py` verifying AST purity, tamper-before-load rejection & cache invalidation, archived model blocking, input validation hardening, CSV/XLSX formula neutralization, privacy-by-default DB retention, zero raw data/secrets/OS paths in exported ZIPs, safe HTTP headers, and external `.pkl`/`.joblib` upload rejection.

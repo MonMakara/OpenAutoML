@@ -301,51 +301,52 @@ function InferenceHistoryPanel({ modelVersionId = "", api = DEFAULT_API }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {(expPage.items || []).map((exp) => (
-                      <tr key={exp.id}>
-                        <td>
-                          <strong>{exp.registered_model_name}</strong> v{exp.model_version_number}
-                          <div className="muted" style={{ fontSize: "0.75rem" }}>
-                            <code>{exp.model_version_id}</code>
-                          </div>
-                        </td>
-                        <td>
-                          <code>{exp.export_format}</code>{" "}
-                          <span className={`lifecycle-pill lifecycle-pill-${exp.status}`}>
-                            {exp.status}
-                          </span>
-                        </td>
-                        <td>
-                          <code>{exp.parity_status}</code>
-                        </td>
-                        <td>
-                          {exp.package_sha256 ? (
-                            <code>{exp.package_sha256.slice(0, 12)}…</code>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td>
-                          <div className="prep-step-actions">
-                            {exp.download_available && (
-                              <a
+                    {(expPage.items || []).map((exp) => {
+                      const parityStatus =
+                        exp.parity_verification?.status || exp.parity_status || "not_applicable";
+                      const sha = exp.sha256_checksum || exp.package_sha256;
+                      return (
+                        <tr key={exp.id}>
+                          <td>
+                            <strong>{exp.registered_model_name}</strong> v{exp.model_version_number}
+                            <div className="muted" style={{ fontSize: "0.75rem" }}>
+                              <code>{exp.model_version_id}</code>
+                            </div>
+                          </td>
+                          <td>
+                            <code>{exp.export_format}</code>{" "}
+                            <span className={`lifecycle-pill lifecycle-pill-${exp.status}`}>
+                              {exp.status}
+                            </span>
+                          </td>
+                          <td>
+                            <code>{parityStatus}</code>
+                          </td>
+                          <td>
+                            {sha ? <code>{sha.slice(0, 12)}…</code> : "—"}
+                          </td>
+                          <td>
+                            <div className="prep-step-actions">
+                              {exp.download_available && (
+                                <a
+                                  className="btn btn-secondary btn-sm"
+                                  href={api.buildModelExportDownloadUrl(exp.id)}
+                                >
+                                  Download
+                                </a>
+                              )}
+                              <button
+                                type="button"
                                 className="btn btn-secondary btn-sm"
-                                href={api.buildModelExportDownloadUrl(exp.id)}
+                                onClick={() => handleDeleteExport(exp.id)}
                               >
-                                Download
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleDeleteExport(exp.id)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

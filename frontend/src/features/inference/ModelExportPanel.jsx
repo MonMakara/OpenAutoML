@@ -74,10 +74,12 @@ function ModelExportPanel({ modelVersionId, versionLabel = "", api = DEFAULT_API
         export_format: format,
         background,
       });
+      const parityStatus =
+        created?.parity_verification?.status || created?.parity_status || "unknown";
       setNotice(
         created?.background_job_id
           ? `Export queued via Job Center (${created.background_job_id}).`
-          : `Export '${created.export_format}' completed (parity: ${created.parity_status}).`
+          : `Export '${created.export_format}' completed (parity: ${parityStatus}).`
       );
       const refreshed = await api.listModelExports({
         model_version_id: modelVersionId,
@@ -209,52 +211,58 @@ function ModelExportPanel({ modelVersionId, versionLabel = "", api = DEFAULT_API
                     </tr>
                   </thead>
                   <tbody>
-                    {exportsList.map((exp) => (
-                      <tr key={exp.id}>
-                        <td>
-                          <code>{exp.export_format}</code>
-                        </td>
-                        <td>
-                          <span className={`lifecycle-pill lifecycle-pill-${exp.status}`}>
-                            {exp.status}
-                          </span>
-                        </td>
-                        <td>
-                          <code>{exp.parity_status}</code>
-                          {exp.parity_summary?.max_abs_diff !== undefined &&
-                            exp.parity_summary?.max_abs_diff !== null && (
-                              <span className="muted" style={{ fontSize: "0.8rem" }}>
-                                {" "}
-                                (max diff: {Number(exp.parity_summary.max_abs_diff).toExponential(2)})
-                              </span>
+                    {exportsList.map((exp) => {
+                      const parityObj = exp.parity_verification || exp.parity_summary || {};
+                      const parityStatus = parityObj.status || exp.parity_status || "not_applicable";
+                      const sizeBytes = exp.file_size_bytes ?? exp.package_size_bytes;
+                      const sha = exp.sha256_checksum || exp.package_sha256;
+                      return (
+                        <tr key={exp.id}>
+                          <td>
+                            <code>{exp.export_format}</code>
+                          </td>
+                          <td>
+                            <span className={`lifecycle-pill lifecycle-pill-${exp.status}`}>
+                              {exp.status}
+                            </span>
+                          </td>
+                          <td>
+                            <code>{parityStatus}</code>
+                            {parityObj.max_abs_diff !== undefined &&
+                              parityObj.max_abs_diff !== null && (
+                                <span className="muted" style={{ fontSize: "0.8rem" }}>
+                                  {" "}
+                                  (max diff: {Number(parityObj.max_abs_diff).toExponential(2)})
+                                </span>
+                              )}
+                          </td>
+                          <td>
+                            {sizeBytes ? `${sizeBytes} B` : "—"}
+                            {sha && (
+                              <div className="muted" style={{ fontSize: "0.75rem" }}>
+                                <code>{sha.slice(0, 12)}…</code>
+                              </div>
                             )}
-                        </td>
-                        <td>
-                          {exp.package_size_bytes ? `${exp.package_size_bytes} B` : "—"}
-                          {exp.package_sha256 && (
-                            <div className="muted" style={{ fontSize: "0.75rem" }}>
-                              <code>{exp.package_sha256.slice(0, 12)}…</code>
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          {exp.download_available ? (
-                            <a
-                              className="btn btn-secondary btn-sm"
-                              href={api.buildModelExportDownloadUrl(exp.id)}
-                            >
-                              Download
-                            </a>
-                          ) : exp.background_job_id ? (
-                            <a href={`#/jobs/${encodeURIComponent(exp.background_job_id)}`}>
-                              Job {exp.background_job_id.slice(0, 8)}
-                            </a>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td>
+                            {exp.download_available ? (
+                              <a
+                                className="btn btn-secondary btn-sm"
+                                href={api.buildModelExportDownloadUrl(exp.id)}
+                              >
+                                Download
+                              </a>
+                            ) : exp.background_job_id ? (
+                              <a href={`#/jobs/${encodeURIComponent(exp.background_job_id)}`}>
+                                Job {exp.background_job_id.slice(0, 8)}
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
