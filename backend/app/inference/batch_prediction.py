@@ -195,6 +195,13 @@ class BatchPredictionService:
                 column_mapping=column_mapping,
                 extra_columns_policy=extra_columns_policy,
             )
+        except (StorageError, DatasetError) as exc:
+            if stored_key:
+                try:
+                    self._storage.delete_file("temporary", stored_key)
+                except StorageError:
+                    pass
+            raise BatchPredictionError(str(exc)) from exc
         except Exception:
             if stored_key:
                 try:

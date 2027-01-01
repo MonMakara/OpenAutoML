@@ -208,6 +208,20 @@ class InferenceApplicationService:
                 summary_payload["retained_inputs"] = {
                     k: features.get(k) for k in schema.feature_names
                 }
+            raw_warnings = result.get("warnings") or []
+            persisted_warnings = (
+                raw_warnings
+                if retain_raw_inputs
+                else [
+                    {
+                        "code": w.get("code"),
+                        "severity": w.get("severity"),
+                        "feature": w.get("feature"),
+                    }
+                    for w in raw_warnings
+                    if isinstance(w, dict)
+                ]
+            )
             with self._db.session_scope() as session:
                 repo = SQLAlchemyInferenceRepository(session)
                 rec = repo.create_prediction_run(
@@ -230,7 +244,7 @@ class InferenceApplicationService:
                         successful_row_count=1,
                         failed_row_count=0,
                         retain_raw_inputs=bool(retain_raw_inputs),
-                        warnings_summary_json=json.dumps(result.get("warnings") or []),
+                        warnings_summary_json=json.dumps(persisted_warnings),
                         result_summary_json=json.dumps(summary_payload, allow_nan=False),
                         duration_seconds=round(float(result.get("duration_ms") or 0.0) / 1000.0, 6),
                         completed_at=utc_now(),
