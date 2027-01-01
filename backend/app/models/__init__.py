@@ -4,6 +4,7 @@ from app.models.dataset import Dataset, DatasetFormat, DatasetStatus, UTCDateTim
 from app.models.evaluation import ModelEvaluation
 from app.models.experiment import DatasetSplit, Experiment, ExperimentSnapshot
 from app.models.explainability import ExplainabilityRun
+from app.models.inference import ModelExport, PredictionRun
 from app.models.job import (
     BackgroundJob,
     JobAttempt,
@@ -46,11 +47,13 @@ __all__ = [
     "JobDependency",
     "JobEvent",
     "ModelEvaluation",
+    "ModelExport",
     "ModelLifecycleEvent",
     "ModelVersion",
     "OptimizationArtifact",
     "OptimizationRun",
     "OptimizationTrial",
+    "PredictionRun",
     "PreprocessingConfiguration",
     "RegisteredModel",
     "ReproductionRun",

@@ -16,14 +16,14 @@
 | 2 | Registered model resolution & integrity verification | Completed | `e72d9b3` | `app/inference/model_resolver.py` (`RegisteredModelResolver`, `BoundedArtifactModelCache`, alias pinning, archived policy, SHA-256 check, dependency drift warnings; `test_inference_resolver.py` passed) |
 | 3 | Prediction input schema derivation from fitted models | Completed | `f7f2542` | `app/inference/input_schema.py` (original vs generated vs transformed features, observed stats, categories, synthetic example, target exclusion; `test_inference_input_schema.py` passed) |
 | 4 | Secure prediction input validation | Completed | `b0f308b` | `app/inference/input_validation.py` (scalar/type/NaN/Inf/datetime/length/nullability/extra-column validation, batch row index preservation & explicit column mapping; `test_inference_validation.py` passed) |
-| 5 | Shared fitted-pipeline prediction engine (zero-refit) | Completed | _in this commit_ | `app/inference/predictor.py` (zero-refit pipeline execution, exact row ordering, finite checks; `test_inference_predictor.py` passed) |
-| 6 | Classification prediction outputs (binary/multiclass, calibration, threshold) | Completed | _in this commit_ | `app/inference/predictor.py` (binary/multiclass label mapping, probability ordering, optional calibrator, threshold enforcement, no fake proba on SVC) |
-| 7 | Regression prediction outputs (inverse target transforms, units) | Completed | _in this commit_ | `app/inference/predictor.py` (original target units via inverse transform, negative/zero handling, no silent clipping, no fake intervals) |
+| 5 | Shared fitted-pipeline prediction engine (zero-refit) | Completed | `6dacafb` | `app/inference/predictor.py` (zero-refit pipeline execution, exact row ordering, finite checks; `test_inference_predictor.py` passed) |
+| 6 | Classification prediction outputs (binary/multiclass, calibration, threshold) | Completed | `6dacafb` | `app/inference/predictor.py` (binary/multiclass label mapping, probability ordering, optional calibrator, threshold enforcement, no fake proba on SVC) |
+| 7 | Regression prediction outputs (inverse target transforms, units) | Completed | `6dacafb` | `app/inference/predictor.py` (original target units via inverse transform, negative/zero handling, no silent clipping, no fake intervals) |
 | 8 | Evidence-based prediction input & scope warnings | Completed | `72a524b` | `app/inference/warnings.py` (out-of-range, extreme z-score, missing input, unseen category, ignored extra columns, honest non-guarantee notice; `test_inference_warnings.py` passed) |
 | 9 | Single prediction API (`POST /api/models/versions/{id}/predict`) | Pending | — | — |
 | 10 | Secure batch prediction CSV/XLSX upload & column mapping | Pending | — | — |
 | 11 | Bounded chunked batch prediction execution (strict/partial, M11 jobs) | Pending | — | — |
-| 12 | Privacy-aware prediction history & Alembic migration `0010` | Pending | — | — |
+| 12 | Privacy-aware prediction history & Alembic migration `0010` | Completed | _in this commit_ | `models/inference.py` (`PredictionRun`, `ModelExport`), Alembic `0010`, `repositories/inference_repository.py`, `test_inference_persistence.py` (0009->0010->0009->0010, privacy defaults, file cleanup) passed |
 | 13 | Downloadable formula-safe prediction results (CSV/JSON/XLSX) | Pending | — | — |
 | 14 | Local prediction explanations integration (M10 XAI) | Pending | — | — |
 | 15 | Model export architecture & capability registry | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 12 (Database & Privacy-Aware Prediction/Export Persistence):** Add ORM models (`PredictionRun`, `ModelExport` in `backend/app/models/inference.py`), Alembic migration `0010_create_inference_and_export_tables.py`, `SQLAlchemyInferenceRepository`, and migration/privacy tests before wiring batch inference, history, results export, local explanations, model exports, and REST APIs.
+- **Steps 10, 11 & 13 (Batch Prediction Upload, Bounded Chunked Execution via M11 Jobs & Formula-Safe Result Exports):** Implement `backend/app/inference/batch_prediction.py` and `backend/app/inference/result_exporter.py` with CSV/XLSX upload validation, strict/partial chunked execution, M11 `job_task_worker.py` dispatch, and formula-safe CSV/JSON/XLSX downloads.
