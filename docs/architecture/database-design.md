@@ -179,3 +179,13 @@ ORM Models: `backend/app/models/lifecycle.py` + additive columns on `experiments
 - **`registered_models`, `model_versions`, `model_lifecycle_events`:** Logical models, zero-copy immutable versions referencing trusted `training_artifacts` / `optimization_artifacts` (enforcing unique sequential version numbers & SHA-256 checksums), mutable `preferred_version_id` alias, and full lifecycle transition history.
 - **`environment_snapshots`, `reproduction_runs`:** Captured local runtime/package snapshots (zero secrets/paths) and controlled reproduction records linking reference runs, manifests, M11 background jobs, and verification reports.
 - **`entity_tags`, `entity_notes`, `experiment_activity_events`:** Normalized tags, sanitized categorized notes, and lightweight user/system experiment timeline events.
+
+---
+
+## 2.13 Implemented Tables: Local Prediction History & Model Exports (Migration `0010` — Milestone 13)
+
+Migration: `backend/alembic/versions/0010_create_inference_and_export_tables.py` (revises `0009_create_lifecycle_and_registry_tables`)  
+ORM Models: `backend/app/models/inference.py` (`PredictionRun`, `ModelExport`)
+
+- **`prediction_runs`:** Persists privacy-aware single and batch prediction runs (`model_version_id`, `registered_model_id`, `registered_model_name`, `model_version_number`, `artifact_id`, `artifact_source`, `artifact_checksum`, `experiment_id`, `problem_type`, `target_column`, `prediction_mode` in `single`/`batch`, `failure_policy` in `strict`/`partial`, `status`, `background_job_id`, row counters, `retain_raw_inputs` defaulting to `False`, `include_input_columns_in_export`, internal `input_storage_key`/`result_storage_key`, `result_sha256`, `warnings_summary_json`, `result_summary_json`, `retention_policy_json`, `duration_seconds`).
+- **`model_exports`:** Persists portable model export jobs and artifacts (`model_version_id`, `registered_model_id`, `artifact_id`, `artifact_source`, `artifact_checksum`, `export_format` in `openautoml_package`/`python_pipeline`/`onnx`/`metadata_only`, `status`, `background_job_id`, `export_config_json`, `manifest_json`, `parity_verification_json`, internal `storage_key`, `download_filename`, `file_size_bytes`, `sha256_checksum`, `duration_seconds`). Both tables strictly omit internal `storage_key`s from API responses and clean up local files on delete.

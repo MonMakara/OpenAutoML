@@ -169,9 +169,9 @@ All responses must be strict RFC 8259 JSON (`allow_nan=False`):
 
 ---
 
-## 5. Planned Future Endpoints (Milestones 11+, Not Yet Implemented)
+## 5. Planned Future Endpoints (Post-v1.0, Not Yet Implemented)
 
-- `GET /api/models/{id}/download`, `POST /api/models/{id}/predict` (Milestone 11+)
+- Multi-user authentication, authorization, and workspace/tenant endpoints (post-v1.0).
 
 ---
 
@@ -269,3 +269,13 @@ Mounted in `backend/app/api/lifecycle.py` (39 endpoints; `storage_key` and OS pa
 - **Dependencies, Tags & Notes:** `GET /api/lifecycle/{entity_type}/{entity_id}/dependencies`, `DELETE /api/lifecycle/artifacts/{artifact_source}/{artifact_id}`, `GET/POST /api/lifecycle/{entity_type}/{entity_id}/tags`, `DELETE /api/lifecycle/{entity_type}/{entity_id}/tags/{tag}`, `GET/POST /api/lifecycle/{entity_type}/{entity_id}/notes`, `DELETE /api/lifecycle/notes/{note_id}`
 - **Model Registry & Model Cards:** `GET/POST /api/models/registry`, `GET/PATCH /api/models/registry/{model_id}`, `POST /api/models/registry/{model_id}/versions`, `GET /api/models/versions/{version_id}`, `PATCH /api/models/versions/{version_id}/lifecycle`, `PATCH /api/models/versions/{version_id}/notes`, `GET /api/models/versions/{version_id}/integrity`, `GET /api/models/versions/{version_id}/card`, `GET /api/models/versions/{version_id}/lineage`
 - **Controlled Reproductions:** `POST /api/reproductions/preflight`, `GET/POST /api/reproductions`, `GET /api/reproductions/{reproduction_id}`, `POST /api/reproductions/{reproduction_id}/verify`
+
+---
+
+## Local Prediction & Model Export API (Milestone 13 — `AML-130`)
+
+Mounted in `backend/app/api/inference.py` (18 endpoints; `storage_key` and host OS paths strictly omitted; download endpoints set `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and `Content-Disposition: attachment`; arbitrary external `.pkl`/`.joblib` uploads are disabled):
+
+- **Schemas, Single Prediction & Explanations:** `GET /api/models/versions/{version_id}/input-schema`, `POST /api/models/versions/{version_id}/predict`, `POST /api/models/registry/{model_id}/predict`, `POST /api/models/versions/{version_id}/explain-prediction`
+- **Batch Prediction & Prediction History:** `POST /api/models/versions/{version_id}/batch-predict/inspect`, `POST /api/models/versions/{version_id}/batch-predict`, `GET /api/predictions`, `GET /api/predictions/{prediction_id}`, `GET /api/predictions/{prediction_id}/status`, `GET /api/predictions/{prediction_id}/results`, `GET /api/predictions/{prediction_id}/download`, `DELETE /api/predictions/{prediction_id}`
+- **Model Exports & Integration Examples:** `GET /api/models/versions/{version_id}/export-formats`, `GET /api/models/versions/{version_id}/integration-examples`, `POST /api/models/versions/{version_id}/exports`, `GET /api/model-exports`, `GET /api/model-exports/{export_id}`, `GET /api/model-exports/{export_id}/download`, `DELETE /api/model-exports/{export_id}`
