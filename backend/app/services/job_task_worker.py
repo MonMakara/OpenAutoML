@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+from typing import Any
 
 from app.core.config import Settings
 from app.core.database import DatabaseManager
@@ -44,7 +45,7 @@ def _run_task(job_id: str, database_url: str, storage_dir: str) -> int:
         except Exception:  # noqa: BLE001
             logger.debug("Skipping heartbeat update for job %s", job_id)
 
-    summary = {
+    summary: dict[str, Any] = {
         "job_type": job_type,
         "entity_id": entity_id,
         "handled_by": "job_task_worker",
@@ -53,6 +54,46 @@ def _run_task(job_id: str, database_url: str, storage_dir: str) -> int:
     if job_type not in {JobType.REFIT.value, JobType.REPORT_GENERATION.value}:
         logger.error("Unsupported job_type '%s' for job_task_worker.", job_type)
         return 3
+
+    task_kind = str(request_cfg.get("task_kind") or "")
+    if task_kind == "batch_prediction":
+        from app.inference.batch_prediction import BatchPredictionService
+
+        def _on_progress(done: int, total: int) -> None:
+            if token:
+                try:
+                    heartbeat.record_heartbeat(
+                        job_id=job_id,
+                        ownership_token=token,
+                        current_stage="predicting_batch",
+                        progress_current=done,
+                        progress_total=total,
+                    )
+                except Exception:  # noqa: BLE001
+                    logger.debug("Skipping batch progress heartbeat for job %s", job_id)
+
+        def _should_cancel() -> bool:
+            with db.session_scope() as s:
+                cur = SQLAlchemyJobRepository(s).get_job(job_id)
+                return bool(cur and cur.cancel_requested)
+
+        batch_svc = BatchPredictionService(
+            db_manager=db, storage_service=_storage, settings=settings
+        )
+        res = batch_svc.execute_staged_batch(
+            entity_id, on_progress=_on_progress, should_cancel=_should_cancel
+        )
+        summary["prediction_status"] = res.get("status")
+        summary["successful_row_count"] = res.get("successful_row_count")
+        summary["failed_row_count"] = res.get("failed_row_count")
+    elif task_kind == "model_export":
+        from app.inference.exporter import ModelExportService
+
+        export_svc = ModelExportService(db_manager=db, storage_service=_storage, settings=settings)
+        res = export_svc.execute_staged_export(entity_id)
+        summary["export_status"] = res.get("status")
+        summary["export_format"] = res.get("export_format")
+        summary["sha256_checksum"] = res.get("sha256_checksum")
 
     if token and attempt_id:
         try:
