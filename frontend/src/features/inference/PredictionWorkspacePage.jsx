@@ -10,6 +10,7 @@ import "../dataset-management/datasetManagement.css";
 import "../eda/eda.css";
 import "../lifecycle/lifecycle.css";
 import BatchPredictionPanel from "./BatchPredictionPanel.jsx";
+import InferenceHistoryPanel from "./InferenceHistoryPanel.jsx";
 import PredictionResultView from "./PredictionResultView.jsx";
 import SinglePredictionForm from "./SinglePredictionForm.jsx";
 import "./inference.css";
@@ -326,7 +327,7 @@ function PredictionWorkspacePage({
               {renderHistoryTab ? (
                 renderHistoryTab(selectedVersionId)
               ) : (
-                <p className="muted">Prediction & export history loading...</p>
+                <InferenceHistoryPanel modelVersionId={selectedVersionId} />
               )}
             </section>
           )}

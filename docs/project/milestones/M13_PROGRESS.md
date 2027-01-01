@@ -39,8 +39,8 @@
 | 25 | Frontend classification prediction results & probability chart | Completed | `fd82496` | `PredictionResultView.jsx` (SVG probability bar chart, threshold & probability-source notices, no fake confidence, local explanation trigger) |
 | 26 | Frontend regression prediction results visualization | Completed | `fd82496` | `PredictionResultView.jsx` (original-unit value, target units, transform disclosure, no fake intervals; `PredictionWorkspacePage.test.jsx` passed) |
 | 27 | Frontend batch prediction workflow & Job Center monitoring | Completed | `9b8e982` | `BatchPredictionPanel.jsx` (CSV/XLSX inspect, explicit column mapping, strict/partial policies, M11 Job Center link, paginated preview, CSV/JSON/XLSX downloads; `BatchPredictionPanel.test.jsx` passed) |
-| 28 | Frontend Model Export workspace integrated in Model Registry | Completed | _in this commit_ | `ModelExportPanel.jsx` integrated into `ModelRegistryPage.jsx` (format capability matrix, ONNX unavailability reasons, parity verification, package downloads, tabbed integration examples; `ModelExportPanel.test.jsx` & `ModelRegistryPage.test.jsx` passed) |
-| 29 | Frontend prediction & export history views | Pending | — | — |
+| 28 | Frontend Model Export workspace integrated in Model Registry | Completed | `c55e75d` | `ModelExportPanel.jsx` integrated into `ModelRegistryPage.jsx` (format capability matrix, ONNX unavailability reasons, parity verification, package downloads, tabbed integration examples; `ModelExportPanel.test.jsx` & `ModelRegistryPage.test.jsx` passed) |
+| 29 | Frontend prediction & export history views | Completed | _in this commit_ | `InferenceHistoryPanel.jsx` integrated into `PredictionWorkspacePage.jsx` (filterable/paginated prediction & export history, privacy retention labels, downloads, delete; full frontend suite passed) |
 | 30 | Inference performance & bounded artifact caching benchmarks | Pending | — | — |
 | 31 | Security & privacy audit regression tests | Pending | — | — |
 | 32 | Machine learning reliability & training-inference parity audit | Pending | — | — |
@@ -57,4 +57,4 @@
 - **ADR-016:** Pure `backend/app/inference/` domain layer + `ClassificationArtifactStore` reuse + `job_task_worker.py` M11 integration + additive Alembic migration `0010_create_inference_and_export_tables`.
 
 ## Next Implementation Action
-- **Step 29 (Frontend Prediction & Export History):** Build `InferenceHistoryPanel.jsx` (filterable/paginated prediction & model export history with retention policy summary, immutable version IDs, download links, and safe deletion) and embed into `PredictionWorkspacePage.jsx`.
+- **Step 30 (Performance & Caching Benchmarks):** Implement and run `backend/tests/test_inference_performance.py` to measure cold artifact load vs bounded cache hit latency, single prediction latency, 2,000-row batch throughput, portable ZIP export & parity verification duration, and concurrent thread safety.
